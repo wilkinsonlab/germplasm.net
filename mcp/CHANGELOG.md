@@ -21,7 +21,9 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
   VP's public `/keyword-search` and `/retrieve-services` endpoints, each
   bank directly, and the FDP Index with this server's own token
   (`FLAIR_GG_INDEX_TOKEN`). Checked live on 2026-12-21: `species_location`
-  for Narcissus bujei gave exactly the VP tool's answer.
+  for Narcissus bujei gave exactly the VP tool's answer, and `sparql_query`
+  with the server's own Index token listed the 6 VP-discoverable banks and
+  refused a non-SELECT query.
 - A tool can declare itself unavailable on a deployment (`sparql_query`
   without an Index token). It is then left out of the tool list.
 - Two-stage Docker image (151 MB, non-root) and a docker-compose file that
