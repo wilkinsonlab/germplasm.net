@@ -101,8 +101,19 @@ module Mcp
           annotations: annotations.merge(title: title) }
       end
 
+      # False when the tool cannot work on this deployment (e.g. a missing
+      # access token). It is then left out of tools/list and cannot be
+      # called, rather than offered to the model and failing every time.
+      def available?
+        true
+      end
+
+      def available
+        registry.select(&:available?)
+      end
+
       def find(name)
-        registry.find { |t| t.tool_name == name }
+        available.find { |t| t.tool_name == name }
       end
 
       # Runs the tool for one request and returns MCP content blocks.

@@ -1,10 +1,11 @@
 require 'json'
 require 'net/http'
+require 'openssl'
 require 'uri'
 
-# JSON over HTTP for every outside service the sources call, on Ruby's own
-# Net::HTTP (no HTTP gem to keep patched). Failures come in two kinds, so a
-# tool can tell "the service is down" from "the service answered badly":
+# HTTP for every outside service the sources call, on Ruby's own Net::HTTP
+# (no HTTP gem to keep patched). Failures come in two kinds, so a tool can
+# tell "the service is down" from "the service answered badly":
 # - {Http::Unavailable}: no answer at all (timeout, DNS, refused connection);
 # - {Http::Error}: an answer, but not a 2xx one, or not the JSON expected.
 module Http
@@ -30,10 +31,12 @@ module Http
   #   (+a=1&a=2+, as GBIF expects)
   # @return [Object] the parsed JSON body
   def get_json(url, params = {}, timeout: TIMEOUT)
-    uri = URI(url)
-    pairs = params.flat_map { |key, value| Array(value).map { |v| [key.to_s, v.to_s] } }
-    uri.query = [uri.query, URI.encode_www_form(pairs)].compact.reject(&:empty?).join('&') unless pairs.empty?
-    parse(request(uri, Net::HTTP::Get.new(uri), timeout))
+    parse(get(url, params, accept: 'application/json', timeout: timeout))
+  end
+
+  # @return [String] the body, as text
+  def get_text(url, params = {}, accept: '*/*', timeout: TIMEOUT)
+    get(url, params, accept: accept, timeout: timeout).body.to_s
   end
 
   # @param body [Object] sent as JSON
@@ -44,6 +47,27 @@ module Http
     post['Content-Type'] = 'application/json'
     post.body = JSON.generate(body)
     parse(request(uri, post, timeout))
+  end
+
+  # @param form [Hash] sent as application/x-www-form-urlencoded
+  # @param headers [Hash] e.g. Accept, Authorization
+  # @return [Object] the parsed JSON body
+  def post_form(url, form, headers: {}, timeout: TIMEOUT)
+    uri = URI(url)
+    post = Net::HTTP::Post.new(uri)
+    post.set_form_data(form)
+    headers.each { |name, value| post[name] = value }
+    parse(request(uri, post, timeout))
+  end
+
+  # @return [Net::HTTPResponse] a 2xx response
+  def get(url, params, accept:, timeout:)
+    uri = URI(url)
+    pairs = params.flat_map { |key, value| Array(value).map { |v| [key.to_s, v.to_s] } }
+    uri.query = [uri.query, URI.encode_www_form(pairs)].compact.reject(&:empty?).join('&') unless pairs.empty?
+    get = Net::HTTP::Get.new(uri)
+    get['Accept'] = accept
+    request(uri, get, timeout)
   end
 
   # @return [Net::HTTPResponse] a 2xx response

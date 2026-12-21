@@ -17,7 +17,7 @@ class App < Sinatra::Base
   get '/' do
     content_type :json
     JSON.generate(name: Mcp::Server::SERVER_INFO[:name], version: Mcp::Server::VERSION, mcp_endpoint: '/mcp',
-                  tools: Mcp::Tool.registry.map { |t| { name: t.tool_name, title: t.title, summary: t.summary } })
+                  tools: Mcp::Tool.available.map { |t| { name: t.tool_name, title: t.title, summary: t.summary } })
   end
 
   post '/mcp' do

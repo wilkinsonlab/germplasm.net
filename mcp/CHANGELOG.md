@@ -14,6 +14,16 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
   guidance. Optional bearer token (`MCP_TOKEN`).
 - `wfo_name_match`, moved from the FLAIR-GG VP (0.4.8) with the same name,
   wording and output. Its 13 VP tests came with it.
+- The FLAIR-GG source (`flair_gg/`), moved from the VP with the same tool
+  names, wording and output: `keyword_search`, `species_location`,
+  `iucn_endangerment_status` and `sparql_query`, plus the coordinate parser
+  and its tests. The tools reach FLAIR-GG as any outside client would: the
+  VP's public `/keyword-search` and `/retrieve-services` endpoints, each
+  bank directly, and the FDP Index with this server's own token
+  (`FLAIR_GG_INDEX_TOKEN`). Checked live on 2026-12-21: `species_location`
+  for Narcissus bujei gave exactly the VP tool's answer.
+- A tool can declare itself unavailable on a deployment (`sparql_query`
+  without an Index token). It is then left out of the tool list.
 - Two-stage Docker image (151 MB, non-root) and a docker-compose file that
   publishes on 127.0.0.1 only.
 
@@ -26,6 +36,10 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
   longer reports every name as unmatched. On 2026-12-21 WFO's whole site
   was answering automated clients with a Cloudflare challenge (HTTP 403),
   and the VP's copy said "WFO's server failed on this name" for every name.
+
+Mark Wilkinson set the layout (one folder per source, `core/` for the
+protocol) and the source names, and placed `collection_timing` in its own
+`germplasm_bank_utilities/` folder for the next slice.
 
 Mark Wilkinson decided to take the MCP layer out of the FLAIR-GG VP into
 its own project, so it can grow into a suite of conservation tools beyond

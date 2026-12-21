@@ -49,7 +49,7 @@ module Mcp
       case method
       when 'initialize' then result_response(id, initialize_result(params))
       when 'ping' then result_response(id, {})
-      when 'tools/list' then result_response(id, { tools: Tool.registry.map(&:definition) })
+      when 'tools/list' then result_response(id, { tools: Tool.available.map(&:definition) })
       when 'tools/call' then call_tool(id, params)
       else error_response(id, METHOD_NOT_FOUND, "Method not found: #{method}")
       end
@@ -70,7 +70,7 @@ module Mcp
     def call_tool(id, params)
       tool = Tool.find(params['name'].to_s)
       unless tool
-        names = Tool.registry.map(&:tool_name).join(', ')
+        names = Tool.available.map(&:tool_name).join(', ')
         return result_response(id, tool_failure("Unknown tool '#{params['name']}'. Available tools: #{names}."))
       end
 

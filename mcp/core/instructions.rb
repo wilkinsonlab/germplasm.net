@@ -6,7 +6,7 @@ module Mcp
   INSTRUCTIONS = <<~TEXT.freeze
     These tools answer questions about plant genetic resources and their conservation: germplasm banks, plant
     names, where and when species are found, and their conservation status. Each tool names the source its
-    answer came from.
+    answer came from. FLAIR-GG is the network of Spanish germplasm banks; its tools answer per bank.
 
     RULES
     1. Never invent data. Every name, number, date and place in your answer must come from a tool result. If the
@@ -14,6 +14,7 @@ module Mcp
     2. Plant names: tools take plain scientific names ("Quercus ilex"). Do not look a name up in World Flora
        Online first unless the user asks for WFO IDs or brings a list from another taxonomy.
     3. Name the source of each fact in your answer (a bank, GBIF, iNaturalist, WFO...), as the tool reports it.
+       When a tool answers per bank, a bank that returned an error is still worth mentioning: say which one failed.
     4. If a tool returns an error, read it: it says what was wrong. Fix the call and retry once. If it says a
        source is down, tell the user; do not guess the answer.
     5. Call ONE tool at a time.

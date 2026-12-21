@@ -2,6 +2,7 @@ source 'https://rubygems.org'
 
 # Kept deliberately small: every gem here ends up in the Docker image and in
 # its vulnerability scans. HTTP calls use Ruby's own Net::HTTP (lib/http.rb).
+gem 'csv', '~> 3.3' # not bundled with Ruby from 3.4
 gem 'puma', '~> 6.4'
 gem 'rackup', '~> 2.1'
 gem 'sinatra', '~> 4.1'
