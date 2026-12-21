@@ -1,0 +1,9 @@
+# Not needed at runtime; secrets never go into the image (compose passes .env).
+.git
+.env
+.bundle
+vendor
+coverage
+spec
+.rubocop.yml
+.rspec_status
