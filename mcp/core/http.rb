@@ -2,7 +2,7 @@ require 'json'
 require 'net/http'
 require 'uri'
 
-# JSON over HTTP for every outside service the tools call, on Ruby's own
+# JSON over HTTP for every outside service the sources call, on Ruby's own
 # Net::HTTP (no HTTP gem to keep patched). Failures come in two kinds, so a
 # tool can tell "the service is down" from "the service answered badly":
 # - {Http::Unavailable}: no answer at all (timeout, DNS, refused connection);

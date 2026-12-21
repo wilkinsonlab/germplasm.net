@@ -1,7 +1,7 @@
 require 'json'
 require 'rack/utils'
 require 'sinatra/base'
-require_relative 'lib/germplasm_net'
+require_relative 'germplasm_net'
 
 # The HTTP face of the MCP server: one JSON-RPC endpoint, POST /mcp.
 #

@@ -10,7 +10,7 @@ module Mcp
   # shape visible in this one file. Adapted from CBGP-Databases.
   module Server
     SUPPORTED_VERSIONS = %w[2025-06-18 2025-03-26 2024-11-05].freeze
-    VERSION = File.read(File.expand_path('../../VERSION', __dir__)).strip
+    VERSION = File.read(File.expand_path('../VERSION', __dir__)).strip
     SERVER_INFO = { name: 'germplasm-net', version: VERSION }.freeze
 
     PARSE_ERROR = -32_700

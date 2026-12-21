@@ -1,6 +1,6 @@
-require_relative '../http'
+require_relative '../core/http'
 
-module Sources
+module Wfo
   # World Flora Online: maps plant names (or WFO IDs) to WFO taxa, so a user
   # arriving with their own list of taxa can find the names the banks use.
   # Moved from the FLAIR-GG VP (lib/mcp_tools/wfo_name_match.rb, VP 0.4.8);
@@ -18,7 +18,7 @@ module Sources
   # Instead, when WFO returns candidates rather than a match, {best_guess}
   # ranks them here and every other candidate is reported as a
   # low-confidence alternative for the user to choose from.
-  class Wfo
+  class Client
     ENDPOINT = 'https://list.worldfloraonline.org/gql.php'.freeze
     SOURCE = 'World Flora Online Plant List API (list.worldfloraonline.org)'.freeze
 
@@ -42,7 +42,7 @@ module Sources
     #
     # @param inputs [Array<String>] at most {MAX_NAMES}
     # @return [Hash] {source:, classification:, results: [...]}, one result per
-    #   input, in input order (see the wfo_name_match tool for the shape)
+    #   input, in input order (see {WfoNameMatch} for the shape)
     # @raise [ArgumentError] if the list is empty or too long
     # @raise [Http::Error] if WFO is down or fails the whole request
     def self.match(inputs)

@@ -1,6 +1,6 @@
 # frozen_string_literal: false
 
-require_relative 'spec_helper'
+require_relative '../spec_helper'
 
 # The WFO GraphQL API is replaced by a stub that answers each aliased
 # field from WFO_FIXTURES, keyed by the exact string the tool sent - so
@@ -62,7 +62,7 @@ module WfoFixtures
   }.freeze
 end
 
-RSpec.describe Sources::Wfo do
+RSpec.describe Wfo::Client do
   include WfoFixtures
 
   # Requests WFO received, as the variables hash of each.

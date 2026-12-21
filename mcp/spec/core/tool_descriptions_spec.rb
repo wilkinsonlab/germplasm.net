@@ -1,12 +1,14 @@
-require_relative 'spec_helper'
+require_relative '../spec_helper'
 
 # Descriptions are behaviour: a small model chooses tools by them. These
-# rules hold for every real tool (lib/mcp/tools/).
+# rules hold for every real tool (every file in a source folder except client.rb).
 RSpec.describe 'tool descriptions' do
-  tool_files = Dir[File.join(__dir__, '..', 'lib', 'mcp', 'tools', '*.rb')]
-  real_tools = Mcp::Tool.registry.select { |t| t.name&.start_with?('Mcp::Tools::') }
+  root = File.expand_path('../..', __dir__)
+  tool_files = SOURCES.flat_map { |source| Dir[File.join(root, source, '*.rb')] }
+                      .reject { |file| File.basename(file) == 'client.rb' }
+  real_tools = Mcp::Tool.registry.reject { |t| t.name.nil? } # specs register anonymous tools
 
-  it 'covers every tool file (one tool per file)' do
+  it 'finds one tool per tool file' do
     expect(real_tools.size).to eq(tool_files.size)
   end
 

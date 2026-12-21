@@ -1,6 +1,6 @@
-require_relative 'spec_helper'
+require_relative '../spec_helper'
 
-# The protocol layer (lib/mcp/server.rb, lib/mcp/tool.rb) and its HTTP face
+# The protocol layer (core/server.rb, core/tool.rb) and its HTTP face
 # (app.rb), with a throwaway tool so nothing here depends on a data source.
 RSpec.describe Mcp::Server do
   let(:echo_tool) do

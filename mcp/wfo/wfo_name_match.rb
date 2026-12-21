@@ -1,11 +1,11 @@
-require_relative '../tool'
-require_relative '../../sources/wfo'
+require_relative '../core/tool'
+require_relative 'client'
 
-module Mcp
+module Wfo
   module Tools
-    # Maps plant names to World Flora Online ({Sources::Wfo}). Same name,
+    # Maps plant names to World Flora Online ({Client}). Same name,
     # wording and output as the FLAIR-GG VP's tool (VP 0.4.8).
-    class WfoNameMatch < Tool
+    class WfoNameMatch < Mcp::Tool
       tool_name 'wfo_name_match'
       title 'World Flora Online name matching'
       summary 'Gets World Flora Online (WFO) taxon IDs for a list of plant scientific names. ' \
@@ -27,17 +27,17 @@ module Mcp
       TEXT
 
       param :names, required: true, type: 'array', items: { type: 'string' }, minItems: 1,
-                    maxItems: Sources::Wfo::MAX_NAMES,
+                    maxItems: Client::MAX_NAMES,
                     description: 'Plant scientific names, with or without authors, or WFO IDs/URIs, ' \
-                                 "one per item, up to #{Sources::Wfo::MAX_NAMES}. " \
+                                 "one per item, up to #{Client::MAX_NAMES}. " \
                                  'e.g. ["Quercus ilex L.", "Narcisus bujei", "Lavandula sp.", "wfo-0000291202"]'
 
       def self.run(args)
-        Sources::Wfo.match(args['names'])
+        Client.match(args['names'])
       rescue ArgumentError => e
-        raise ToolError, e.message
+        raise Mcp::ToolError, e.message
       rescue Http::Error => e
-        raise SourceError, "World Flora Online is not answering properly (#{e.message}). Try again later."
+        raise Mcp::SourceError, "World Flora Online is not answering properly (#{e.message}). Try again later."
       end
     end
   end
