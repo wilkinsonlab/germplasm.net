@@ -26,6 +26,10 @@ module Wfo
     BATCH_SIZE = 50
     MAX_ALTERNATIVES = 5
 
+    # At most this many extra requests per call when WFO rejects a batch,
+    # so one call never sends WFO more than 4 + 20 requests.
+    RETRY_REQUESTS = 20
+
     # WFO's fuzzy matching allowance for name parts (edit distance).
     FUZZY_NAME_PARTS = 3
 
@@ -51,8 +55,9 @@ module Wfo
       raise ArgumentError, "at most #{MAX_NAMES} names per call; split the list" if inputs.size > MAX_NAMES
 
       classification = nil
+      retries = { left: RETRY_REQUESTS }
       results = inputs.each_slice(BATCH_SIZE).flat_map do |batch|
-        lookup(batch).zip(batch).map do |response, input|
+        lookup(batch, retries).zip(batch).map do |response, input|
           classification ||= classification_from(response)
           interpret(input, response)
         end
@@ -71,28 +76,42 @@ module Wfo
 
     # One response per input in +batch+, in order. Blank inputs are never
     # sent: an empty name makes WFO's server fail the whole request.
-    def self.lookup(batch)
+    def self.lookup(batch, retries)
       sendable = batch.reject(&:empty?)
-      responses = sendable.empty? ? [] : query_with_fallback(sendable)
+      responses = sendable.empty? ? [] : query_with_fallback(sendable, retries)
       batch.map { |input| input.empty? ? { 'blank' => true } : responses.shift }
     end
 
     # If WFO rejects a whole batch (it answers some inputs with an HTML
-    # error page rather than JSON), retries each name on its own so one
-    # bad name costs only its own result. No answer, or an HTTP error status
-    # (a refusal such as Cloudflare's 403 challenge, or a 5xx), means WFO is
-    # down for every name, so that is raised at once rather than retried.
-    def self.query_with_fallback(names)
+    # error page rather than JSON), asks again in halves, halving only the
+    # parts WFO rejects, so one bad name in 50 costs about 12 requests and
+    # only its own result. The extra requests come out of +retries+, shared
+    # by the whole call; when it runs out, the names not yet answered are
+    # marked unchecked rather than sent again. No answer, or an HTTP error
+    # status (a refusal such as Cloudflare's 403 challenge, or a 5xx), means
+    # WFO is down for every name, so that is raised at once, never retried.
+    def self.query_with_fallback(names, retries)
       query_batch(names)
     rescue StandardError => e
       raise if names.size == 1 || down?(e)
 
-      names.map do |name|
-        query_batch([name]).first
-      rescue StandardError => e
-        raise if down?(e)
+      retry_in_halves(names, retries)
+    end
 
-        { 'error' => "WFO's server failed on this name (#{e.class})" }
+    def self.retry_in_halves(names, retries)
+      names.each_slice((names.size + 1) / 2).flat_map do |half|
+        next half.map { { 'unchecked' => true } } unless retries[:left].positive?
+
+        retries[:left] -= 1
+        begin
+          query_batch(half)
+        rescue StandardError => e
+          raise if down?(e)
+
+          next retry_in_halves(half, retries) if half.size > 1
+
+          [{ 'error' => "WFO's server failed on this name (#{e.class})" }]
+        end
       end
     end
 
@@ -163,8 +182,12 @@ module Wfo
       nil
     end
 
+    UNCHECKED = 'Not checked: WFO failed on a group of names that included this one, and was not asked again, ' \
+                'to spare its server. Try this name again on its own.'.freeze
+
     def self.interpret(input, response)
       return result(input, 'none', 'Empty input.') if response['blank']
+      return result(input, 'none', UNCHECKED) if response['unchecked']
       return result(input, 'none', "WFO reported an error for this name: #{response['error']}") if response['error']
 
       response['kind'] == :id ? interpret_id(input, response['data']) : interpret_name(input, response['data'])
@@ -291,7 +314,8 @@ module Wfo
       summary.merge(role: name['role'], accepted: accepted && summarize(accepted))
     end
 
-    private_class_method :lookup, :query_with_fallback, :down?, :query_batch, :graphql_field, :post_graphql,
+    private_class_method :lookup, :query_with_fallback, :retry_in_halves, :down?, :query_batch, :graphql_field,
+                         :post_graphql,
                          :per_input, :request_for,
                          :clean_name, :classification_from, :interpret, :interpret_id, :interpret_name,
                          :matched_with_spelling, :best_guess, :exact_spelling_guess, :input_notes,

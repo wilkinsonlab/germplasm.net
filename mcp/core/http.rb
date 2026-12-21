@@ -20,7 +20,10 @@ module Http
 
   class Unavailable < Error; end
 
-  USER_AGENT = "germplasm-net-mcp/#{File.read(File.expand_path('../VERSION', __dir__)).strip}".freeze
+  # Names the project, so a service's operators can see who is calling and
+  # find us (and let us through a bot filter) rather than guess.
+  PROJECT_URL = 'https://github.com/wilkinsonlab/germplasm.net'.freeze
+  USER_AGENT = "germplasm-net-mcp/#{File.read(File.expand_path('../VERSION', __dir__)).strip} (+#{PROJECT_URL})".freeze
   TIMEOUT = 30
   UNAVAILABLE = [Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError, OpenSSL::SSL::SSLError,
                  EOFError].freeze

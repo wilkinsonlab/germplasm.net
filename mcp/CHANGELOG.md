@@ -38,6 +38,21 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
   longer reports every name as unmatched. On 2026-12-21 WFO's whole site
   was answering automated clients with a Cloudflare challenge (HTTP 403),
   and the VP's copy said "WFO's server failed on this name" for every name.
+- Every outside call names the project in its User-Agent:
+  `germplasm-net-mcp/<version> (+https://github.com/wilkinsonlab/germplasm.net)`.
+  WFO's operators can then see who is calling, and let us through their bot
+  filter if they agree.
+- When WFO rejects a whole batch of names, the tool asks again in halves
+  rather than name by name. One bad name in 50 now costs about 12 extra
+  requests instead of 50. A call sends at most 20 extra requests. Names not
+  asked about again are marked "Not checked" instead of being sent again.
+  WFO's API page asks users not to scrape it; this keeps one call (at most
+  200 names) to 24 requests or fewer.
+
+Mark Wilkinson asked for WFO's licence and terms to be checked against our
+use (the data is CC0; the API page asks for no scraping). He then asked for
+the project URL in the User-Agent and a cap on the retries, and for the VP
+to send the same name so one WFO rule would let both servers through.
 
 Mark Wilkinson set the layout (one folder per source, `core/` for the
 protocol) and the source names, and placed `collection_timing` in its own
