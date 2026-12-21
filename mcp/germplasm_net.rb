@@ -6,7 +6,7 @@
 require_relative 'core/http'
 require_relative 'core/server'
 
-SOURCES = %w[wfo flair_gg].freeze
+SOURCES = %w[wfo flair_gg gbif inaturalist germplasm_bank_utilities].freeze
 
 SOURCES.each do |source|
   Dir[File.join(__dir__, source, '*.rb')].each { |file| require file }

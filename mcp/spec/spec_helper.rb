@@ -14,6 +14,16 @@ module RSpecMixin
   def app
     App
   end
+
+  # Runs the block with these environment variables (nil unsets one), then
+  # puts them back.
+  def with_env(settings)
+    saved = settings.keys.to_h { |k| [k, ENV.fetch(k, nil)] }
+    settings.each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+    yield
+  ensure
+    saved.each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+  end
 end
 
 RSpec.configure do |config|

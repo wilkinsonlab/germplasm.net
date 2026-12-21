@@ -8,9 +8,9 @@ The FLAIR-GG Virtual Platform is one of its data sources, alongside public servi
 Online, GBIF and iNaturalist, with Spanish sources (IEPNB, MITECO) to come. It talks to each of them
 over its public API, so it can be deployed separately from any of them.
 
-Status: **0.1.0, not yet released.** The FLAIR-GG VP's own MCP tools are being moved here, one source at a
-time. Until that is finished, the VP keeps serving its own copies.
-`collection_timing` comes next, into its own folder `germplasm_bank_utilities/`.
+Status: **0.1.0, not yet released.** All of the FLAIR-GG VP's MCP tools have been moved here, with the
+same names and wording. Until this server is deployed and wired into the agents, the VP keeps serving its
+own copies.
 
 ## Tools
 
@@ -21,8 +21,10 @@ time. Until that is finished, the VP keeps serving its own copies.
 | `species_location` | Collecting-site coordinates of a species' samples in every FLAIR-GG bank, converted to decimal degrees | `flair_gg/` (the banks) |
 | `iucn_endangerment_status` | The IUCN categories every FLAIR-GG bank lists for its species | `flair_gg/` (the banks) |
 | `sparql_query` | Read-only SPARQL over the FDP Index. Offered only when `FLAIR_GG_INDEX_TOKEN` is set | `flair_gg/` (FDP Index) |
+| `collection_timing` | When to collect a species in Spanish areas: bank collecting dates, GBIF and iNaturalist by month, with a chart; saves the records, the answer and a nanopub in the LDP | `germplasm_bank_utilities/` (the banks, `gbif/`, `inaturalist/`) |
 
-`GET /` lists the tools with their one-line summaries.
+`GET /` lists the tools with their one-line summaries. `GET /charts/collection-timing.svg?d=...` and
+`GET /charts/collection-timing/<key>.svg` draw `collection_timing`'s chart.
 
 ## Running it
 
@@ -40,6 +42,9 @@ HTTPS. The MCP endpoint is `POST /mcp` (Streamable HTTP, plain request/response)
 | `MCP_TOKEN` | Optional. If set, every call must send `Authorization: Bearer <MCP_TOKEN>`. If empty, the endpoint is open: the tools read public data, and Claude.ai connectors cannot send a fixed token. |
 | `FLAIR_GG_VP_URL`, `FLAIR_GG_INDEX_SPARQL` | Optional. The FLAIR-GG VP and FDP Index SPARQL addresses. The defaults are the public FLAIR-GG network. |
 | `FLAIR_GG_INDEX_TOKEN` | An FDP Index API token for this server. Without it, `sparql_query` is not offered. |
+| `PUBLIC_URL` | This server's public HTTPS address (with its path, if proxied under one). Chart links are built from it; without it, `collection_timing` gives no chart link. |
+| `LDP_HOST`, `LDP_USERNAME`, `LDP_PASSWORD` | This server's own account in a Virtuoso LDP (WebDAV), where `collection_timing` saves `<key>.csv`, `<key>.json` and `<key>.trig`. Without host and username nothing is saved; the tool still answers and says so. |
+| `LDP_FOLDER` | Default `/DAV/home/<LDP_USERNAME>/`. Must be publicly readable: users and their notebooks open the links. |
 
 ## Developing
 
@@ -57,13 +62,19 @@ Layout: one folder per data source, plus `core/`.
 core/        the MCP protocol, the Tool base class, the server instructions, the HTTP helper
 wfo/         World Flora Online: client.rb + its tool
 flair_gg/    FLAIR-GG: client.rb (VP API, banks, FDP Index) + its tools and helpers
+gbif/        GBIF: client.rb (taxon match, GADM areas, occurrence facets and records)
+inaturalist/ iNaturalist: client.rb (taxa, places, histograms, observations; ~1 request/second)
+germplasm_bank_utilities/
+             tools that combine sources for bank curators: collection_timing and its helpers
 spec/        the same folders
 ```
 
 - `core/` holds the MCP protocol (JSON-RPC written by hand, no SDK) and the `Mcp::Tool` base class.
   It is adapted from the CBGP-Databases project, and nothing in it knows a data source.
   `core/http.rb` sends JSON over HTTP using Ruby's own `Net::HTTP`. It separates "the service did not
-  answer" (`Http::Unavailable`) from "it answered badly" (`Http::Error`).
+  answer" (`Http::Unavailable`) from "it answered badly" (`Http::Error`), and follows redirects on GET.
+  `core/ldp_store.rb` writes public files to the LDP; `core/nanopub.rb` writes nanopublications as TriG
+  by hand (no RDF gems in the image; the specs read them back with `rdf-trig`, a test-only gem).
 - **In a source folder**, `client.rb` talks to that source and knows nothing about MCP. Each of the
   other files is either a tool or a helper the tools share (e.g. `flair_gg/coordinate_parser.rb`). A tool declares a `summary` (one line, at most 140 characters, always shown
   first), a `description`, and parameters whose guidance goes in their JSON schema. It turns the

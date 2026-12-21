@@ -39,11 +39,40 @@ class App < Sinatra::Base
     end
   end
 
+  # collection_timing's chart. The counts travel in the +d+ parameter
+  # (compressed JSON, see GermplasmBankUtilities::Chart.url), so nothing is
+  # stored and the link keeps working. They are validated (known rows, 13
+  # bounded integers each) before drawing.
+  get '/charts/collection-timing.svg' do
+    svg_chart(GermplasmBankUtilities::Chart.decode(params['d']))
+  rescue ArgumentError => e
+    halt 400, { 'Content-Type' => 'text/plain' }, e.message
+  end
+
+  # The same chart for an answer saved in the LDP, by its key: the short
+  # link the tool returns when the save worked.
+  get %r{/charts/collection-timing/(\h{8}-\h{4}-\h{4}-\h{4}-\h{12})\.svg} do |key|
+    answer = GermplasmBankUtilities::Publication.saved_answer(key)
+    svg_chart(GermplasmBankUtilities::Chart.from_answer(answer))
+  rescue Http::Error => e
+    raise unless e.status == 404
+
+    halt 404, { 'Content-Type' => 'text/plain' }, 'no saved answer under this key'
+  rescue ArgumentError, JSON::ParserError => e
+    halt 400, { 'Content-Type' => 'text/plain' }, e.message
+  end
+
   # Streamable HTTP lets a client open an event stream with GET; this server
   # never pushes anything, so say so plainly (clients then use POST only).
   get('/mcp') { halt 405, { 'Allow' => 'POST' }, 'MCP over POST only' }
 
   helpers do
+    def svg_chart(data)
+      content_type 'image/svg+xml'
+      cache_control :public, max_age: 86_400 # a chart's data never change
+      GermplasmBankUtilities::ChartSvg.render(data)
+    end
+
     # True when no MCP_TOKEN is set, or the request carries it.
     def authorized?
       token = ENV['MCP_TOKEN'].to_s.strip

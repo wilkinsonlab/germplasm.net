@@ -24,6 +24,31 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
   for Narcissus bujei gave exactly the VP tool's answer, and `sparql_query`
   with the server's own Index token listed the 6 VP-discoverable banks and
   refused a non-SELECT query.
+- `collection_timing`, moved from the FLAIR-GG VP (0.4.9) into its own
+  folder, `germplasm_bank_utilities/`, with the same name, wording and
+  output. Its GBIF and iNaturalist code became the `gbif/` and
+  `inaturalist/` clients. It reaches the banks through the VP's public
+  service discovery. Its 28 VP tests came with it, plus tests for the LDP
+  account, a missing LDP, a missing public address, and the tool's MCP
+  error and annotations. It is marked not read-only, because it saves
+  files. Checked live on
+  2026-12-21: Eruca vesicaria in Albacete gave exactly the VP tool's
+  monthly counts in every row, and the same 14 bank collections.
+- The tool saves its three files (`<key>.csv`, `<key>.json`, `<key>.trig`)
+  in this server's own LDP folder (`LDP_HOST`, `LDP_USERNAME`,
+  `LDP_PASSWORD`, `LDP_FOLDER`), not the VP's. The "Notebook key" line
+  names that folder, because notebooks that look for keys in the VP's
+  folder will not find these files.
+- Chart routes `GET /charts/collection-timing.svg?d=...` and
+  `GET /charts/collection-timing/<key>.svg`. Links are built from
+  `PUBLIC_URL` (on vps80, `https://simple-chat.linkeddata.systems`).
+  Without it the tool gives no chart link.
+- Nanopublications are written as TriG by `core/nanopub.rb`, by hand,
+  instead of with the rdf gems the VP uses. The specs read them back with
+  a real TriG parser, `rdf-trig`, which is a test-only gem and not in the
+  image (still 151 MB).
+- The HTTP helper follows redirects on GET (up to 5). The BGV bank's SPARQL
+  services are reached through `w3id.org`, which redirects.
 - A tool can declare itself unavailable on a deployment (`sparql_query`
   without an Index token). It is then left out of the tool list.
 - Two-stage Docker image (151 MB, non-root) and a docker-compose file that
@@ -53,6 +78,12 @@ Mark Wilkinson asked for WFO's licence and terms to be checked against our
 use (the data is CC0; the API page asks for no scraping). He then asked for
 the project URL in the User-Agent and a cap on the retries, and for the VP
 to send the same name so one WFO rule would let both servers through.
+
+Mark Wilkinson chose that `collection_timing` saves into this server's own
+LDP folder rather than the VP's, and named its public address. While
+porting it, a live check showed that the banks refuse a SPARQL query whose
+line breaks are sent encoded (HTTP 400). The VP sends it on one line, and
+so does this server now.
 
 Mark Wilkinson set the layout (one folder per source, `core/` for the
 protocol) and the source names, and placed `collection_timing` in its own
