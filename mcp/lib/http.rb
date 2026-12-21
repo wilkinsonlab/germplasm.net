@@ -1,0 +1,70 @@
+require 'json'
+require 'net/http'
+require 'uri'
+
+# JSON over HTTP for every outside service the tools call, on Ruby's own
+# Net::HTTP (no HTTP gem to keep patched). Failures come in two kinds, so a
+# tool can tell "the service is down" from "the service answered badly":
+# - {Http::Unavailable}: no answer at all (timeout, DNS, refused connection);
+# - {Http::Error}: an answer, but not a 2xx one, or not the JSON expected.
+module Http
+  class Error < StandardError
+    attr_reader :status
+
+    def initialize(message, status: nil)
+      super(message)
+      @status = status
+    end
+  end
+
+  class Unavailable < Error; end
+
+  USER_AGENT = "germplasm-net-mcp/#{File.read(File.expand_path('../VERSION', __dir__)).strip}".freeze
+  TIMEOUT = 30
+  UNAVAILABLE = [Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError, OpenSSL::SSL::SSLError,
+                 EOFError].freeze
+
+  module_function
+
+  # @param params [Hash] an Array value becomes a repeated parameter
+  #   (+a=1&a=2+, as GBIF expects)
+  # @return [Object] the parsed JSON body
+  def get_json(url, params = {}, timeout: TIMEOUT)
+    uri = URI(url)
+    pairs = params.flat_map { |key, value| Array(value).map { |v| [key.to_s, v.to_s] } }
+    uri.query = [uri.query, URI.encode_www_form(pairs)].compact.reject(&:empty?).join('&') unless pairs.empty?
+    parse(request(uri, Net::HTTP::Get.new(uri), timeout))
+  end
+
+  # @param body [Object] sent as JSON
+  # @return [Object] the parsed JSON body
+  def post_json(url, body, timeout: TIMEOUT)
+    uri = URI(url)
+    post = Net::HTTP::Post.new(uri)
+    post['Content-Type'] = 'application/json'
+    post.body = JSON.generate(body)
+    parse(request(uri, post, timeout))
+  end
+
+  # @return [Net::HTTPResponse] a 2xx response
+  # @raise [Unavailable, Error]
+  def request(uri, req, timeout)
+    req['Accept'] ||= 'application/json'
+    req['User-Agent'] = USER_AGENT
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
+                                                   open_timeout: timeout, read_timeout: timeout) do |http|
+      http.request(req)
+    end
+    return response if response.is_a?(Net::HTTPSuccess)
+
+    raise Error.new("#{uri.host} answered HTTP #{response.code}", status: response.code.to_i)
+  rescue *UNAVAILABLE => e
+    raise Unavailable, "#{uri.host} did not answer (#{e.class})"
+  end
+
+  def parse(response)
+    JSON.parse(response.body)
+  rescue JSON::ParserError
+    raise Error.new("#{response.uri&.host || 'the service'} did not answer with JSON", status: response.code.to_i)
+  end
+end
