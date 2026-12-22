@@ -7,10 +7,9 @@ The VP still serves its own copies of these tools.
 
 ## Before it can go live
 
-- [ ] **LDP account (Mark).** Create this server's own account on the Virtuoso LDP, and a publicly
-      readable folder (the default is `/DAV/home/<LDP_USERNAME>/`). Then fill in `LDP_HOST`,
-      `LDP_USERNAME`, `LDP_PASSWORD` and, if needed, `LDP_FOLDER` in `.env`. Until then, `collection_timing`
-      answers but saves no files.
+- [x] ~~**LDP account (Mark).**~~ Decided 2026-12-22: on vps80 this server shares the VP's LDP account
+      and folder (`LDP_FOLDER=/DAV/home/LDP/FLAIR/`), set in the VP's docker-compose file, where both
+      servers are deployed together.
 - [ ] **Check that the files can be read publicly.** Once the account exists, run `collection_timing` once
       and open the `.csv`, `.json` and `.trig` links without logging in.
 - [ ] **Public address.** `PUBLIC_URL=https://simple-chat.linkeddata.systems` assumes this server sits at
@@ -39,10 +38,9 @@ The VP still serves its own copies of these tools.
 
 ## Afterwards
 
-- [ ] **Alberto's notebooks.** The FLAIR-GG-Analytics notebooks build links from a key with
-      `https://bgv.cbgp.upm.es/DAV/home/LDP/FLAIR/{}`, which is the VP's folder on an old host name.
-      Keys from this server are in its own folder, so the notebooks need its base URL, or need to try both.
-      The tool's "Notebook key" line names the folder.
+- [x] ~~**Alberto's notebooks.**~~ Settled by sharing the VP's LDP folder: keys from this server open at
+      the same `.../DAV/home/LDP/FLAIR/{}` address the notebooks already use. (The notebooks' old host name,
+      `bgv.cbgp.upm.es`, is a separate question.)
 - [ ] **Retire the VP's copies** of the tools once this server is live and wired in. Do it one tool at a
       time, on a branch, and keep the VP stable: Alberto relies on it for his thesis.
 
