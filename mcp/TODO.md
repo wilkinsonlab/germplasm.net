@@ -16,8 +16,8 @@ The VP still serves its own copies of these tools.
 - [ ] **Public address.** `PUBLIC_URL=https://simple-chat.linkeddata.systems` assumes this server sits at
       the root of that host. If the proxy serves it under a path, add the path. Chart links are built from
       this setting.
-- [ ] **FDP Index token on vps80.** `FLAIR_GG_INDEX_TOKEN` is in the local `.env`. The vps80 `.env` needs
-      it too, or `sparql_query` is not offered.
+- [x] ~~**FDP Index token on vps80.**~~ Not needed since 2026-12-22: FLAIR-GG moved to the Lean FDP Index
+      (`https://germplasm.linkeddata.systems/sparql`, open), and the old index is switched off.
 - [ ] **Deploy on vps80.**
   - Build and push `markw/germplasm-net-mcp:0.1.0` (151 MB, `ruby:3.2-slim`, runs as non-root), and
     scan it with Trivy.

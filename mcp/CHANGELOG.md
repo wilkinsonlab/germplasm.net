@@ -93,3 +93,13 @@ Mark Wilkinson decided to take the MCP layer out of the FLAIR-GG VP into
 its own project, so it can grow into a suite of conservation tools beyond
 FLAIR-GG. He decided it should be deployable on its own, and placed it in
 the Germplasm.NET repository.
+
+### Changed (2026-12-22: the Lean FDP Index)
+
+- 2026-12-22: the FDP Index is now the Lean FDP Index,
+  `https://germplasm.linkeddata.systems/sparql`. Mark moved the VP there
+  and switched the old reference-implementation index off. Its SPARQL is
+  open, so `sparql_query` is always offered, and `FLAIR_GG_INDEX_TOKEN`
+  is optional: it is sent only when set. Checked live without a token: the
+  tool's Example 1 lists the 6 discoverable banks, and Example 4 returns a
+  contact for every row.

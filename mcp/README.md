@@ -20,7 +20,7 @@ own copies.
 | `keyword_search` | Finds FLAIR-GG catalogs, datasets and data services by keyword | `flair_gg/` (FLAIR-GG VP) |
 | `species_location` | Collecting-site coordinates of a species' samples in every FLAIR-GG bank, converted to decimal degrees | `flair_gg/` (the banks) |
 | `iucn_endangerment_status` | The IUCN categories every FLAIR-GG bank lists for its species | `flair_gg/` (the banks) |
-| `sparql_query` | Read-only SPARQL over the FDP Index. Offered only when `FLAIR_GG_INDEX_TOKEN` is set | `flair_gg/` (FDP Index) |
+| `sparql_query` | Read-only SPARQL over the FDP Index (the Lean FDP Index; no token needed) | `flair_gg/` (FDP Index) |
 | `collection_timing` | When to collect a species in Spanish areas: bank collecting dates, GBIF and iNaturalist by month, with a chart; saves the records, the answer and a nanopub in the LDP | `germplasm_bank_utilities/` (the banks, `gbif/`, `inaturalist/`) |
 
 `GET /` lists the tools with their one-line summaries. `GET /charts/collection-timing.svg?d=...` and
@@ -41,7 +41,7 @@ HTTPS. The MCP endpoint is `POST /mcp` (Streamable HTTP, plain request/response)
 | `MCP_PORT` | Host port, published on 127.0.0.1 only. Default 4568. |
 | `MCP_TOKEN` | Optional. If set, every call must send `Authorization: Bearer <MCP_TOKEN>`. If empty, the endpoint is open: the tools read public data, and Claude.ai connectors cannot send a fixed token. |
 | `FLAIR_GG_VP_URL`, `FLAIR_GG_INDEX_SPARQL` | Optional. The FLAIR-GG VP and FDP Index SPARQL addresses. The defaults are the public FLAIR-GG network. |
-| `FLAIR_GG_INDEX_TOKEN` | An FDP Index API token for this server. Without it, `sparql_query` is not offered. |
+| `FLAIR_GG_INDEX_TOKEN` | Optional. A bearer token for the FDP Index, sent only when set. The Lean FDP Index needs none. |
 | `PUBLIC_URL` | This server's public HTTPS address (with its path, if proxied under one). Chart links are built from it; without it, `collection_timing` gives no chart link. |
 | `LDP_HOST`, `LDP_USERNAME`, `LDP_PASSWORD` | This server's own account in a Virtuoso LDP (WebDAV), where `collection_timing` saves `<key>.csv`, `<key>.json` and `<key>.trig`. Without host and username nothing is saved; the tool still answers and says so. |
 | `LDP_FOLDER` | Default `/DAV/home/<LDP_USERNAME>/`. Must be publicly readable: users and their notebooks open the links. |

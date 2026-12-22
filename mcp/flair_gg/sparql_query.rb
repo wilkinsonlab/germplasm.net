@@ -3,9 +3,8 @@ require_relative 'client'
 
 module FlairGg
   module Tools
-    # Read-only SPARQL over the FDP Index. Offered only when this server has
-    # its own Index token (FLAIR_GG_INDEX_TOKEN). Same name, wording and
-    # output as the VP's tool (0.4.9).
+    # Read-only SPARQL over the FDP Index (the Lean FDP Index, open to all).
+    # Same name, wording and output as the VP's tool (0.4.9).
     class SparqlQuery < Mcp::Tool
       tool_name 'sparql_query'
       title 'FLAIR-GG SPARQL query'

@@ -6,15 +6,16 @@ module FlairGg
   # - the FLAIR-GG Virtual Platform (VP)'s public HTTP API, for keyword
   #   search and for finding the banks that offer a given data service;
   # - each bank's data service, called directly (as the VP itself does);
-  # - the FDP Index's SPARQL endpoint, which needs its own bearer token.
+  # - the FDP Index's SPARQL endpoint (the Lean FDP Index; open, no token).
   #
   # Settings (environment):
   # - FLAIR_GG_VP_URL: the VP, default https://vp.linkeddata.systems/flair-gg-vp-server
-  # - FLAIR_GG_INDEX_SPARQL: default https://index.linkeddata.systems/search/sparql
-  # - FLAIR_GG_INDEX_TOKEN: an FDP Index API token; without it, no SPARQL.
+  # - FLAIR_GG_INDEX_SPARQL: default https://germplasm.linkeddata.systems/sparql
+  # - FLAIR_GG_INDEX_TOKEN: optional bearer token, sent only when set (the old
+  #   reference-implementation index needed one; the Lean FDP Index does not).
   module Client
     DEFAULT_VP = 'https://vp.linkeddata.systems/flair-gg-vp-server'.freeze
-    DEFAULT_INDEX_SPARQL = 'https://index.linkeddata.systems/search/sparql'.freeze
+    DEFAULT_INDEX_SPARQL = 'https://germplasm.linkeddata.systems/sparql'.freeze
 
     APP_ONTOLOGY = 'https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#'.freeze
     IUCN_CATEGORIZATION = "#{APP_ONTOLOGY}IUCN_categorization".freeze
@@ -36,8 +37,10 @@ module FlairGg
       ENV.fetch('FLAIR_GG_INDEX_TOKEN', '').strip
     end
 
+    # Always true since the network moved to the Lean FDP Index (open SPARQL,
+    # 2026-12-22). Kept so the tool can be switched off again in one place.
     def sparql_configured?
-      !index_token.empty?
+      !index_sparql_url.empty?
     end
 
     # Resources (catalogs, datasets, data services...) whose title,
@@ -87,9 +90,9 @@ module FlairGg
       raise ArgumentError, 'Only SELECT queries are supported' unless select?(query)
 
       query = "#{query} LIMIT #{SPARQL_LIMIT}" unless query.match?(/\bLIMIT\s+\d+\b/i)
-      body = Http.post_form(index_sparql_url, { query: query },
-                            headers: { 'Accept' => 'application/sparql-results+json',
-                                       'Authorization' => "Bearer #{index_token}" })
+      headers = { 'Accept' => 'application/sparql-results+json' }
+      headers['Authorization'] = "Bearer #{index_token}" unless index_token.empty?
+      body = Http.post_form(index_sparql_url, { query: query }, headers: headers)
       Array(body.dig('results', 'bindings')).map { |row| row.transform_values { |cell| cell['value'].to_s } }
     end
 

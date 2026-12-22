@@ -109,17 +109,20 @@ RSpec.describe 'FLAIR-GG tools' do
                  .any? { |t| t[:name] == 'sparql_query' }
     end
 
-    it 'is not offered, and cannot be called, without an Index token' do
-      expect(listed?).to be(false)
-      expect(call('sparql_query', { 'query' => 'SELECT * WHERE { ?s ?p ?o }' }).last).to include('Unknown tool')
+    it 'is offered without a token, and sends no Authorization header (the Lean FDP Index is open)' do
+      expect(listed?).to be(true)
+      stub = stub_request(:post, index)
+             .with { |req| !req.headers.key?('Authorization') }
+             .to_return(body: { results: { bindings: [] } }.to_json)
+      expect(data('sparql_query', { 'query' => 'SELECT * WHERE { ?s ?p ?o }' })).to eq([])
+      expect(stub).to have_been_requested
     end
 
     context 'with an Index token' do
       before { ENV['FLAIR_GG_INDEX_TOKEN'] = 'index-token' }
       after { ENV.delete('FLAIR_GG_INDEX_TOKEN') }
 
-      it 'is offered, adds a LIMIT, sends the token and returns string-valued rows' do
-        expect(listed?).to be(true)
+      it 'adds a LIMIT, sends the token and returns string-valued rows' do
         stub_request(:post, index)
           .with(body: { query: 'SELECT ?s ?n WHERE { ?s ?p ?n } LIMIT 100' },
                 headers: { 'Authorization' => 'Bearer index-token', 'Accept' => 'application/sparql-results+json' })
