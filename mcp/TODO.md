@@ -12,9 +12,9 @@ The VP still serves its own copies of these tools.
       servers are deployed together.
 - [ ] **Check that the files can be read publicly.** Once the account exists, run `collection_timing` once
       and open the `.csv`, `.json` and `.trig` links without logging in.
-- [ ] **Public address.** `PUBLIC_URL=https://simple-chat.linkeddata.systems` assumes this server sits at
-      the root of that host. If the proxy serves it under a path, add the path. Chart links are built from
-      this setting.
+- [x] **Public address.** Settled 2026-12-22: lighttpd routes `/mcp` and `/charts/` on
+      `vp.linkeddata.systems` to this server, so `PUBLIC_URL=https://vp.linkeddata.systems`
+      (`simple-chat` is the Hermes web UI and sends everything to its login page).
 - [x] ~~**FDP Index token on vps80.**~~ Not needed since 2026-12-22: FLAIR-GG moved to the Lean FDP Index
       (`https://germplasm.linkeddata.systems/sparql`, open), and the old index is switched off.
 - [ ] **Deploy on vps80.**
