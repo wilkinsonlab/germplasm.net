@@ -98,7 +98,7 @@ RSpec.describe MapLayers::Locator do
 
   it 'still finds units too big to file in the grid' do
     big = described_class.new(MapLayers::GeoJson.features(MapLayerFixtures.geojson,
-                                                          MapLayers::Selection.new(keep: %w[name])), cell: 0.01)
+                                                          MapLayers::Selection.new(keep: %w[name])), square_size: 0.01)
     expect(big.features_at(31.0, 1.0).map { |f| f.properties['name'] }).to eq(%w[Islands])
   end
 end

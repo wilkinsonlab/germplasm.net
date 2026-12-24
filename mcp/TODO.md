@@ -67,5 +67,10 @@ serves its own copies of these tools.
   the nanopub writer, exist in similar forms in the FLAIR-GG VP. A small gem would let both projects use
   one tested copy without either depending on the other's code. Worth it once a third project needs
   them, or once the copies start to drift. The same goes for the GRLC annotation-parser library idea.
+- **A pure-Ruby geodata gem?** (Mark, 2026-12-24.) `map_layers/` holds hand-written readers for formats
+  most projects would get from GDAL: zip, GeoJSON, point-in-polygon and a grid index so far, with shapefile
+  and dbf readers and map projections to come. Their code is necessarily low-level (byte layouts, geometry).
+  If they grow, or another project needs them, put them in a gem of their own, with their own tests and
+  documentation, and keep only the layer logic (DCAT discovery, units, provenance) here.
 - Nanopublications for the other tools (today only `collection_timing` writes one).
 - A data-service health check (is each bank's service alive?), and one tool per registered service.
