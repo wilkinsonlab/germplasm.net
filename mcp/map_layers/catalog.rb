@@ -4,8 +4,9 @@ require_relative 'catalog_queries'
 
 module MapLayers
   # Finds map layers in the Germplasm.NET FDP Index: datasets typed
-  # gnl:MapLayer, harvested from Lean FAIR Data Points (see
-  # map-layers-fdp-draft/ and vocab/map-layers.ttl at the repository root).
+  # gnl:MapLayer, harvested from Lean FAIR Data Points (the first is
+  # https://github.com/Germplasm-NET/germplasm-net-map-layers; the terms are
+  # in vocab/map-layers.ttl at this repository's root).
   # Nothing about any particular layer is written in this code: a new layer
   # is a new DCAT record, and appears here once the index has harvested it.
   #

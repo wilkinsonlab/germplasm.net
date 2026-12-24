@@ -72,6 +72,10 @@ serves its own copies of these tools.
   shapefiles, so we reuse them. What may remain hand-written is projecting points (no pure-Ruby projection
   gem exists) and the grid index; if those grow, or another project needs them, offer them as a gem, or
   upstream to `rgeo`.
+- **Precipitation map: where did the notebook's file come from?** Alberto's notebook reads a grid,
+  `shapefiles/P/p/w001001.adf` (ArcInfo binary grid), with no download address. Mark is asking Alberto
+  (2026-12-24). Then: a layer record for it in Germplasm-NET/germplasm-net-map-layers (or use the MITECO WMS
+  already registered), and a download line in the notebook's section 6b.
 - **Declare UTF-8 when saving to the LDP** (`text/csv; charset=utf-8`, and the same for JSON and TriG),
   if Virtuoso's DAV keeps the parameter: check on a test folder, not the production one. Without it,
   clients guess, and Python's `requests` guesses Latin-1 (found 2026-12-24 in the gap-analysis notebook).

@@ -45,8 +45,10 @@ Mark Wilkinson's direction (2026-12-24):
 - **The notebook copy is a plain Jupyter notebook**, not JupyterLite (Mark, 2026-12-24). JupyterLite was
   chosen for the VP, where a click opens the notebook in the browser; a stand-alone notebook has fewer
   constraints and needs no web infrastructure. It lives in `../examples-of-use/gap-analysis/`.
-- **The layers' Lean FDP** will be the GitHub repository `wilkinsonlab/germplasm-net-map-layers` (Mark,
-  2026-12-24), harvested by the Germplasm.NET FDP Index (`germplasm.linkeddata.systems`). MITECO's two
+- **The layers' Lean FDP** is the GitHub repository
+  [`Germplasm-NET/germplasm-net-map-layers`](https://github.com/Germplasm-NET/germplasm-net-map-layers)
+  (Mark set it up from the FDP template on 2026-12-24), harvested by the Germplasm.NET FDP Index
+  (`germplasm.linkeddata.systems`). New layers are added there, as DCAT records. MITECO's two
   vegetation maps (Peninsula with the Balearics; the Canaries) get **one parent record** joining them, so
   that one layer covers all of Spain.
 - **Cherry on top:** the released `collection_timing` tool answers the question after a gap analysis:
@@ -80,7 +82,7 @@ Tools pass **keys** to each other (files saved in the LDP), not long lists, beca
 | `map_layers/layer.rb` | `Layer` and `Distribution`, built from DCAT records. A distribution works out its kind (`:wfs`, `:wms`, `:shapefile`, `:geojson`, zipped or not) from standard DCAT terms: the access service's OGC service type, or the IANA media type. A layer published in pieces is a parent with `parts` (a DCAT 3 dataset series: members say `dcat:inSeries`, or the parent says `dct:hasPart`) |
 | `map_layers/catalog.rb`, `map_layers/catalog_queries.rb` | Finds layers in the FDP Index with three SPARQL queries (layers; their distributions; which layers are parts of another), one row per value, regrouped in Ruby. Filters by area covered, words and INSPIRE theme, and lists a parent instead of its parts. Cached 10 minutes |
 | `../vocab/map-layers.ttl` | Our small vocabulary (`gnl:`), only for what DCAT lacks: `MapLayer`, `unitKind`, `unitAttribute`, `labelAttribute`, `filterAttribute`/`filterValue`, `packagedFile`, `featureType` |
-| `../map-layers-fdp-draft/` | The content of the Lean FDP `wilkinsonlab/germplasm-net-map-layers`, laid out as in that repository: `fdp/catalogs/catalog.ttl` (the DCAT records of the notebook's layers, pointing at the publishers' own files and services) and `fdp/index/catalog.ttl` (the FDP root). Passes the template's validator, ShEx shapes included. `SETUP.md` lists the GitHub steps. Deleted once the repository exists |
+| `spec/fixtures/map_layers/published_catalog.ttl` | A test copy of the published layer records (`fdp/catalogs/catalog.ttl` of `Germplasm-NET/germplasm-net-map-layers`), so the specs run offline against exactly what is published. Refresh it when the records change. In that repository the vegetation parent is a `dcat:DatasetSeries` listed with `dcat:resource`, because the template's shapes require a distribution on every `dcat:Dataset`; every distribution has the template's access method and a "How to get it:" recipe |
 | `spec/map_layers/catalog_spec.rb` | Runs the catalogue's real queries against the draft records with an in-memory SPARQL engine (the `sparql` gem, test-only) |
 | `map_layers/wfs.rb` | Asks a WFS for the units in the points' box only. Uses WFS 1.0.0 (always longitude first) and swaps coordinates back, with a note, if a server answers latitude first anyway |
 | `map_layers/reader.rb` | Reads one distribution near the points, whatever its kind; returns the units, every download used, and notes. Kinds not supported yet raise `Unsupported` |
@@ -159,10 +161,11 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
   `assign_units` reading the saved CSV, every point landed in the same province as his geopandas join
   (1,629/1,629; germplasm 5/5); section 17 printed the GADM citation from each saved nanopub. Also:
   `rubyzip` in place of our zip reader; the vegetation parent record (`vegetation-series-es`), with parts
-  handled by the catalogue, `assign_units` and the nanopub. The draft records were then brought to the
-  Lean FDP template's conventions (base IRI `https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/`,
-  access methods, "How to get it:" recipes) and pass its validator. Next: Mark creates the repository
-  (`../map-layers-fdp-draft/SETUP.md`) and deploys 0.2.0; then slice 1b (shapefiles).
+  handled by the catalogue, `assign_units` and the nanopub. Mark created
+  `Germplasm-NET/germplasm-net-map-layers` from the FDP template; the layer records were brought to its
+  conventions (base IRI `https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/`,
+  access methods, "How to get it:" recipes), pass its validator, and were pushed there (`a01f9ea`). The
+  draft folder here was removed. Next: the index harvests them; release 0.2.0; then slice 1b (shapefiles).
 - 2026-12-24: slice 1a under way. Done: SPARQL moved to core (`a35760f`); docs on the independence of this
   repo from FLAIR-GG (`b30aa79`); the engine's geometry, GeoJSON and zip readers, grid locator (`f8bdc02`);
   the disk cache (`69d08cb`); clearer names in the locator (`a008e9f`); DCAT discovery (`catalog.rb`), the

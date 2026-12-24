@@ -1,6 +1,10 @@
+# TEST COPY of fdp/catalogs/catalog.ttl from https://github.com/Germplasm-NET/germplasm-net-map-layers
+# (commit a01f9ea, 2026-12-24), so the specs run offline against the records as published.
+# Refresh it when the records change: copy the file again and update this line.
+
 # The map layers of Alberto Cámara's gap-analysis notebook, described for the Germplasm.NET
 # map_layers and assign_units tools (https://github.com/wilkinsonlab/germplasm.net, mcp/map_layers/).
-# This is fdp/catalogs/catalog.ttl of the Lean FDP wilkinsonlab/germplasm-net-map-layers, harvested by
+# This is fdp/catalogs/catalog.ttl of the Lean FDP Germplasm-NET/germplasm-net-map-layers, harvested by
 # the Germplasm.NET FDP Index. Prepared 2026-12-24.
 #
 # Every distribution points at the PUBLISHER's own file or service: nothing is copied. Where the
@@ -17,10 +21,10 @@
 @prefix inspire: <http://inspire.ec.europa.eu/theme/> .
 @prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-@prefix am: <https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/vocab/access-methods.ttl#> .
-@prefix this: <https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#> .
+@prefix am: <https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/vocab/access-methods.ttl#> .
+@prefix this: <https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#> .
 
-<https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl> foaf:primaryTopic this:catalog .
+<https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl> foaf:primaryTopic this:catalog .
 
 this:catalog a dcat:Catalog ;
     dct:title "Germplasm.NET map layers"@en ;
@@ -30,7 +34,7 @@ this:catalog a dcat:Catalog ;
     dct:issued "2026-12-24"^^xsd:date ;
     dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
     dct:accessRights this:access-open ;
-    dcat:landingPage <https://wilkinsonlab.github.io/germplasm-net-map-layers/> ;
+    dcat:landingPage <https://germplasm-net.github.io/germplasm-net-map-layers/> ;
     dcat:contactPoint this:contact ;
     dcat:keyword "map layers", "gap analysis", "germplasm", "DCAT" ;
     dcat:themeTaxonomy <http://inspire.ec.europa.eu/theme> ;
@@ -286,3 +290,6 @@ this:precipitation-es-wms a dcat:Distribution ;
     dcat:accessService this:miteco-agua-wms ;
     gnl:featureType "rechid_precipitacion" ;
     dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
+
+# Identifiers that FAIR tests look for: the canonical IRI and the address on the website.
+this:catalog dct:identifier "https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#catalog" , "https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#catalog" .
