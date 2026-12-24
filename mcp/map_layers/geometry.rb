@@ -71,6 +71,19 @@ module MapLayers
       [xs.min, ys.min, xs.max, ys.max]
     end
 
+    # The bounding box of a WKT geometry ("POLYGON((x y, x y, ...))"):
+    # every coordinate pair, min and max. Longitude first (WKT's CRS84
+    # order, as GeoDCAT-AP uses).
+    # @return [Array<Float>, nil] [min_lon, min_lat, max_lon, max_lat]
+    def wkt_bbox(wkt)
+      numbers = wkt.to_s.sub(/\A\s*<[^>]*>\s*/, '').scan(/-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/).map(&:to_f)
+      return if numbers.size < 4 || numbers.size.odd?
+
+      xs = numbers.each_slice(2).map(&:first)
+      ys = numbers.each_slice(2).map(&:last)
+      [xs.min, ys.min, xs.max, ys.max]
+    end
+
     # Do two bounding boxes overlap (touching counts)?
     def overlap?(a, b)
       a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]

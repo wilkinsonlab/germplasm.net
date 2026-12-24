@@ -1,0 +1,74 @@
+# Germplasm.NET map-layer vocabulary (draft, 2026-12-24)
+#
+# The few terms our map-layer records need that DCAT and GeoDCAT-AP do not
+# have. Everything else in a layer record is standard DCAT: dcat:mediaType
+# (file format), dcat:packageFormat (zipped), dct:conformsTo (coordinate
+# system, or the OGC service type of an access service), dct:spatial /
+# dcat:bbox (area covered), dcat:theme (INSPIRE themes), dct:license,
+# dct:publisher, dct:source (the publisher's own DCAT record).
+#
+# Served by GitHub Pages at
+# https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers.ttl
+# (a w3id.org address may replace this namespace later).
+
+@prefix gnl: <https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers> a owl:Ontology ;
+    dct:title "Germplasm.NET map-layer vocabulary"@en ;
+    dct:description "Terms that let a program use a map described in DCAT to say which area (unit) a point falls in: what a unit is, which attribute identifies it, and which file or feature type holds it."@en ;
+    dct:creator <https://github.com/wilkinsonlab/germplasm.net> ;
+    dct:created "2026-12-24"^^xsd:date ;
+    owl:versionInfo "draft" .
+
+gnl:MapLayer a owl:Class ;
+    rdfs:subClassOf dcat:Dataset ;
+    rdfs:label "map layer"@en ;
+    rdfs:comment "A dataset of areas (units), such as provinces, protected sites, vegetation series or fire perimeters, or a raster of values, such as mean annual precipitation, that points can be placed in."@en .
+
+gnl:unitKind a owl:DatatypeProperty ;
+    rdfs:domain gnl:MapLayer ;
+    rdfs:range xsd:string ;
+    rdfs:label "unit kind"@en ;
+    rdfs:comment "What one unit of the layer is, in a word or two, e.g. \"province\", \"municipality\", \"Natura 2000 site\", \"potential vegetation series\". For a raster: what the value is, e.g. \"mean annual precipitation (mm)\"."@en .
+
+gnl:unitAttribute a owl:DatatypeProperty ;
+    rdfs:domain dcat:Distribution ;
+    rdfs:range xsd:string ;
+    rdfs:label "unit attribute"@en ;
+    rdfs:comment "The attribute (shapefile column, GeoJSON property, WFS property) whose value identifies a unit in this distribution, e.g. \"GID_2\" or \"SERIES\". Features with the same value are the same unit. On the distribution, because different formats of the same data name their attributes differently."@en .
+
+gnl:labelAttribute a owl:DatatypeProperty ;
+    rdfs:domain dcat:Distribution ;
+    rdfs:range xsd:string ;
+    rdfs:label "label attribute"@en ;
+    rdfs:comment "The attribute holding a unit's human-readable name, when it is not the unit attribute itself, e.g. \"NAME_2\" alongside \"GID_2\"."@en .
+
+gnl:filterAttribute a owl:DatatypeProperty ;
+    rdfs:domain dcat:Distribution ;
+    rdfs:range xsd:string ;
+    rdfs:label "filter attribute"@en ;
+    rdfs:comment "Only features whose value of this attribute is one of the gnl:filterValue values belong to the layer. E.g. Natura 2000 shapefiles hold several kinds of site, told apart by TIPO."@en .
+
+gnl:filterValue a owl:DatatypeProperty ;
+    rdfs:domain dcat:Distribution ;
+    rdfs:range xsd:string ;
+    rdfs:label "filter value"@en ;
+    rdfs:comment "An accepted value of the gnl:filterAttribute (repeat the property for several)."@en .
+
+gnl:packagedFile a owl:DatatypeProperty ;
+    rdfs:domain dcat:Distribution ;
+    rdfs:range xsd:string ;
+    rdfs:label "packaged file"@en ;
+    rdfs:comment "When the download is a package (dcat:packageFormat, e.g. a zip), the file inside it to read, by name or by the end of its path, e.g. \"gadm41_ESP_2.shp\". Repeat for several files that together make the layer."@en .
+
+gnl:featureType a owl:DatatypeProperty ;
+    rdfs:domain dcat:Distribution ;
+    rdfs:range xsd:string ;
+    rdfs:label "feature type"@en ;
+    rdfs:comment "For a distribution served by a WFS (or OGC API - Features) access service: the feature type (collection) that holds the layer, e.g. \"recursos_geneticos:region_procedencia\"."@en .

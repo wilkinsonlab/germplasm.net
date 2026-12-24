@@ -66,13 +66,20 @@ Tools pass **keys** to each other (files saved in the LDP), not long lists, beca
 | `map_layers/locator.rb` | A coarse grid index: for each point, only the units in its grid square are tested |
 | `map_layers/zip_reader.rb` | Hand-written zip reader on Ruby's Zlib: reads the central directory and streams one member to disk with a CRC check |
 | `map_layers/fetcher.rb` | Brings publishers' files to a disk cache: streamed download, size cap, reuse for 24 h, then a cheap "changed since?" check; falls back to the cached copy (flagged `stale`) when the publisher is down; extracts zip members once. Its `Download` record (URL, retrieved, Last-Modified, ETag) is what the nanopub will cite |
+| `map_layers/layer.rb` | `Layer` and `Distribution`, built from DCAT records. A distribution works out its kind (`:wfs`, `:wms`, `:shapefile`, `:geojson`, zipped or not) from standard DCAT terms: the access service's OGC service type, or the IANA media type |
+| `map_layers/catalog.rb` | Finds layers in the FDP Index with two SPARQL queries (layers; their distributions), one row per value, regrouped in Ruby. Filters by area covered, words and INSPIRE theme. Cached 10 minutes |
+| `../vocab/map-layers.ttl` | Our small vocabulary (`gnl:`), only for what DCAT lacks: `MapLayer`, `unitKind`, `unitAttribute`, `labelAttribute`, `filterAttribute`/`filterValue`, `packagedFile`, `featureType` |
+| `../map-layers-fdp-draft/catalog.ttl` | DRAFT DCAT records of the notebook's six layers, pointing at the publishers' own files and services; to become the catalogue of a Lean FDP |
+| `spec/map_layers/catalog_spec.rb` | Runs the catalogue's real queries against the draft records with an in-memory SPARQL engine (the `sparql` gem, test-only) |
 | `core/http_download.rb` | The streaming, conditional, redirect-following download behind the fetcher |
 | `core/sparql.rb`, `core/germplasm_index.rb` | SPARQL SELECT for any endpoint, and our FDP Index's settings. Moved out of `flair_gg/` so that map layers do not depend on FLAIR-GG code |
 | `spec/map_layers/engine_spec.rb` | Specs for the above |
 | `spec/fixtures/map_layers/` | The tiny test layer (`make_fixtures.py` writes it: a square with a hole, a two-island unit, an overlapping square) |
 
-Coming next in slice 1a: `map_layers/catalog.rb` (DCAT discovery via the index), `map_layers/wfs.rb`, and the
-`map_layers` and `assign_units` tools. Then the layer records (a Lean FDP) and a vocabulary page.
+Coming next in slice 1a: `map_layers/wfs.rb`, the `map_layers` and `assign_units` tools (with nanopubs), and
+the copy of the notebook. Open questions for Mark: the name and GitHub home of the layers Lean FDP (the draft
+uses `wilkinsonlab.github.io/germplasm-net-map-layers` as a placeholder), and whether MITECO's two vegetation
+maps (Peninsula, Canaries) should be joined by a parent record (`dct:hasPart`).
 
 ## How to run the tests
 
@@ -100,6 +107,8 @@ Other gotchas found:
 
 - **datos.gob.es** has a working DCAT SPARQL endpoint (`https://datos.gob.es/virtuoso/sparql`) and is a
   good place to find government records to wrap.
+- **Turtle escapes:** write media types as full IRIs. A prefixed name like `media:application\/zip` needs
+  backslash escapes, and Ruby's rdf-turtle 3.3 keeps the backslashes in the IRI (rdflib removes them).
 - **MITECO's own catalogue** (`catalogo.datosabiertos.miteco.gob.es`, CKAN) does not send its intermediate
   TLS certificate, so strict clients (Ruby, curl) refuse it. Its download host `www.miteco.gob.es` is fine.
   At run time our tools only read our own Lean FDP and the download hosts, so this does not affect them.
@@ -112,6 +121,7 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 - 2026-12-24: slice 1a under way. Done: SPARQL moved to core (`a35760f`); docs on the independence of this
   repo from FLAIR-GG (`b30aa79`); the engine's geometry, GeoJSON and zip readers, grid locator (`f8bdc02`);
-  the disk cache (`fetcher.rb`). See `git log` for later commits.
+  the disk cache (`69d08cb`); clearer names in the locator (`a008e9f`); DCAT discovery (`catalog.rb`), the
+  vocabulary and the draft layer records. See `git log` for later commits.
 - 0.1.0 (2026-12-22) is the released, deployed server (tag `mcp-v0.1.0`). None of the map-layer work is
   deployed yet.

@@ -11,6 +11,7 @@ group :test do
   gem 'rack-test', '~> 2.1'
   gem 'rdf-trig', '~> 3.3' # reads back the hand-written nanopubs; never in the image
   gem 'rspec', '~> 3.13'
+  gem 'sparql', '~> 3.3' # answers the map-layer catalogue queries from the draft Turtle; never in the image
   gem 'webmock', '~> 3.23'
 end
 
