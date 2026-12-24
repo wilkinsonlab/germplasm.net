@@ -34,11 +34,11 @@ RSpec.describe Mcp::ToolOpenapi do
         expect(params.map { |p| p['in'] }.uniq - ['query']).to be_empty
       end
 
-      it 'offers POST exactly when an argument holds objects' do
-        holds_objects = schema['properties'].values.any? do |s|
-          s['type'] == 'object' || (s['type'] == 'array' && s.dig('items', 'type') == 'object')
-        end
-        expect(doc.dig('paths', path).key?('post')).to eq(holds_objects)
+      # Mark, 2026-12-24: the VP's form should show one field per argument,
+      # not a second, JSON way in. POST still works; the description says so.
+      it 'describes only the GET, and says in words that POST also works' do
+        expect(doc.dig('paths', path).keys).to eq(['get'])
+        expect(doc.dig('info', 'description')).to include('POST the arguments')
       end
 
       # Mark, 2026-12-24: "be very polite to our users", as UniProt's SPARQL
@@ -87,13 +87,6 @@ RSpec.describe Mcp::ToolOpenapi do
     points = doc_for(Mcp::Tool.find('assign_units')).dig('paths', '/mcp/tools/assign_units', 'get',
                                                          'parameters').find { |p| p['name'] == 'points' }
     expect(points['content'].keys).to eq(['application/json'])
-  end
-
-  it 'gives a POST body its main example, and names every example' do
-    tool = Mcp::Tool.find('assign_units')
-    body = doc_for(tool).dig('paths', '/mcp/tools/assign_units', 'post', 'requestBody', 'content', 'application/json')
-    expect(body.dig('schema', 'example')).to eq(tool.examples.first['arguments'])
-    expect(body['examples'].keys).to eq(['two_points_to_provinces'])
   end
 
   it 'leaves the examples out of the MCP definition, whose descriptions serve the model' do

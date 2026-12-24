@@ -4,6 +4,20 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2026-12-24
+
+### Changed
+- `collection_timing` takes places and a circle (latitude/longitude/radius_km) together: the circle is one
+  more area to compare, and only the places are widened when thin. Before, giving both was refused, so a VP
+  form with every field filled in failed. Its example now fills every argument.
+- Each tool's OpenAPI document describes only the GET, so the VP's form shows one field per argument and no
+  second, JSON request-body box. The server still takes POST with the arguments as a JSON object, and the
+  document's description says so.
+
+### Credits
+- Mark checked the live form after 0.2.2, saw that it was not what he had asked for (every field filled
+  with a working example), and made both decisions above.
+
 ## [0.2.2] - 2026-12-24
 
 ### Added

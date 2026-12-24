@@ -96,8 +96,10 @@ module GermplasmBankUtilities
       raise ArgumentError, 'latitude/longitude out of range, or radius_km not between 1 and 200'
     end
 
+    # Places and a circle may be given together: the circle is then one
+    # more area to compare (Mark, 2026-12-24, so a form filled in with every
+    # example works as it stands).
     def check_area_input
-      raise ArgumentError, 'give places or latitude/longitude/radius_km, not both' if @places.any? && @point
       raise ArgumentError, "at most #{MAX_PLACES} places per call" if @places.size > MAX_PLACES
       return if @places.any? || @point
 
@@ -107,17 +109,17 @@ module GermplasmBankUtilities
     # --- areas -------------------------------------------------------------
 
     def resolve_areas
-      return [[point_area], []] if @point
-
       unknown = []
       areas = @places.filter_map do |name|
         found = @gbif.area(name)
         unknown << name unless found
         found && place_area(found, wider: false)
       end
+      areas = areas.uniq { |a| a[:gadm_id] }
+      areas << point_area if @point
       raise ArgumentError, "no Spanish province or community found for: #{unknown.join(', ')}" if areas.empty?
 
-      [areas.uniq { |a| a[:gadm_id] }, unknown]
+      [areas, unknown]
     end
 
     def place_area(found, wider:)
@@ -136,10 +138,11 @@ module GermplasmBankUtilities
 
     # Province -> its community -> Spain, while the area stays thin.
     def wider_areas(requested, gbif_taxon)
-      return [] if @point || !usable?(gbif_taxon)
+      places = requested.select { |a| a[:gadm_id] }
+      return [] if places.empty? || !usable?(gbif_taxon)
 
-      seen = requested.map { |a| a[:gadm_id] }
-      requested.each_with_object([]) do |area, extra|
+      seen = places.map { |a| a[:gadm_id] }
+      places.each_with_object([]) do |area, extra|
         widen(area, gbif_taxon, seen, extra)
       end
     end
@@ -221,7 +224,7 @@ module GermplasmBankUtilities
     def bank_rows(areas)
       fetched = BankCollections.fetch(@species)
       records = fetched[:records]
-      gadm = @point ? {} : geocode(records)
+      gadm = areas.any? { |a| a[:gadm_id] } ? geocode(records) : {}
       rows = areas.map do |area|
         inside = ->(r) { inside?(area, r, gadm) }
         bank_records(area, records, inside)

@@ -4,8 +4,11 @@ require 'uri'
 module Mcp
   # Builds an OpenAPI 3.0 document for ONE tool, as the plain web service it
   # also is: GET /mcp/tools/<name> with one query parameter per argument
-  # (see Mcp::QueryArguments), and, for a tool that takes lists of objects,
-  # POST with the arguments as a JSON object.
+  # (see Mcp::QueryArguments). The server also takes POST with the arguments
+  # as a JSON object, for programs with long lists; the document says so in
+  # words but describes only the GET, so a form built from it (the Virtual
+  # Platform's) shows one field per argument and no second, JSON way in
+  # (Mark, 2026-12-24).
   #
   # Why: each tool is published as its own dcat:DataService (one record and
   # one dct:type per tool, in Germplasm-NET/germplasm-net-tools), and the
@@ -28,9 +31,7 @@ module Mcp
       tool = stringify(definition)
       name = tool.fetch('name')
       schema = tool['inputSchema'] || { 'type' => 'object' }
-      examples = stringify(examples)
-      operations = { 'get' => get_operation(tool, name, schema, examples) }
-      operations['post'] = post_operation(tool, name, schema, examples) if needs_post?(schema)
+      operations = { 'get' => get_operation(tool, name, schema, stringify(examples)) }
       {
         'openapi' => '3.0.3',
         'info' => info(tool, server_version),
@@ -48,7 +49,8 @@ module Mcp
         'title' => "Germplasm.NET tool: #{tool['name']}",
         'version' => server_version,
         'description' => "#{tool['description']}\n\nThe same function is also offered to AI agents as the " \
-                         "MCP tool \"#{tool['name']}\" (see x-mcp)."
+                         "MCP tool \"#{tool['name']}\" (see x-mcp). Programs may also POST the arguments, " \
+                         'as one JSON object, to the same address.'
       }
     end
 
@@ -59,17 +61,6 @@ module Mcp
       end
       { 'operationId' => name, 'summary' => tool['title'] || name, 'parameters' => parameters,
         'responses' => responses }
-    end
-
-    def post_operation(tool, name, schema, examples)
-      body = { 'schema' => with_example(schema, examples.first&.fetch('arguments')) }
-      body['examples'] = named(examples) { |e| e['arguments'] } unless examples.empty?
-      {
-        'operationId' => "#{name}_post",
-        'summary' => "#{tool['title'] || name} (arguments as JSON)",
-        'requestBody' => { 'required' => true, 'content' => { 'application/json' => body } },
-        'responses' => responses
-      }
     end
 
     # A list of plain values is a repeated parameter; anything holding
@@ -108,10 +99,6 @@ module Mcp
     def json_valued?(schema)
       schema['type'] == 'object' ||
         (schema['type'] == 'array' && %w[object array].include?(schema.dig('items', 'type')))
-    end
-
-    def needs_post?(schema)
-      (schema['properties'] || {}).values.any? { |s| json_valued?(s) }
     end
 
     def responses

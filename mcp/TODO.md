@@ -1,8 +1,9 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-24: 0.2.1 is LIVE on vps80 (deployed by Mark on 2026-12-24; tag `mcp-v0.2.1`, image
-`markw/germplasm-net-mcp:0.2.1`), from the VP's docker-compose file. 0.2.2 (example calls in the OpenAPI
-documents; form-friendly arguments) is released with VP 0.4.11, not yet deployed. `https://vp.linkeddata.systems/mcp`
+State on 2026-12-24: 0.2.2 is LIVE on vps80 (deployed by Mark on 2026-12-24, with VP 0.4.11; tag
+`mcp-v0.2.2`), from the VP's docker-compose file. 0.2.3 (every VP form field pre-filled: places and a circle
+together in collection_timing; OpenAPI documents describe only the GET) is released with VP 0.4.12, not yet
+deployed. `https://vp.linkeddata.systems/mcp`
 serves eight tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
 `sparql_query`, `collection_timing`, `map_layers` and `assign_units`. A Claude.ai connector ("Germplasm
 MCPs") uses it. The VP still serves its own copies of the first six. The notebook copy ran against the live

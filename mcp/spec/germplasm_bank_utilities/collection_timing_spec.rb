@@ -271,6 +271,25 @@ RSpec.describe GermplasmBankUtilities::TimingQuery do
     expect(a_request(:get, %r{/geocode/reverse})).not_to have_been_made
   end
 
+  # Mark, 2026-12-24: a form filled in with every example must work as it is.
+  it 'compares a circle given with places as one more area, widening only the places' do
+    result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Burgos],
+                   'latitude' => 38.95, 'longitude' => -1.85, 'radius_km' => 20 })
+    expect(result['areas'].map { |a| [a['area'], a['wider']] }).to eq(
+      [['Albacete (Castilla-La Mancha)', false], ['Burgos (Castilla y León)', false],
+       ['Within 20 km of 38.9500, -1.8500', false], ['Castilla y León', true]]
+    )
+    expect(area(result, 'Within 20 km')['rows']['bank_seed_collections']['n']).to eq(2)
+    expect(area(result, 'Albacete')['rows']['bank_seed_collections']['n']).to eq(2)
+  end
+
+  it 'uses the circle when none of the places is found' do
+    result = run({ 'species_name' => 'Eruca vesicaria', 'places' => ['Atlantis'],
+                   'latitude' => 38.95, 'longitude' => -1.85, 'radius_km' => 20 })
+    expect(result['unknown_places']).to eq(['Atlantis'])
+    expect(result['areas'].map { |a| a['area'] }).to eq(['Within 20 km of 38.9500, -1.8500'])
+  end
+
   it 'reports unknown places and carries on with the rest' do
     result = run({ 'species_name' => 'Eruca vesicaria', 'places' => %w[Albacete Atlantis] })
     expect(result['unknown_places']).to eq(['Atlantis'])
@@ -462,14 +481,14 @@ RSpec.describe GermplasmBankUtilities::TimingQuery do
         .to raise_error(ArgumentError, /characters that can't be used/)
     end
 
-    it 'needs places or a point, not both and not neither' do
+    it 'needs places or a point, or both' do
       expect do
         described_class.new({ 'species_name' => 'Eruca vesicaria' })
       end.to raise_error(ArgumentError, /give places/)
       expect do
         described_class.new({ 'species_name' => 'Eruca vesicaria', 'places' => ['Albacete'], 'latitude' => 1,
                               'longitude' => 1, 'radius_km' => 5 })
-      end.to raise_error(ArgumentError, /not both/)
+      end.not_to raise_error
       expect { described_class.new({ 'species_name' => 'Eruca vesicaria', 'latitude' => 1, 'longitude' => 1 }) }
         .to raise_error(ArgumentError, /must all be given/)
     end

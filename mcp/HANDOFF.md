@@ -158,6 +158,14 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-24 (night, 0.2.3): Mark checked the live VP form after 0.2.2 and found assign_units still showed a
+  blank `points` and a generic JSON body box. What he asked for is that EVERY field of the VP form starts
+  with a working example. He decided: collection_timing takes places and a circle together (the circle is
+  one more area), so a form with every field filled works; and the OpenAPI documents describe only the GET,
+  so the VP shows one field per argument and no JSON body box (POST still works, and the document says so in
+  words). VP 0.4.12 reads a JSON-valued parameter's example from its `content`, where `points` keeps it.
+  Every pre-filled form was submitted, as the VP sends it, to a local server: all work except
+  `wfo_name_match` (WFO's Cloudflare blocks this machine).
 - 2026-12-24 (night, 0.2.2): examples, at Mark's request ("let's be very polite to our users", as UniProt's
   SPARQL description is). Each tool declares one or more complete calls that work as given
   (`Mcp::Tool.example`); they go into its OpenAPI document only, not into MCP. The first is the main one:

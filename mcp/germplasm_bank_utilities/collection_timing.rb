@@ -15,7 +15,7 @@ module GermplasmBankUtilities
               'Use only to plan collecting trips.'
 
       description <<~TEXT
-        Use it when someone asks when to go and collect (or find in flower or fruit) a plant species, or which sites to sample on such a trip, in one or more Spanish provinces or autonomous communities, or around a point. Give up to #{TimingQuery::MAX_PLACES} places in one call to compare them. Do not use it for where a species occurs (that is species_location) or for anything not about timing.
+        Use it when someone asks when to go and collect (or find in flower or fruit) a plant species, or which sites to sample on such a trip, in one or more Spanish provinces or autonomous communities, or around a point. Give up to #{TimingQuery::MAX_PLACES} places in one call to compare them; a circle given as well is one more area. Do not use it for where a species occurs (that is species_location) or for anything not about timing.
 
         summary has one sentence per area, worked out by the tool: the main flowering months and the months seed was collected, with sample sizes. Its last line is the Notebook key when the records were saved. Give the summary first, as the quick answer, including that line word for word.
 
@@ -45,7 +45,7 @@ module GermplasmBankUtilities
                                         'Letters, spaces, dots and hyphens only.'
       param :places, type: 'array', items: { type: 'string' }, minItems: 1, maxItems: TimingQuery::MAX_PLACES,
                      description: 'Spanish provinces or autonomous communities, e.g. ["Burgos", "Albacete", ' \
-                                  '"Almería"]. Use this or latitude/longitude/radius_km.'
+                                  '"Almería"]. Use this, latitude/longitude/radius_km, or both.'
       param :latitude, type: 'number', description: 'Centre of a circular area, decimal degrees.'
       param :longitude, type: 'number', description: 'Centre of a circular area, decimal degrees.'
       param :radius_km, type: 'number', description: 'Radius of the circular area, 1 to 200 km.'
@@ -53,8 +53,8 @@ module GermplasmBankUtilities
                           description: 'Days back for current_season sightings. ' \
                                        "Default #{TimingQuery::DEFAULT_RECENT_DAYS}."
 
-      example 'In two provinces', species_name: 'Eruca vesicaria', places: %w[Burgos Albacete], recent_days: 30
-      example 'Around a point', species_name: 'Eruca vesicaria', latitude: 40.41, longitude: -3.70, radius_km: 50
+      example 'Two provinces and 50 km around Madrid', species_name: 'Eruca vesicaria', places: %w[Burgos Albacete],
+                                                       latitude: 40.41, longitude: -3.70, radius_km: 50, recent_days: 30
 
       def self.run(args)
         TimingQuery.new(args).run
