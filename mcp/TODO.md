@@ -60,6 +60,12 @@ serves its own copies of these tools.
 
 ## Later
 
-- New sources: IEPNB, and MITECO maps and data.
+- New sources: IEPNB, and MITECO maps and data. (Map layers: under way since 2026-12-24, see
+  `map_layers/`.)
+- **A shared Ruby gem instead of copied modules** (Mark, 2026-12-24: "I want the two projects to be
+  largely independent in the end"). The SPARQL helper (`core/sparql.rb`), and perhaps `core/http.rb` and
+  the nanopub writer, exist in similar forms in the FLAIR-GG VP. A small gem would let both projects use
+  one tested copy without either depending on the other's code. Worth it once a third project needs
+  them, or once the copies start to drift. The same goes for the GRLC annotation-parser library idea.
 - Nanopublications for the other tools (today only `collection_timing` writes one).
 - A data-service health check (is each bank's service alive?), and one tool per registered service.

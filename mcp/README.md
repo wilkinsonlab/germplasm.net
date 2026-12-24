@@ -8,9 +8,21 @@ The FLAIR-GG Virtual Platform is one of its data sources, alongside public servi
 Online, GBIF and iNaturalist, with Spanish sources (IEPNB, MITECO) to come. It talks to each of them
 over its public API, so it can be deployed separately from any of them.
 
-Status: **0.1.0, not yet released.** All of the FLAIR-GG VP's MCP tools have been moved here, with the
-same names and wording. Until this server is deployed and wired into the agents, the VP keeps serving its
-own copies.
+Status: **0.1.0, released 2026-12-22** (tag `mcp-v0.1.0`, image `markw/germplasm-net-mcp:0.1.0`), live at
+https://vp.linkeddata.systems/mcp. All of the FLAIR-GG VP's MCP tools have been moved here, with the same
+names and wording; the VP still serves its own copies until the agents are moved over. In progress: map
+layers for gap analysis (`map_layers/`, see `TODO.md`).
+
+### Relation to the FLAIR-GG repository
+
+The two projects share **no code**. You need only this repository to build and run this server, and only
+the FLAIR-GG repository to build and run the VP:
+
+- The VP's `docker-compose.yml` runs this server from its **published image** on Docker Hub, not from source.
+- This server reaches FLAIR-GG (the VP, the banks, the FDP Index) only over their public HTTP APIs. The
+  `flair_gg/` folder here is this server's client for them; it is not FLAIR-GG code.
+- Some helpers exist in both projects as separate copies (SPARQL, HTTP, nanopubs). A shared gem may
+  replace them later (see `TODO.md`).
 
 ## Tools
 
@@ -40,8 +52,9 @@ HTTPS. The MCP endpoint is `POST /mcp` (Streamable HTTP, plain request/response)
 |---|---|
 | `MCP_PORT` | Host port, published on 127.0.0.1 only. Default 4568. |
 | `MCP_TOKEN` | Optional. If set, every call must send `Authorization: Bearer <MCP_TOKEN>`. If empty, the endpoint is open: the tools read public data, and Claude.ai connectors cannot send a fixed token. |
-| `FLAIR_GG_VP_URL`, `FLAIR_GG_INDEX_SPARQL` | Optional. The FLAIR-GG VP and FDP Index SPARQL addresses. The defaults are the public FLAIR-GG network. |
-| `FLAIR_GG_INDEX_TOKEN` | Optional. A bearer token for the FDP Index, sent only when set. The Lean FDP Index needs none. |
+| `FLAIR_GG_VP_URL` | Optional. The FLAIR-GG VP's address. The default is the public one. |
+| `GERMPLASM_INDEX_SPARQL` | Optional. The SPARQL endpoint of the FDP Index that lists the banks and the map layers. Default https://germplasm.linkeddata.systems/sparql. The older name `FLAIR_GG_INDEX_SPARQL` still works. |
+| `GERMPLASM_INDEX_TOKEN` | Optional. A bearer token for the FDP Index, sent only when set. The Lean FDP Index needs none. The older name `FLAIR_GG_INDEX_TOKEN` still works. |
 | `PUBLIC_URL` | This server's public HTTPS address (with its path, if proxied under one). Chart links are built from it; without it, `collection_timing` gives no chart link. |
 | `LDP_HOST`, `LDP_USERNAME`, `LDP_PASSWORD` | This server's own account in a Virtuoso LDP (WebDAV), where `collection_timing` saves `<key>.csv`, `<key>.json` and `<key>.trig`. Without host and username nothing is saved; the tool still answers and says so. |
 | `LDP_FOLDER` | Default `/DAV/home/<LDP_USERNAME>/`. Must be publicly readable: users and their notebooks open the links. |
@@ -59,7 +72,8 @@ bundle exec rubocop
 Layout: one folder per data source, plus `core/`.
 
 ```
-core/        the MCP protocol, the Tool base class, the server instructions, the HTTP helper
+core/        the MCP protocol, the Tool base class, the server instructions, HTTP, SPARQL and the
+             Germplasm.NET FDP Index, the LDP store, nanopubs
 wfo/         World Flora Online: client.rb + its tool
 flair_gg/    FLAIR-GG: client.rb (VP API, banks, FDP Index) + its tools and helpers
 gbif/        GBIF: client.rb (taxon match, GADM areas, occurrence facets and records)
