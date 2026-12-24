@@ -31,8 +31,10 @@ Mark Wilkinson's direction (2026-12-24):
 - **The Spanish layers from the notebook are the first working case**, and the notebook's own figures are
   the test (Papaver rhoeas, 5 communities: province 21.1%, municipality 0.5%, vegetation series 11.4%,
   provenance region 14.3%).
-- **Engine:** hand-written Ruby inside this server. No GIS libraries, no new containers (every container
-  has to be security-scanned and patched before deployment).
+- **Engine:** Ruby inside this server. **Reuse maintained gems where they exist** (Mark, 2026-12-24: "Reuse
+  is a core principle of my group, so we need to walk-the-talk!"; see "Gems" below); hand-write only what no
+  gem covers. No native GIS libraries and no new containers (every container and native library has to be
+  security-scanned and patched before deployment).
 - **Order of work:** the layer machinery first; then the end-to-end gap analysis; then recuperation; finally,
   tune the Skill so that short, plain instructions are enough, first in Claude, then in Hermes (a smaller
   model).
@@ -40,6 +42,15 @@ Mark Wilkinson's direction (2026-12-24):
   and move around. Also a **copy of Alberto's notebook** (to go in `examples of use/` at the repo root),
   whose cells are replaced one by one with calls to the new tools, so that progress can be watched and
   compared. Mark deploys the server at checkpoints so the notebook can call the real tools.
+- **The notebook copy is a plain Jupyter notebook**, not JupyterLite (Mark, 2026-12-24). JupyterLite was
+  chosen for the VP, where a click opens the notebook in the browser; a stand-alone notebook has fewer
+  constraints and needs no web infrastructure. It lives in `../examples-of-use/gap-analysis/`.
+- **The layers' Lean FDP** will be the GitHub repository `wilkinsonlab/germplasm-net-map-layers` (Mark,
+  2026-12-24), harvested by the Germplasm.NET FDP Index (`germplasm.linkeddata.systems`). MITECO's two
+  vegetation maps (Peninsula with the Balearics; the Canaries) get **one parent record** joining them, so
+  that one layer covers all of Spain.
+- **Cherry on top:** the released `collection_timing` tool answers the question after a gap analysis:
+  *when* to collect in each uncovered unit. The Skill's last step will point to it.
 
 ## The design in one picture
 
@@ -64,29 +75,41 @@ Tools pass **keys** to each other (files saved in the LDP), not long lists, beca
 | `map_layers/selection.rb` | What a reader keeps: attributes, an attribute filter (e.g. Natura 2000 `TIPO` A/B/C), and the points' bounding box, so far-away units are never held in memory |
 | `map_layers/geojson.rb` | GeoJSON reader (Polygon, MultiPolygon, GeometryCollection) |
 | `map_layers/locator.rb` | A coarse grid index: for each point, only the units in its grid square are tested |
-| `map_layers/zip_reader.rb` | Hand-written zip reader on Ruby's Zlib: reads the central directory and streams one member to disk with a CRC check |
+| `map_layers/unzip.rb` | Zip members, read with the `rubyzip` gem (it replaced our hand-written reader on 2026-12-24). Ours: finding a member by the end of its path, and a CRC-32 check while copying, which rubyzip does not do |
 | `map_layers/fetcher.rb` | Brings publishers' files to a disk cache: streamed download, size cap, reuse for 24 h, then a cheap "changed since?" check; falls back to the cached copy (flagged `stale`) when the publisher is down; extracts zip members once. Its `Download` record (URL, retrieved, Last-Modified, ETag) is what the nanopub will cite |
-| `map_layers/layer.rb` | `Layer` and `Distribution`, built from DCAT records. A distribution works out its kind (`:wfs`, `:wms`, `:shapefile`, `:geojson`, zipped or not) from standard DCAT terms: the access service's OGC service type, or the IANA media type |
-| `map_layers/catalog.rb` | Finds layers in the FDP Index with two SPARQL queries (layers; their distributions), one row per value, regrouped in Ruby. Filters by area covered, words and INSPIRE theme. Cached 10 minutes |
+| `map_layers/layer.rb` | `Layer` and `Distribution`, built from DCAT records. A distribution works out its kind (`:wfs`, `:wms`, `:shapefile`, `:geojson`, zipped or not) from standard DCAT terms: the access service's OGC service type, or the IANA media type. A layer published in pieces is a parent with `parts` (a DCAT 3 dataset series: members say `dcat:inSeries`, or the parent says `dct:hasPart`) |
+| `map_layers/catalog.rb`, `map_layers/catalog_queries.rb` | Finds layers in the FDP Index with three SPARQL queries (layers; their distributions; which layers are parts of another), one row per value, regrouped in Ruby. Filters by area covered, words and INSPIRE theme, and lists a parent instead of its parts. Cached 10 minutes |
 | `../vocab/map-layers.ttl` | Our small vocabulary (`gnl:`), only for what DCAT lacks: `MapLayer`, `unitKind`, `unitAttribute`, `labelAttribute`, `filterAttribute`/`filterValue`, `packagedFile`, `featureType` |
 | `../map-layers-fdp-draft/catalog.ttl` | DRAFT DCAT records of the notebook's six layers, pointing at the publishers' own files and services; to become the catalogue of a Lean FDP |
 | `spec/map_layers/catalog_spec.rb` | Runs the catalogue's real queries against the draft records with an in-memory SPARQL engine (the `sparql` gem, test-only) |
 | `map_layers/wfs.rb` | Asks a WFS for the units in the points' box only. Uses WFS 1.0.0 (always longitude first) and swaps coordinates back, with a note, if a server answers latitude first anyway |
 | `map_layers/reader.rb` | Reads one distribution near the points, whatever its kind; returns the units, every download used, and notes. Kinds not supported yet raise `Unsupported` |
-| `map_layers/assignment.rb` | The worker behind `assign_units`: tries the layer's distributions in order (WFS, shapefile, GeoJSON) until one can be read, and places every point in every unit containing it |
-| `map_layers/publication.rb` | Saves a result in the LDP: CSV (one row per point and unit), JSON answer, and a nanopub whose provenance names the exact copy of the publisher's map used (address, retrieved, Last-Modified, ETag, stale or not), its licence and publisher |
+| `map_layers/assignment.rb` | The worker behind `assign_units`: tries the layer's distributions in order (WFS, shapefile, GeoJSON) until one can be read, and places every point in every unit containing it. For a parent, does each part that covers the points and merges the units |
+| `map_layers/publication.rb` | Saves a result in the LDP: CSV (one row per point and unit), JSON answer, and a nanopub whose provenance names the exact copy of the publisher's map used (address, retrieved, Last-Modified, ETag, stale or not), the distribution it is a copy of, and the layer's (or part's) licence and publisher |
 | `map_layers/map_layers_tool.rb`, `map_layers/assign_units.rb` | The two MCP tools: `map_layers` (list layers covering an area, by words or INSPIRE theme) and `assign_units` (a layer + up to 5,000 points) |
 | `spec/map_layers/tools_spec.rb` | Both tools end to end through the MCP handler: GADM GeoJSON (after the shapefile is skipped), the IEPNB WFS (normal, latitude-first, down), saving and the nanopub |
 | `core/http_download.rb` | The streaming, conditional, redirect-following download behind the fetcher |
 | `core/sparql.rb`, `core/germplasm_index.rb` | SPARQL SELECT for any endpoint, and our FDP Index's settings. Moved out of `flair_gg/` so that map layers do not depend on FLAIR-GG code |
 | `spec/map_layers/engine_spec.rb` | Specs for the above |
-| `spec/fixtures/map_layers/` | The tiny test layer (`make_fixtures.py` writes it: a square with a hole, a two-island unit, an overlapping square) |
+| `spec/fixtures/map_layers/` | The tiny test layer (`make_fixtures.py` writes it: a square with a hole, a two-island unit, an overlapping square), and `halves.ttl`: test-only records of a parent layer with three parts |
 
-Coming next in slice 1a: a live check against the publishers' real files, then the copy of the notebook (with
-a cell that parses the saved nanopubs and prints the citation of each map: Mark's request, since few people
-know how to read nanopubs yet). Then a checkpoint: Mark sets up the layers Lean FDP on GitHub. Open questions for Mark: the name and GitHub home of the layers Lean FDP (the draft
-uses `wilkinsonlab.github.io/germplasm-net-map-layers` as a placeholder), and whether MITECO's two vegetation
-maps (Peninsula, Canaries) should be joined by a parent record (`dct:hasPart`).
+Outside this folder:
+
+| Path | What it is |
+|---|---|
+| `../examples-of-use/gap-analysis/gap_analysis_Papaver_rhoeas.ipynb` | The copy of Alberto's notebook (plain Jupyter). His replaced cells stay as raw cells marked `ORIGINAL`; its first cell has a progress table. New: `species_location` for the germplasm points (sections 3-5), map files downloaded from their publishers (6b), provinces by `map_layers` + `assign_units` compared with his result (14.2b), and the citations read from the saved nanopubs (17) |
+
+## Gems
+
+Scanned on RubyGems on 2026-12-24, before writing more format code:
+
+| Gem | Decision |
+|---|---|
+| `rubyzip` 3.9 (pure Ruby, maintained, no dependencies) | **In use** (`map_layers/unzip.rb`), in place of our own zip reader. It does not check members' CRC-32, so we do |
+| `dbf` 5.6 (pure Ruby, maintained) | For the shapefiles' attribute tables (slice 1b) |
+| `rgeo` 3.1, `rgeo-shapefile` 3.1, `rgeo-geojson` 2.2 (maintained; the GEOS C library is optional) | Slice 1b reads shapefiles with `rgeo-shapefile`. If `rgeo`'s pure-Ruby point-in-polygon works without GEOS, it replaces our `geometry.rb`/`geojson.rb`; if not, we keep ours |
+| `proj4rb`, `rgeo-proj4` | Not used: they need the native PROJ library (more to scan and patch). No pure-Ruby projection gem was found, so projecting points (UTM etc.) will be hand-written |
+| `georuby` | Not used: last released in 2015 |
 
 ## How to run the tests
 
@@ -112,6 +135,10 @@ The publisher's own sources for the notebook's layers:
 
 Other gotchas found:
 
+- **Read the saved CSV and TriG as UTF-8.** A server that sends `text/csv` without a charset makes Python's
+  `requests` decode it as Latin-1 ("LeÃ³n" for "León"): 117 of 1,629 points "differed" until the notebook
+  decoded the bytes as UTF-8 itself. (To check: which Content-Type the LDP sends back.)
+
 - **datos.gob.es** has a working DCAT SPARQL endpoint (`https://datos.gob.es/virtuoso/sparql`) and is a
   good place to find government records to wrap.
 - **Turtle escapes:** write media types as full IRIs. A prefixed name like `media:application\/zip` needs
@@ -126,6 +153,14 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-24 (later): the notebook copy (`../examples-of-use/gap-analysis/`), run headless from top to
+  section 14.2b, plus section 17, against a local server reading the draft records (the layers' Lean FDP is
+  not published yet) and a local stand-in for the LDP. With Alberto's own GBIF query (1,629 points), and
+  `assign_units` reading the saved CSV, every point landed in the same province as his geopandas join
+  (1,629/1,629; germplasm 5/5); section 17 printed the GADM citation from each saved nanopub. Also:
+  `rubyzip` in place of our zip reader; the vegetation parent record (`vegetation-series-es`), with parts
+  handled by the catalogue, `assign_units` and the nanopub. Next: Mark publishes the layers' Lean FDP and
+  deploys 0.2.0; then slice 1b (shapefiles).
 - 2026-12-24: slice 1a under way. Done: SPARQL moved to core (`a35760f`); docs on the independence of this
   repo from FLAIR-GG (`b30aa79`); the engine's geometry, GeoJSON and zip readers, grid locator (`f8bdc02`);
   the disk cache (`69d08cb`); clearer names in the locator (`a008e9f`); DCAT discovery (`catalog.rb`), the

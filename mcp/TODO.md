@@ -67,10 +67,13 @@ serves its own copies of these tools.
   the nanopub writer, exist in similar forms in the FLAIR-GG VP. A small gem would let both projects use
   one tested copy without either depending on the other's code. Worth it once a third project needs
   them, or once the copies start to drift. The same goes for the GRLC annotation-parser library idea.
-- **A pure-Ruby geodata gem?** (Mark, 2026-12-24.) `map_layers/` holds hand-written readers for formats
-  most projects would get from GDAL: zip, GeoJSON, point-in-polygon and a grid index so far, with shapefile
-  and dbf readers and map projections to come. Their code is necessarily low-level (byte layouts, geometry).
-  If they grow, or another project needs them, put them in a gem of their own, with their own tests and
-  documentation, and keep only the layer logic (DCAT discovery, units, provenance) here.
+- **A pure-Ruby geodata gem?** (Mark, 2026-12-24.) Mostly answered by the RubyGems scan of the same day
+  (see HANDOFF.md, "Gems"): `rubyzip`, `dbf` and `rgeo`/`rgeo-shapefile` already cover zip, dbf and
+  shapefiles, so we reuse them. What may remain hand-written is projecting points (no pure-Ruby projection
+  gem exists) and the grid index; if those grow, or another project needs them, offer them as a gem, or
+  upstream to `rgeo`.
+- **Cherry on top of the gap analysis** (Mark, 2026-12-24): the released `collection_timing` tool answers
+  the question that follows a gap analysis, *when* to collect in each uncovered unit. Point to it in the
+  Skill's final step and in its documentation, once the gap-analysis tools give named gaps.
 - Nanopublications for the other tools (today only `collection_timing` writes one).
 - A data-service health check (is each bank's service alive?), and one tool per registered service.

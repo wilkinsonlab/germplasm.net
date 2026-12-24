@@ -1,0 +1,11 @@
+numpy
+pandas
+requests
+urllib3
+matplotlib
+matplotlib-scalebar
+geopandas
+shapely
+pyproj
+rasterio
+rdflib
