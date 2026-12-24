@@ -91,6 +91,7 @@ Tools pass **keys** to each other (files saved in the LDP), not long lists, beca
 | `map_layers/map_layers_tool.rb`, `map_layers/assign_units.rb` | The two MCP tools: `map_layers` (list layers covering an area, by words or INSPIRE theme) and `assign_units` (a layer + up to 5,000 points) |
 | `spec/map_layers/tools_spec.rb` | Both tools end to end through the MCP handler: GADM GeoJSON (after the shapefile is skipped), the IEPNB WFS (normal, latitude-first, down), saving and the nanopub |
 | `core/http_download.rb` | The streaming, conditional, redirect-following download behind the fetcher |
+| `core/tool_openapi.rb`, `bin/write_tool_openapi.rb` | One OpenAPI document per tool, for the tools' DCAT records in `Germplasm-NET/germplasm-net-tools` |
 | `core/sparql.rb`, `core/germplasm_index.rb` | SPARQL SELECT for any endpoint, and our FDP Index's settings. Moved out of `flair_gg/` so that map layers do not depend on FLAIR-GG code |
 | `spec/map_layers/engine_spec.rb` | Specs for the above |
 | `spec/fixtures/map_layers/` | The tiny test layer (`make_fixtures.py` writes it: a square with a hole, a two-island unit, an overlapping square), and `halves.ttl`: test-only records of a parent layer with three parts |
@@ -155,6 +156,14 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-24 (night, later): the tools are now data services in their own right. Mark decided: one
+  `dcat:DataService` per tool, each with its own `dcterms:type`, because the VP expects every service to be
+  modular; the tool's name on the record; one OpenAPI document per function. New Lean FDP
+  `Germplasm-NET/germplasm-net-tools` (from the FLAIR-GG template copy) holds the eight records; the types
+  are new classes of the FLAIR-GG Application Ontology (`MCP_tool`, a child of EDAM Data retrieval, and one
+  child per tool), with `mcpToolName`. That ontology's w3id address had never been created, so its IRIs
+  (also used by the banks' IUCN services) return 404; https://github.com/perma-id/w3id.org/pull/7658
+  fixes that. A dry run of the index's ingest accepted all ten records without warnings.
 - 2026-12-24 (night): 0.2.0 deployed on vps80 by Mark and checked live (eight tools; one CORS header);
   the notebook copy, run against the live server, matched Alberto's geopandas join (GBIF 1,629/1,629,
   germplasm 5/5) and printed the citations from the saved nanopubs. Asked w3id.org for permanent vocabulary

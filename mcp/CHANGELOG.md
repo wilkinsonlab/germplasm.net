@@ -4,6 +4,20 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `core/tool_openapi.rb` and `bin/write_tool_openapi.rb`: one OpenAPI 3.0 document per tool, describing
+  its `tools/call` as a plain JSON-RPC POST (tool name fixed, its `inputSchema` as the arguments). They are
+  the `dcat:endpointDescription` of the tools' DCAT records in the new Lean FDP
+  `Germplasm-NET/germplasm-net-tools`, where each tool is its own `dcat:DataService` with its own
+  `dcterms:type`. The FLAIR-GG VP's own OpenAPI parser accepts all eight.
+
+### Credits
+- Mark Wilkinson decided to publish the tools as DCAT data services, with one record and one type per tool
+  so that services stay modular, the tool name on each record (`flair:mcpToolName`), and one OpenAPI
+  document per function.
+
 ## [0.2.0] - 2026-12-24
 
 The first slice of gap analysis: map layers, found through DCAT and read from

@@ -61,21 +61,18 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
-- [ ] **The MCP tools as DCAT data services** (Mark, 2026-12-24). Publish one `dcat:DataService` record per
-      tool, and register them with the index, so that agents and people can discover the tools the way they
-      discover the banks and the map layers. Decided:
-  - **One record per tool.** Each has `dcat:endpointURL` `https://vp.linkeddata.systems/mcp` (shared by
-    all the tools), `dct:conformsTo` the MCP specification version, and a way to name the tool.
-  - **`dct:type`:** `https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool`, a child of
-    EDAM `operation_2422` (Data retrieval). It was added to the FLAIR-GG Application Ontology on 2026-12-24
-    (FLAIR-GG `cad5272`). Those IRIs return 404 until <https://github.com/perma-id/w3id.org/pull/7658>
-    creates the missing `/flair-gg-app/` identifier.
-  - **Reuse first.** Check for an existing vocabulary before minting anything more: the official MCP
-    Registry's `server.json` metadata, and DCAT-AP's service-type guidance. Mark expects there is none.
-  - **Index warnings are to be obeyed**, as far as we can: the Level 2 data-service conditions too.
-  - Also `dcat:servesDataset` (the datasets each tool reads) and `dcat:endpointDescription` (MCP has no
-    static description document; perhaps a published copy of the tool's `tools/list` entry).
-  - **Where:** "the main Lean FDP for FLAIR-GG" (to confirm which repository that is).
+- [ ] **The MCP tools as DCAT data services** (Mark, 2026-12-24). Records published in
+      `Germplasm-NET/germplasm-net-tools` (<https://germplasm-net.github.io/germplasm-net-tools/>), one
+      `dcat:DataService` per tool. Each has its own `dcterms:type` (FLAIR-GG Application Ontology, a child of
+      `MCP_tool`), `flair:mcpToolName`, the shared endpoint, `dct:conformsTo` the MCP specification, and its
+      own OpenAPI document (`bin/write_tool_openapi.rb`). Remaining:
+  - [ ] Push the ontology classes (FLAIR-GG, `Ontology/`); their IRIs resolve once
+        <https://github.com/perma-id/w3id.org/pull/7658> creates `/flair-gg-app/`.
+  - [ ] Register the tools FDP with the index, then run FAIR Champion and follow its warnings.
+  - [ ] At every release that changes a tool: regenerate the OpenAPI documents there; a new tool needs a
+        new ontology class and a new record.
+  - [ ] Mark may revisit how this fits the VP (2026-12-24). The VP reads OpenAPI to call a service; check
+        whether it can call these JSON-RPC documents, or whether it should learn MCP.
 - [ ] **Vocabulary IRIs on w3id.org.** PR <https://github.com/perma-id/w3id.org/pull/7657> (opened
       2026-12-24) asks for `https://w3id.org/germplasm-net/vocab/<name>`, redirecting (303) to
       `https://wilkinsonlab.github.io/germplasm.net/vocab/<name>.ttl`. Expect it to take a while over
