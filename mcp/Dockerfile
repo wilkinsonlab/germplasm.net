@@ -34,6 +34,11 @@ COPY --from=gems /usr/local/bundle /usr/local/bundle
 
 RUN useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin mcp
 
+# Downloaded map-layer files (map_layers/fetcher.rb). Owned by mcp, so a named volume
+# mounted here starts writable and keeps the cache across restarts.
+ENV MAP_LAYERS_CACHE=/var/cache/germplasm-net-layers
+RUN mkdir -p "$MAP_LAYERS_CACHE" && chown mcp:mcp "$MAP_LAYERS_CACHE"
+
 WORKDIR /app
 
 # Application code last: a code-only release rebuilds and ships just this layer.

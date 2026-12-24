@@ -4,6 +4,77 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-24
+
+The first slice of gap analysis: map layers, found through DCAT and read from
+their publishers.
+
+### Added
+
+- `map_layers`: lists the map layers registered with the germplasm FDP
+  Index for an area, a theme or a word, each with its unit kind, publisher,
+  licence and formats. A layer published in parts (a DCAT 3
+  `dcat:DatasetSeries`) is listed once, with its parts.
+- `assign_units`: places points (up to a capped list, given inline) in the
+  units of one layer, and saves the result to the LDP as CSV, JSON and a
+  nanopublication. The nanopublication credits the publisher's own
+  distribution: its licence, publisher, retrieval time and the publisher's
+  Last-Modified date. On a layer in parts, it uses every part that covers
+  the points. Reads GeoJSON (longitude/latitude) and WFS 1.0.0 layers;
+  shapefiles and WMS layers answer "not supported yet" until the next
+  slices.
+- `map_layers/`: the engine. Point-in-polygon by the even-odd rule over
+  every ring (holes and multipart polygons work), a grid locator, a GeoJSON
+  reader, a WFS reader that fetches only the points' area and corrects the
+  axis order, and a disk cache that revalidates with the publisher
+  (conditional GET) and falls back to its copy, saying so, when the
+  publisher is down. Zip files are read with the rubyzip gem, plus our own
+  CRC check (rubyzip does not verify it).
+- The layer records live in their own Lean FDP,
+  `Germplasm-NET/germplasm-net-map-layers`
+  (https://germplasm-net.github.io/germplasm-net-map-layers/), registered
+  with the germplasm FDP Index on 2026-12-24; the few terms DCAT lacks are
+  in `vocab/map-layers.ttl`. Every record points at the publisher's own
+  file or service: nothing is copied.
+- `core/sparql.rb` and `core/germplasm_index.rb`: SPARQL and the FDP Index
+  client, moved to `core/` because they are not FLAIR-GG's.
+- CORS on `/mcp` (`MCP_CORS_ORIGIN`, default `*`), so browser notebooks can
+  call the tools. Behind a proxy that adds its own headers, set it empty.
+- `../examples-of-use/gap-analysis/`: a plain Jupyter copy of Alberto
+  Cámara's gap-analysis notebook (Papaver rhoeas), credited and under his
+  MIT licence, with its steps being replaced by MCP calls. Its province
+  step matched his geopandas join for every point (GBIF 1,629/1,629,
+  germplasm 5/5), and it prints each result's citation from the saved
+  nanopublications.
+
+### Changed
+
+- The image keeps downloaded layer files in `/var/cache/germplasm-net-layers`
+  (`MAP_LAYERS_CACHE`); both compose files mount a named volume there, so
+  the cache survives restarts.
+
+### Credits
+
+Alberto Cámara's notebook is the analysis these tools are rebuilding, step
+by step; it is the reference every result is checked against.
+
+Mark Wilkinson set the design: gap analysis as a Skill that composes small,
+reusable tools; global, not Spanish, with layers discovered through DCAT and
+read from their publishers at run time, each result acknowledging its
+sources; Ruby inside this server, with no new container and no native GIS
+libraries. He asked that RubyGems be scanned before writing anything by
+hand ("Reuse is a core principle of my group"), which replaced our zip
+reader with rubyzip. He chose a plain Jupyter notebook over JupyterLite,
+one parent record for the two vegetation maps, and the
+Germplasm-NET/germplasm-net-map-layers repository. He spotted that the
+notebook's UTF-8 problem ("LeÃ³n") is one he meets across all his projects,
+and corrected the spelling of Alberto's name. Before registering, he asked
+for a test of the Lean FDP Index on its first FDP that is not a bank; that
+test found three losses in the index (fixed in Lean-FDP-Index 0.13.0) and
+led to the records' new address. He agreed to mark stop-gap licences where
+MITECO states none, as an exception for this project only, and is writing
+to MITECO offering our help.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

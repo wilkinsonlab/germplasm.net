@@ -6,6 +6,12 @@ serves all six tools: `wfo_name_match`, `keyword_search`, `species_location`, `i
 `sparql_query` and `collection_timing`. A Claude.ai connector ("Germplasm MCPs") uses it. The VP still
 serves its own copies of these tools.
 
+0.2.0 (`map_layers`, `assign_units`) is prepared but not yet deployed: the image
+`markw/germplasm-net-mcp:0.2.0` is built locally, and the VP's compose file names it, with
+`MCP_CORS_ORIGIN=` empty (the vps80 proxy already sends CORS headers) and a named volume for the
+layer cache. Deploy steps: push the image, push germplasm.net and FLAIR-GG main, tag `mcp-v0.2.0`,
+`docker compose pull && up -d` on vps80, then run the notebook copy against the live server.
+
 ## Before it can go live
 
 - [x] ~~**LDP account (Mark).**~~ Decided 2026-12-22: on vps80 this server shares the VP's LDP account

@@ -175,7 +175,10 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
     `skos:editorialNote`. Remove them when MITECO states its own. Mark is writing to MITECO, offering our
     help, so that their records carry what every machine user will need.
   All 21 records then passed the dry run with Champion. The spec fixture is a copy of the records at
-  `0f46a8e`. Next: deploy the index fix, register, release 0.2.0.
+  `0f46a8e`. Mark deployed Lean-FDP-Index 0.13.0 the same day; the records were then registered: all 21
+  accepted with no warnings, and the MCP catalogue, querying the live index, found every bbox, publisher
+  and licence, and the vegetation series with its two parts. Release 0.2.0 is prepared (CHANGELOG,
+  VERSION, compose files, image built locally), waiting for Mark's go to deploy.
 - 2026-12-24 (later): the notebook copy (`../examples-of-use/gap-analysis/`), run headless from top to
   section 14.2b, plus section 17, against a local server reading the draft records (the layers' Lean FDP is
   not published yet) and a local stand-in for the LDP. With Alberto's own GBIF query (1,629 points), and
