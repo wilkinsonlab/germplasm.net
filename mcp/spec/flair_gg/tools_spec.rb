@@ -5,7 +5,7 @@ require_relative '../spec_helper'
 # now reached through the VP's public API instead of its internals.
 RSpec.describe 'FLAIR-GG tools' do
   let(:vp) { FlairGg::Client::DEFAULT_VP }
-  let(:index) { FlairGg::Client::DEFAULT_INDEX_SPARQL }
+  let(:index) { GermplasmIndex::DEFAULT_SPARQL }
 
   def call(name, arguments)
     result = Mcp::Server.handle({ 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
