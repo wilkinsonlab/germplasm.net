@@ -142,8 +142,14 @@ module Mcp
         annotations[:readOnlyHint] == false
       end
 
+      # How long (seconds) a saved snapshot answers repeats of the same call.
+      # A tool over fast-changing data sets a short window, or 0 for none.
+      def snapshot_window(seconds = nil)
+        seconds ? @snapshot_window = seconds : (@snapshot_window || SnapshotCache::DEFAULT_WINDOW)
+      end
+
       def snapshot(args)
-        SnapshotCache.fetch(SnapshotCache.key_for(tool_name, args)) do
+        SnapshotCache.fetch(SnapshotCache.key_for(tool_name, args), window: snapshot_window) do
           outcome = run(args)
           outcome.is_a?(Result) ? outcome.data : outcome
         end

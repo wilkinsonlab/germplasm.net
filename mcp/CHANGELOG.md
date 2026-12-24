@@ -20,9 +20,11 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
   own `dcterms:type`. The FLAIR-GG VP's own parser builds one form field per argument from them.
 - **Dated snapshots** (`core/snapshot_cache.rb`). A tool that saves files (`collection_timing`,
   `assign_units`) labels its answer `snapshot`: when it was made, whether it was reused, and that it should
-  be shared by its key or files, not by the call. The same tool with the same arguments within ten minutes
+  be shared by its key or files, not by the call. The same tool with the same arguments within 24 hours
   reuses the snapshot instead of saving a new one, so reloads, proxy retries and link previews do not fill
-  the LDP. At most 20 kept in memory; a failed save is never reused.
+  the LDP; today's sources do not change from minute to minute. Each tool can set its own window
+  (`snapshot_window`), for future tools over fast-changing data (IoT, streams). At most 100 kept in memory;
+  a failed save is never reused.
 - Answers at `/mcp/tools/` carry `X-Robots-Tag: noindex, nofollow`.
 
 ### Credits

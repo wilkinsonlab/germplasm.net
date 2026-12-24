@@ -16,7 +16,7 @@ gap-analysis tools, `map_layers` and `assign_units`; shapefile and WMS layers co
 Every tool is also a plain data service at its own address, `/mcp/tools/<name>` (GET with query parameters,
 or POST with the arguments as JSON), with its own OpenAPI document and its own DCAT record in the Lean FDP
 [Germplasm-NET/germplasm-net-tools](https://germplasm-net.github.io/germplasm-net-tools/). MCP is the way in
-for AI chat. Tools that save files answer with a dated snapshot; repeats within ten minutes reuse it.
+for AI chat. Tools that save files answer with a dated snapshot; repeats within 24 hours reuse it.
 
 ### Relation to the FLAIR-GG repository
 

@@ -1,5 +1,8 @@
-# Same base as the FLAIR-GG VP image, so one base image to scan and patch.
-ARG RUBY_IMAGE=ruby:3.2-slim
+# Ruby 3.4: 3.2 is end of life, and its official image is no longer rebuilt
+# (a Trivy scan on 2026-12-24 found 141 high or critical findings in it, 52
+# in ruby:3.4-slim). The FLAIR-GG VP image is still on 3.2; moving it too
+# keeps one base image to scan and patch.
+ARG RUBY_IMAGE=ruby:3.4-slim
 
 # ---- Stage 1: install the gems -------------------------------------------
 # The compiler (puma has a native extension) lives only in this stage.
@@ -31,6 +34,9 @@ ENV LANG=C.UTF-8 \
     BUNDLE_WITHOUT=test:development
 
 COPY --from=gems /usr/local/bundle /usr/local/bundle
+
+# Debian security fixes published since the base image was built.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin mcp
 

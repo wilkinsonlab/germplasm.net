@@ -49,8 +49,18 @@ RSpec.describe Mcp::SnapshotCache do
     answer('name' => 'c', 'fail_save' => true)
     expect(saves.size).to eq(4)
     key = described_class.key_for('saving_for_spec', { 'name' => 'a' })
-    described_class.fetch(key, now: Time.now + described_class::WINDOW + 1) { { 'files' => { 'key' => 'late' } } }
+    described_class.fetch(key, now: Time.now + described_class::DEFAULT_WINDOW + 1) do
+      { 'files' => { 'key' => 'late' } }
+    end
     expect(answer('name' => 'a')['files']['key']).not_to eq('key-1')
+  end
+
+  it 'reuses for 24 hours by default, and never when a tool sets its window to 0' do
+    expect(saving_tool.snapshot_window).to eq(86_400)
+    saving_tool.snapshot_window 0
+    answer('name' => 'a')
+    answer('name' => 'a')
+    expect(saves.size).to eq(2)
   end
 
   it 'keeps at most MAX_ENTRIES snapshots' do
