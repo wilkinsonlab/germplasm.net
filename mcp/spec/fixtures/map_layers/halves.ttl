@@ -10,7 +10,7 @@
 @prefix gnl: <https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers#> .
 @prefix t: <https://example.test/layers#> .
 
-t:halves a dcat:Dataset, dcat:DatasetSeries, gnl:MapLayer ;
+t:halves a dcat:DatasetSeries, gnl:MapLayer ;
     dct:title "Test: two halves" ;
     gnl:unitKind "half" ;
     dct:publisher t:maker ;

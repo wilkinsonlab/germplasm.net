@@ -72,6 +72,9 @@ serves its own copies of these tools.
   shapefiles, so we reuse them. What may remain hand-written is projecting points (no pure-Ruby projection
   gem exists) and the grid index; if those grow, or another project needs them, offer them as a gem, or
   upstream to `rgeo`.
+- **Declare UTF-8 when saving to the LDP** (`text/csv; charset=utf-8`, and the same for JSON and TriG),
+  if Virtuoso's DAV keeps the parameter: check on a test folder, not the production one. Without it,
+  clients guess, and Python's `requests` guesses Latin-1 (found 2026-12-24 in the gap-analysis notebook).
 - **Cherry on top of the gap analysis** (Mark, 2026-12-24): the released `collection_timing` tool answers
   the question that follows a gap analysis, *when* to collect in each uncovered unit. Point to it in the
   Skill's final step and in its documentation, once the gap-analysis tools give named gaps.

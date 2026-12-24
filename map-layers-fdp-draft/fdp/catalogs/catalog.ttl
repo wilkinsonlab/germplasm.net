@@ -1,7 +1,7 @@
-# DRAFT (2026-12-24): the map layers of Alberto Cámara's gap-analysis notebook, described for the
-# Germplasm.NET map_layers tools. This becomes catalogs/catalog.ttl of a Lean FDP (a fork of the
-# fdp-ecosystem-template), harvested by the Germplasm.NET FDP Index. The base address below is a
-# PROPOSAL until that repository exists.
+# The map layers of Alberto Cámara's gap-analysis notebook, described for the Germplasm.NET
+# map_layers and assign_units tools (https://github.com/wilkinsonlab/germplasm.net, mcp/map_layers/).
+# This is fdp/catalogs/catalog.ttl of the Lean FDP wilkinsonlab/germplasm-net-map-layers, harvested by
+# the Germplasm.NET FDP Index. Prepared 2026-12-24.
 #
 # Every distribution points at the PUBLISHER's own file or service: nothing is copied. Where the
 # publisher has its own DCAT record, dct:source points to it.
@@ -17,9 +17,10 @@
 @prefix inspire: <http://inspire.ec.europa.eu/theme/> .
 @prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-@prefix this: <https://wilkinsonlab.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#> .
+@prefix am: <https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/vocab/access-methods.ttl#> .
+@prefix this: <https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#> .
 
-<https://wilkinsonlab.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl> foaf:primaryTopic this:catalog .
+<https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl> foaf:primaryTopic this:catalog .
 
 this:catalog a dcat:Catalog ;
     dct:title "Germplasm.NET map layers"@en ;
@@ -27,13 +28,22 @@ this:catalog a dcat:Catalog ;
     dct:publisher this:germplasm-net ;
     dct:license <http://creativecommons.org/publicdomain/zero/1.0/> ;
     dct:issued "2026-12-24"^^xsd:date ;
-    dcat:contactPoint [ a vcard:Organization ; vcard:fn "Germplasm.NET" ; vcard:url <https://github.com/wilkinsonlab/germplasm.net> ] ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dct:accessRights this:access-open ;
+    dcat:landingPage <https://wilkinsonlab.github.io/germplasm-net-map-layers/> ;
+    dcat:contactPoint this:contact ;
+    dcat:keyword "map layers", "gap analysis", "germplasm", "DCAT" ;
     dcat:themeTaxonomy <http://inspire.ec.europa.eu/theme> ;
-    dcat:dataset this:gadm-esp-2, this:gadm-esp-4, this:natura2000-es, this:vegetation-series-es,
-        this:vegetation-series-peninsula, this:vegetation-series-canarias, this:provenance-regions-es,
-        this:precipitation-es .
+    dcat:dataset this:gadm-esp-2, this:gadm-esp-4, this:natura2000-es, this:vegetation-series-peninsula,
+        this:vegetation-series-canarias, this:provenance-regions-es, this:precipitation-es ;
+    # A dataset series is listed with dcat:resource (DCAT 3's general property; dcat:dataset is for
+    # datasets, and every dataset here must have a distribution of its own).
+    dcat:resource this:vegetation-series-es .
 
 # ---- Publishers, licences and areas, shared by the records below ------------------------------
+
+this:contact a vcard:Organization ; vcard:fn "Germplasm.NET" ; vcard:url <https://github.com/wilkinsonlab/germplasm.net> .
+this:access-open a dct:RightsStatement ; dct:description "This resource has no access restriction. Each map keeps its publisher's licence."@en .
 
 this:germplasm-net a foaf:Organization ; foaf:name "Germplasm.NET" ; foaf:homepage <https://github.com/wilkinsonlab/germplasm.net> .
 <https://gadm.org/> a foaf:Organization ; foaf:name "GADM" .
@@ -52,12 +62,16 @@ this:canarias a dct:Location ;
 
 this:wfs a dcat:DataService ;
     dct:title "IEPNB WFS: recursos genéticos"@es ;
+    dct:description "OGC Web Feature Service of the IEPNB (MITECO) for genetic resources."@en ;
     dcat:endpointURL <https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs> ;
+    dcat:endpointDescription <https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs?service=WFS&request=GetCapabilities> ;
     dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wfs> .
 
 this:miteco-agua-wms a dcat:DataService ;
     dct:title "MITECO WMS: precipitación media anual"@es ;
+    dct:description "OGC Web Map Service of MITECO for the evaluation of water resources."@en ;
     dcat:endpointURL <https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms> ;
+    dcat:endpointDescription <https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms?service=WMS&request=GetCapabilities> ;
     dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wms> .
 
 # ---- Provinces (GADM level 2) ------------------------------------------------------------------
@@ -74,7 +88,10 @@ this:gadm-esp-2 a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:gadm-esp-2-shp, this:gadm-esp-2-geojson .
 
 this:gadm-esp-2-shp a dcat:Distribution ;
+    dct:type am:bulk-download ;
+    dct:description "How to get it: download the zip; gadm41_ESP_2.shp (with its .dbf, .shx, .prj) is inside, next to the other levels. Units: GID_2, names: NAME_2. Coordinates in WGS 84."@en ;
     dct:title "Shapefile (zip of all GADM levels for Spain)"@en ;
+    dcat:accessURL <https://geodata.ucdavis.edu/gadm/gadm4.1/shp/gadm41_ESP_shp.zip> ;
     dcat:downloadURL <https://geodata.ucdavis.edu/gadm/gadm4.1/shp/gadm41_ESP_shp.zip> ;
     dcat:mediaType <https://www.iana.org/assignments/media-types/application/vnd.shp> ;
     dcat:packageFormat <https://www.iana.org/assignments/media-types/application/zip> ;
@@ -84,8 +101,10 @@ this:gadm-esp-2-shp a dcat:Distribution ;
     dct:license <https://gadm.org/license.html> .
 
 this:gadm-esp-2-geojson a dcat:Distribution ;
+    dct:type am:bulk-download ;
+    dct:description "How to get it: download the file (GeoJSON, WGS 84 longitude/latitude). Units: GID_2, names: NAME_2. Smaller than the shapefile, but its names lose their spaces (\"CiudadReal\")."@en ;
     dct:title "GeoJSON (simplified outlines)"@en ;
-    dct:description "Smaller than the shapefile, but its names lose their spaces (\"CiudadReal\")."@en ;
+    dcat:accessURL <https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_ESP_2.json> ;
     dcat:downloadURL <https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_ESP_2.json> ;
     dcat:mediaType <https://www.iana.org/assignments/media-types/application/geo+json> ;
     dct:conformsTo <http://www.opengis.net/def/crs/OGC/1.3/CRS84> ;
@@ -107,7 +126,10 @@ this:gadm-esp-4 a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:gadm-esp-4-shp, this:gadm-esp-4-geojson .
 
 this:gadm-esp-4-shp a dcat:Distribution ;
+    dct:type am:bulk-download ;
+    dct:description "How to get it: download the zip; gadm41_ESP_4.shp (with its .dbf, .shx, .prj) is inside, next to the other levels. Units: GID_4, names: NAME_4. Coordinates in WGS 84."@en ;
     dct:title "Shapefile (zip of all GADM levels for Spain)"@en ;
+    dcat:accessURL <https://geodata.ucdavis.edu/gadm/gadm4.1/shp/gadm41_ESP_shp.zip> ;
     dcat:downloadURL <https://geodata.ucdavis.edu/gadm/gadm4.1/shp/gadm41_ESP_shp.zip> ;
     dcat:mediaType <https://www.iana.org/assignments/media-types/application/vnd.shp> ;
     dcat:packageFormat <https://www.iana.org/assignments/media-types/application/zip> ;
@@ -117,8 +139,10 @@ this:gadm-esp-4-shp a dcat:Distribution ;
     dct:license <https://gadm.org/license.html> .
 
 this:gadm-esp-4-geojson a dcat:Distribution ;
+    dct:type am:bulk-download ;
+    dct:description "How to get it: download the zip and unpack gadm41_ESP_4.json (GeoJSON, WGS 84 longitude/latitude). Units: GID_4, names: NAME_4. Its names lose their spaces (\"PalmadeMallorca\")."@en ;
     dct:title "GeoJSON (simplified outlines, zipped)"@en ;
-    dct:description "Smaller than the shapefile, but its names lose their spaces (\"PalmadeMallorca\")."@en ;
+    dcat:accessURL <https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_ESP_4.json.zip> ;
     dcat:downloadURL <https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_ESP_4.json.zip> ;
     dcat:mediaType <https://www.iana.org/assignments/media-types/application/geo+json> ;
     dcat:packageFormat <https://www.iana.org/assignments/media-types/application/zip> ;
@@ -143,7 +167,10 @@ this:natura2000-es a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:natura2000-es-shp .
 
 this:natura2000-es-shp a dcat:Distribution ;
+    dct:type am:bulk-download ;
+    dct:description "How to get it: download the zip (118 MB on 2026-12-24); it holds two shapefiles, Es_Lic_SCI_Zepa_SPA_Medalpatl_202412.shp (Mediterranean, Alpine, Atlantic) and Es_Lic_SCI_Zepa_SPA_Mac_202412.shp (Macaronesia). Units: SITE_CODE, names: SITE_NAME; keep TIPO A, B and C. Sites overlap."@en ;
     dct:title "Shapefiles (zip, 118 MB)"@en ;
+    dcat:accessURL <https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/servicios/banco-datos-naturaleza/3-rn2000/rn2000-shp.zip> ;
     dcat:downloadURL <https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/servicios/banco-datos-naturaleza/3-rn2000/rn2000-shp.zip> ;
     dcat:mediaType <https://www.iana.org/assignments/media-types/application/vnd.shp> ;
     dcat:packageFormat <https://www.iana.org/assignments/media-types/application/zip> ;
@@ -156,12 +183,12 @@ this:natura2000-es-shp a dcat:Distribution ;
 
 # ---- Potential vegetation series (MITECO) -------------------------------------------------------
 # MITECO ships the Peninsula with the Balearics, and the Canary Islands, as separate maps. A parent
-# record joins them (Mark, 2026-12-24), so one layer covers all of Spain: a DCAT 3 dataset series,
-# with no distribution of its own. Its parts say dcat:inSeries (DCAT 3's specialisation of
+# record joins them (Mark, 2026-12-24), so one layer covers all of Spain: a DCAT 3 dataset series
+# (not also typed dcat:Dataset, because it has no distribution of its own). Its parts say dcat:inSeries (DCAT 3's specialisation of
 # dct:isPartOf); the parent also lists dct:hasPart, for readers that know only Dublin Core. Each part
 # is still a layer that can be used on its own.
 
-this:vegetation-series-es a dcat:Dataset, dcat:DatasetSeries, gnl:MapLayer ;
+this:vegetation-series-es a dcat:DatasetSeries, gnl:MapLayer ;
     dct:title "Spain: potential vegetation series"@en ;
     dct:description "Map of potential vegetation series (Rivas-Martínez), from MITECO's Banco de Datos de la Naturaleza, published in two parts: the Peninsula with the Balearic Islands, and the Canary Islands."@en ;
     gnl:unitKind "potential vegetation series" ;
@@ -183,7 +210,10 @@ this:vegetation-series-peninsula a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:vegetation-series-peninsula-shp .
 
 this:vegetation-series-peninsula-shp a dcat:Distribution ;
+    dct:type am:bulk-download ;
+    dct:description "How to get it: download the zip (7.6 MB on 2026-12-24) and unpack Series_p.shp with its .dbf, .shx and .prj. Units: SERIES."@en ;
     dct:title "Shapefile (zip, 7.6 MB)"@en ;
+    dcat:accessURL <https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/servicios/banco-datos-naturaleza/series_p_tcm30-199924.zip> ;
     dcat:downloadURL <https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/servicios/banco-datos-naturaleza/series_p_tcm30-199924.zip> ;
     dcat:mediaType <https://www.iana.org/assignments/media-types/application/vnd.shp> ;
     dcat:packageFormat <https://www.iana.org/assignments/media-types/application/zip> ;
@@ -202,7 +232,10 @@ this:vegetation-series-canarias a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:vegetation-series-canarias-shp .
 
 this:vegetation-series-canarias-shp a dcat:Distribution ;
+    dct:type am:bulk-download ;
+    dct:description "How to get it: download the zip (0.4 MB on 2026-12-24) and unpack Series_c.shp with its .dbf, .shx and .prj. Units: SERIES."@en ;
     dct:title "Shapefile (zip, 0.4 MB)"@en ;
+    dcat:accessURL <https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/servicios/banco-datos-naturaleza/series_c_tcm30-199925.zip> ;
     dcat:downloadURL <https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/servicios/banco-datos-naturaleza/series_c_tcm30-199925.zip> ;
     dcat:mediaType <https://www.iana.org/assignments/media-types/application/vnd.shp> ;
     dcat:packageFormat <https://www.iana.org/assignments/media-types/application/zip> ;
@@ -222,6 +255,8 @@ this:provenance-regions-es a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:provenance-regions-es-wfs .
 
 this:provenance-regions-es-wfs a dcat:Distribution ;
+    dct:type am:rest-api ;
+    dct:description "How to get it: send a WFS GetFeature request to https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs with typeName=recursos_geneticos:region_procedencia, outputFormat=application/json and srsName=EPSG:4326, plus a bbox to fetch only one area. Units: nombre. The service answered HTTP 503 all day on 2026-12-24."@en ;
     dct:title "WFS feature type recursos_geneticos:region_procedencia"@en ;
     dcat:accessURL <https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs> ;
     dcat:accessService this:wfs ;
@@ -244,6 +279,8 @@ this:precipitation-es a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:precipitation-es-wms .
 
 this:precipitation-es-wms a dcat:Distribution ;
+    dct:type am:rest-api ;
+    dct:description "How to get it: send a WMS GetFeatureInfo request for layer rechid_precipitacion to https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms to read the value (mm) at a point."@en ;
     dct:title "WMS layer (the value at a point, by GetFeatureInfo)"@en ;
     dcat:accessURL <https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms> ;
     dcat:accessService this:miteco-agua-wms ;

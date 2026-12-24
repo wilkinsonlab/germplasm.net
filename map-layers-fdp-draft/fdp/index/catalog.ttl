@@ -1,0 +1,50 @@
+@prefix dcat:    <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix foaf:    <http://xmlns.com/foaf/0.1/> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix fdp:     <https://w3id.org/fdp/fdp-o#> .
+@prefix r3d:     <http://www.re3data.org/schema/3-0#> .
+@prefix ldp:     <http://www.w3.org/ns/ldp#> .
+@prefix pim:     <http://www.w3.org/2000/10/swap/pim/doc#> .
+@prefix vcard:   <http://www.w3.org/2006/vcard/ns#> .
+@prefix ejp:     <https://w3id.org/ejp-rd/vocabulary#> .
+@prefix :        <https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/index/catalog.ttl#> .
+
+# The FAIR Data Point of the Germplasm.NET map layers: maps that germplasm gap and loss analyses can
+# place points in, each record pointing at the publisher's own file or service. Built from the
+# FLAIR-GG FDP ecosystem template; the layer records are in ../catalogs/catalog.ttl.
+#
+# FLAIR-GG additions to the Lean FDP template, so the FLAIR-GG FDP Index and Virtual Platform (VP)
+# see this FDP as they saw the bank's old reference-implementation FDP:
+#   - fdp:FAIRDataPoint and ejp:vpConnection ejp:VPDiscoverable: the VP lists only FDPs with both;
+#   - fdp:metadataCatalog next to fdp:hasCatalog: the Index and FDP clients follow metadataCatalog;
+#   - dcat:contactPoint with vcard:url: the VP groups everything it finds by this contact URL.
+
+# This FDP is a hash IRI in this document, like every catalog, so it dereferences to this Turtle.
+:fdp
+    a fdp:MetadataService, fdp:FAIRDataPoint, r3d:Repository ;
+    dcterms:title "Germplasm.NET map layers"@en ;
+    dcterms:description "DCAT records of the maps that the Germplasm.NET MCP tools can place collecting sites and wild occurrences in (administrative units, protected sites, vegetation series, provenance regions, climate), for germplasm gap and loss analyses. Every record points at the publisher's own file or service; nothing is copied."@en ;
+    dcterms:publisher :publisher-curator ;
+    # Both addresses identify this FDP: the canonical IRI and the website that serves it (with text/turtle).
+    dcterms:identifier "https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/index/catalog.ttl#fdp" ,
+        "https://fdp.semscape.org/fdp-ecosystem-template/" ;
+    dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ;
+    dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:landingPage <https://fdp.semscape.org/fdp-ecosystem-template/> ;
+    dcat:contactPoint [ a vcard:Agent ; vcard:url <https://github.com/wilkinsonlab/germplasm.net> ] ;
+    dcat:keyword "Germplasm", "map layers", "gap analysis" ;
+    ejp:vpConnection ejp:VPDiscoverable ;
+    pim:persistencePolicy <https://github.com/LeanFDP/fdp-ecosystem-template/blob/main/PERSISTENCE.md> ;
+    dcterms:modified "2026-12-21"^^xsd:date ;
+    dcterms:hasPart <https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/index/contributors.ttl> ;
+    # The catalog documents themselves, for clients that follow LDP containment.
+    ldp:contains
+        <https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl> ;
+    fdp:hasCatalog
+        <https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#catalog> ;
+    fdp:metadataCatalog
+        <https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#catalog> .
+
+:publisher-curator a foaf:Person ; foaf:name "Mark Wilkinson" ; foaf:homepage <https://orcid.org/0000-0001-6960-357X> .

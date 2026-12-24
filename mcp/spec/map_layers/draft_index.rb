@@ -2,12 +2,12 @@ require 'sparql'
 require 'rdf/turtle'
 
 # The catalogue's real SPARQL queries, answered from the real draft records
-# (map-layers-fdp-draft/catalog.ttl) by an in-memory SPARQL engine standing
+# (map-layers-fdp-draft/fdp/catalogs/catalog.ttl) by an in-memory SPARQL engine standing
 # in for the FDP Index. So these specs check the queries, the draft records
 # and the regrouping in Ruby together.
 module DraftIndex
-  DRAFT = File.expand_path('../../../map-layers-fdp-draft/catalog.ttl', __dir__)
-  BASE = 'https://wilkinsonlab.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#'.freeze
+  DRAFT = File.expand_path('../../../map-layers-fdp-draft/fdp/catalogs/catalog.ttl', __dir__)
+  BASE = 'https://raw.githubusercontent.com/wilkinsonlab/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#'.freeze
 
   # The draft records, plus any test-only records (Turtle files) given.
   def self.repository(extra = [])
