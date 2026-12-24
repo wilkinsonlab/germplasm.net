@@ -165,9 +165,10 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
     a part's `dcat:inSeries` was turned into a backwards `dct:hasPart`.
   - **Records:** raw.githubusercontent.com serves Turtle as text/plain, so FAIR Champion could not read
     them. The base IRI is now the GitHub Pages address,
-    `https://germplasm-net.github.io/germplasm-net-map-layers/fdp/`, as for the bank FDPs. ERDERA Level 1
-    wants contact point, language, theme and publisher on every record, distributions and services
-    included; added.
+    `https://germplasm-net.github.io/germplasm-net-map-layers/fdp/`, as for the bank FDPs. The index's minimum
+    requirements (a copy of ERDERA's Level 1 conditions, reused because they are good requirements; ERDERA is
+    not involved) want contact point, language, theme and publisher on every record, distributions and
+    services included; added.
   - **Stop-gap licences:** MITECO's records state no licence for the vegetation series and the provenance
     regions, and the IEPNB WFS was down (HTTP 503) all day. Mark agreed, for this project only, to assume
     CC BY 4.0 there (what MITECO declares for its other layers); each such record says so in a
