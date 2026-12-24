@@ -84,3 +84,8 @@ serves its own copies of these tools.
   Skill's final step and in its documentation, once the gap-analysis tools give named gaps.
 - Nanopublications for the other tools (today only `collection_timing` writes one).
 - A data-service health check (is each bank's service alive?), and one tool per registered service.
+- **Replace the stop-gap licences in the map-layer records** (agreed by Mark, 2026-12-24, as an exception
+  for this project only). In Germplasm-NET/germplasm-net-map-layers, the records marked
+  `skos:editorialNote` assume CC BY 4.0 because MITECO's own records state no licence (vegetation series,
+  provenance regions, IEPNB WFS). Mark is writing to MITECO, offering our help. When they publish their
+  own licence, contact and citation, use theirs and drop the notes.

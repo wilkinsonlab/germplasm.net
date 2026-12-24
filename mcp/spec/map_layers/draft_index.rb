@@ -8,7 +8,7 @@ require 'rdf/turtle'
 # records and the regrouping in Ruby together.
 module DraftIndex
   DRAFT = File.expand_path('../fixtures/map_layers/published_catalog.ttl', __dir__)
-  BASE = 'https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#'.freeze
+  BASE = 'https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#'.freeze
 
   # The draft records, plus any test-only records (Turtle files) given.
   def self.repository(extra = [])

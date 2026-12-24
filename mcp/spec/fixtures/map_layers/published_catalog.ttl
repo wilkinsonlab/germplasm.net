@@ -1,5 +1,5 @@
 # TEST COPY of fdp/catalogs/catalog.ttl from https://github.com/Germplasm-NET/germplasm-net-map-layers
-# (commit a01f9ea, 2026-12-24), so the specs run offline against the records as published.
+# (commit 0f46a8e, 2026-12-24), so the specs run offline against the records as published.
 # Refresh it when the records change: copy the file again and update this line.
 
 # The map layers of Alberto Cámara's gap-analysis notebook, described for the Germplasm.NET
@@ -10,6 +10,9 @@
 # Every distribution points at the PUBLISHER's own file or service: nothing is copied. Where the
 # publisher has its own DCAT record, dct:source points to it.
 # Terms with the gnl: prefix are explained in ../vocab/map-layers.ttl.
+# Every record repeats contact point, language, theme and publisher, because the ERDERA
+# Level 1 requirements (FAIR Champion) want them on distributions and services too.
+# Licences marked skos:editorialNote are Germplasm.NET's stop-gap, not the publisher's statement.
 # Media types are written as full IRIs, not prefixed names: "media:application\/zip" needs
 # backslash escapes, which some Turtle parsers (Ruby's rdf-turtle 3.3) keep in the IRI.
 
@@ -18,13 +21,14 @@
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix geo: <http://www.opengis.net/ont/geosparql#> .
 @prefix gnl: <https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix inspire: <http://inspire.ec.europa.eu/theme/> .
 @prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-@prefix am: <https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/vocab/access-methods.ttl#> .
-@prefix this: <https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#> .
+@prefix am: <https://germplasm-net.github.io/germplasm-net-map-layers/fdp/vocab/access-methods.ttl#> .
+@prefix this: <https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#> .
 
-<https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl> foaf:primaryTopic this:catalog .
+<https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl> foaf:primaryTopic this:catalog .
 
 this:catalog a dcat:Catalog ;
     dct:title "Germplasm.NET map layers"@en ;
@@ -38,6 +42,7 @@ this:catalog a dcat:Catalog ;
     dcat:contactPoint this:contact ;
     dcat:keyword "map layers", "gap analysis", "germplasm", "DCAT" ;
     dcat:themeTaxonomy <http://inspire.ec.europa.eu/theme> ;
+    dcat:theme inspire:au, inspire:br, inspire:mf, inspire:ps ;
     dcat:dataset this:gadm-esp-2, this:gadm-esp-4, this:natura2000-es, this:vegetation-series-peninsula,
         this:vegetation-series-canarias, this:provenance-regions-es, this:precipitation-es ;
     # A dataset series is listed with dcat:resource (DCAT 3's general property; dcat:dataset is for
@@ -65,6 +70,12 @@ this:canarias a dct:Location ;
     dcat:bbox "POLYGON((-18.2 27.6, -13.4 27.6, -13.4 29.5, -18.2 29.5, -18.2 27.6))"^^geo:wktLiteral .
 
 this:wfs a dcat:DataService ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:br ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:title "IEPNB WFS: recursos genéticos"@es ;
     dct:description "OGC Web Feature Service of the IEPNB (MITECO) for genetic resources."@en ;
     dcat:endpointURL <https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs> ;
@@ -72,6 +83,12 @@ this:wfs a dcat:DataService ;
     dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wfs> .
 
 this:miteco-agua-wms a dcat:DataService ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:mf ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
+    # Licence as stated in the service's own GetCapabilities (Fees), checked 2026-12-24.
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
     dct:title "MITECO WMS: precipitación media anual"@es ;
     dct:description "OGC Web Map Service of MITECO for the evaluation of water resources."@en ;
     dcat:endpointURL <https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms> ;
@@ -81,6 +98,8 @@ this:miteco-agua-wms a dcat:DataService ;
 # ---- Provinces (GADM level 2) ------------------------------------------------------------------
 
 this:gadm-esp-2 a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
     dct:title "Spain: provinces (GADM 4.1, level 2)"@en ;
     dct:description "The 52 provinces of Spain (including Ceuta and Melilla), from the GADM database of global administrative areas, version 4.1."@en ;
     gnl:unitKind "province" ;
@@ -92,6 +111,10 @@ this:gadm-esp-2 a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:gadm-esp-2-shp, this:gadm-esp-2-geojson .
 
 this:gadm-esp-2-shp a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:au ;
+    dct:publisher <https://gadm.org/> ;
     dct:type am:bulk-download ;
     dct:description "How to get it: download the zip; gadm41_ESP_2.shp (with its .dbf, .shx, .prj) is inside, next to the other levels. Units: GID_2, names: NAME_2. Coordinates in WGS 84."@en ;
     dct:title "Shapefile (zip of all GADM levels for Spain)"@en ;
@@ -105,6 +128,10 @@ this:gadm-esp-2-shp a dcat:Distribution ;
     dct:license <https://gadm.org/license.html> .
 
 this:gadm-esp-2-geojson a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:au ;
+    dct:publisher <https://gadm.org/> ;
     dct:type am:bulk-download ;
     dct:description "How to get it: download the file (GeoJSON, WGS 84 longitude/latitude). Units: GID_2, names: NAME_2. Smaller than the shapefile, but its names lose their spaces (\"CiudadReal\")."@en ;
     dct:title "GeoJSON (simplified outlines)"@en ;
@@ -119,8 +146,10 @@ this:gadm-esp-2-geojson a dcat:Distribution ;
 # ---- Municipalities (GADM level 4) --------------------------------------------------------------
 
 this:gadm-esp-4 a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
     dct:title "Spain: municipalities (GADM 4.1, level 4)"@en ;
-    dct:description "The municipalities of Spain, from GADM 4.1."@en ;
+    dct:description "The municipalities (municipios) of Spain, including the Balearic and Canary Islands, Ceuta and Melilla, from the GADM database of global administrative areas, version 4.1. Used to name the municipality of each collecting site or occurrence."@en ;
     gnl:unitKind "municipality" ;
     dcat:theme inspire:au ;
     dct:spatial this:spain ;
@@ -130,6 +159,10 @@ this:gadm-esp-4 a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:gadm-esp-4-shp, this:gadm-esp-4-geojson .
 
 this:gadm-esp-4-shp a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:au ;
+    dct:publisher <https://gadm.org/> ;
     dct:type am:bulk-download ;
     dct:description "How to get it: download the zip; gadm41_ESP_4.shp (with its .dbf, .shx, .prj) is inside, next to the other levels. Units: GID_4, names: NAME_4. Coordinates in WGS 84."@en ;
     dct:title "Shapefile (zip of all GADM levels for Spain)"@en ;
@@ -143,6 +176,10 @@ this:gadm-esp-4-shp a dcat:Distribution ;
     dct:license <https://gadm.org/license.html> .
 
 this:gadm-esp-4-geojson a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:au ;
+    dct:publisher <https://gadm.org/> ;
     dct:type am:bulk-download ;
     dct:description "How to get it: download the zip and unpack gadm41_ESP_4.json (GeoJSON, WGS 84 longitude/latitude). Units: GID_4, names: NAME_4. Its names lose their spaces (\"PalmadeMallorca\")."@en ;
     dct:title "GeoJSON (simplified outlines, zipped)"@en ;
@@ -159,6 +196,8 @@ this:gadm-esp-4-geojson a dcat:Distribution ;
 # ---- Natura 2000 sites (MITECO) -----------------------------------------------------------------
 
 this:natura2000-es a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
     dct:title "Spain: Natura 2000 sites (SCI/SAC and SPA), December 2024"@en ;
     dct:description "Sites of the Natura 2000 network in Spain, Mediterranean/Alpine/Atlantic and Macaronesian regions. Only site types A, B and C are kept, as in the gap-analysis notebook. Sites overlap, so a point can be in several."@en ;
     gnl:unitKind "Natura 2000 site" ;
@@ -171,6 +210,10 @@ this:natura2000-es a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:natura2000-es-shp .
 
 this:natura2000-es-shp a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:ps ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
     dct:type am:bulk-download ;
     dct:description "How to get it: download the zip (118 MB on 2026-12-24); it holds two shapefiles, Es_Lic_SCI_Zepa_SPA_Medalpatl_202412.shp (Mediterranean, Alpine, Atlantic) and Es_Lic_SCI_Zepa_SPA_Mac_202412.shp (Macaronesia). Units: SITE_CODE, names: SITE_NAME; keep TIPO A, B and C. Sites overlap."@en ;
     dct:title "Shapefiles (zip, 118 MB)"@en ;
@@ -193,6 +236,10 @@ this:natura2000-es-shp a dcat:Distribution ;
 # is still a layer that can be used on its own.
 
 this:vegetation-series-es a dcat:DatasetSeries, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:title "Spain: potential vegetation series"@en ;
     dct:description "Map of potential vegetation series (Rivas-Martínez), from MITECO's Banco de Datos de la Naturaleza, published in two parts: the Peninsula with the Balearic Islands, and the Canary Islands."@en ;
     gnl:unitKind "potential vegetation series" ;
@@ -203,6 +250,10 @@ this:vegetation-series-es a dcat:DatasetSeries, gnl:MapLayer ;
     dct:hasPart this:vegetation-series-peninsula, this:vegetation-series-canarias .
 
 this:vegetation-series-peninsula a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:title "Spain (Peninsula and Balearic Islands): potential vegetation series"@en ;
     dct:description "Map of potential vegetation series (Rivas-Martínez), from MITECO's Banco de Datos de la Naturaleza."@en ;
     gnl:unitKind "potential vegetation series" ;
@@ -214,6 +265,12 @@ this:vegetation-series-peninsula a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:vegetation-series-peninsula-shp .
 
 this:vegetation-series-peninsula-shp a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:br ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:type am:bulk-download ;
     dct:description "How to get it: download the zip (7.6 MB on 2026-12-24) and unpack Series_p.shp with its .dbf, .shx and .prj. Units: SERIES."@en ;
     dct:title "Shapefile (zip, 7.6 MB)"@en ;
@@ -225,6 +282,10 @@ this:vegetation-series-peninsula-shp a dcat:Distribution ;
     gnl:unitAttribute "SERIES" .
 
 this:vegetation-series-canarias a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:title "Spain (Canary Islands): potential vegetation series"@en ;
     dct:description "Map of potential vegetation series (Rivas-Martínez), from MITECO's Banco de Datos de la Naturaleza."@en ;
     gnl:unitKind "potential vegetation series" ;
@@ -236,6 +297,12 @@ this:vegetation-series-canarias a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:vegetation-series-canarias-shp .
 
 this:vegetation-series-canarias-shp a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:br ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:type am:bulk-download ;
     dct:description "How to get it: download the zip (0.4 MB on 2026-12-24) and unpack Series_c.shp with its .dbf, .shx and .prj. Units: SERIES."@en ;
     dct:title "Shapefile (zip, 0.4 MB)"@en ;
@@ -249,6 +316,10 @@ this:vegetation-series-canarias-shp a dcat:Distribution ;
 # ---- Genetic provenance regions (IEPNB) ---------------------------------------------------------
 
 this:provenance-regions-es a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:title "Spain: regions of provenance of forest reproductive material"@en ;
     dct:description "Regiones de procedencia, from the Inventario Español del Patrimonio Natural y de la Biodiversidad (IEPNB)."@en ;
     gnl:unitKind "provenance region" ;
@@ -259,6 +330,12 @@ this:provenance-regions-es a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:provenance-regions-es-wfs .
 
 this:provenance-regions-es-wfs a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:br ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:type am:rest-api ;
     dct:description "How to get it: send a WFS GetFeature request to https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs with typeName=recursos_geneticos:region_procedencia, outputFormat=application/json and srsName=EPSG:4326, plus a bbox to fetch only one area. Units: nombre. The service answered HTTP 503 all day on 2026-12-24."@en ;
     dct:title "WFS feature type recursos_geneticos:region_procedencia"@en ;
@@ -272,6 +349,8 @@ this:provenance-regions-es-wfs a dcat:Distribution ;
 # ---- Mean annual precipitation (MITECO) ---------------------------------------------------------
 
 this:precipitation-es a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
     dct:title "Spain: mean annual precipitation, 1940/41-2005/06"@en ;
     dct:description "Mean annual precipitation in natural regime (mm), from MITECO's water resources evaluation (SIMPA)."@en ;
     gnl:unitKind "mean annual precipitation (mm)" ;
@@ -283,6 +362,10 @@ this:precipitation-es a dcat:Dataset, gnl:MapLayer ;
     dcat:distribution this:precipitation-es-wms .
 
 this:precipitation-es-wms a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:mf ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
     dct:type am:rest-api ;
     dct:description "How to get it: send a WMS GetFeatureInfo request for layer rechid_precipitacion to https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms to read the value (mm) at a point."@en ;
     dct:title "WMS layer (the value at a point, by GetFeatureInfo)"@en ;
@@ -292,4 +375,4 @@ this:precipitation-es-wms a dcat:Distribution ;
     dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
 
 # Identifiers that FAIR tests look for: the canonical IRI and the address on the website.
-this:catalog dct:identifier "https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/catalogs/catalog.ttl#catalog" , "https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#catalog" .
+this:catalog dct:identifier "https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#catalog" , "https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#catalog" .

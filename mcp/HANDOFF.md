@@ -155,6 +155,26 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-24 (evening): checked the registration of the layer records with the Lean FDP Index before
+  registering for real (Mark: "a good test of the Lean FDP index, since this is the first time it has
+  experienced something other than a traditional FDP"). A dry run of the index's own code, then FAIR
+  Champion on every record, found:
+  - **Index (fixed in Lean-FDP-Index, decision #28, not yet deployed):** a Lean FDP's catalog document is
+    never stored, so anything said about a shared IRI in it (the areas' `dcat:bbox`, the publishers'
+    names) was lost; `dcat:DatasetSeries` was not a type of its own, so the vegetation parent was lost; and
+    a part's `dcat:inSeries` was turned into a backwards `dct:hasPart`.
+  - **Records:** raw.githubusercontent.com serves Turtle as text/plain, so FAIR Champion could not read
+    them. The base IRI is now the GitHub Pages address,
+    `https://germplasm-net.github.io/germplasm-net-map-layers/fdp/`, as for the bank FDPs. ERDERA Level 1
+    wants contact point, language, theme and publisher on every record, distributions and services
+    included; added.
+  - **Stop-gap licences:** MITECO's records state no licence for the vegetation series and the provenance
+    regions, and the IEPNB WFS was down (HTTP 503) all day. Mark agreed, for this project only, to assume
+    CC BY 4.0 there (what MITECO declares for its other layers); each such record says so in a
+    `skos:editorialNote`. Remove them when MITECO states its own. Mark is writing to MITECO, offering our
+    help, so that their records carry what every machine user will need.
+  All 21 records then passed the dry run with Champion. The spec fixture is a copy of the records at
+  `0f46a8e`. Next: deploy the index fix, register, release 0.2.0.
 - 2026-12-24 (later): the notebook copy (`../examples-of-use/gap-analysis/`), run headless from top to
   section 14.2b, plus section 17, against a local server reading the draft records (the layers' Lean FDP is
   not published yet) and a local stand-in for the LDP. With Alberto's own GBIF query (1,629 points), and
@@ -163,8 +183,8 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
   `rubyzip` in place of our zip reader; the vegetation parent record (`vegetation-series-es`), with parts
   handled by the catalogue, `assign_units` and the nanopub. Mark created
   `Germplasm-NET/germplasm-net-map-layers` from the FDP template; the layer records were brought to its
-  conventions (base IRI `https://raw.githubusercontent.com/Germplasm-NET/germplasm-net-map-layers/main/fdp/`,
-  access methods, "How to get it:" recipes), pass its validator, and were pushed there (`a01f9ea`). The
+  conventions (access methods,
+  "How to get it:" recipes), pass its validator, and were pushed there (`a01f9ea`). The
   draft folder here was removed. Next: the index harvests them; release 0.2.0; then slice 1b (shapefiles).
 - 2026-12-24: slice 1a under way. Done: SPARQL moved to core (`a35760f`); docs on the independence of this
   repo from FLAIR-GG (`b30aa79`); the engine's geometry, GeoJSON and zip readers, grid locator (`f8bdc02`);
