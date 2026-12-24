@@ -91,6 +91,8 @@ Tools pass **keys** to each other (files saved in the LDP), not long lists, beca
 | `map_layers/map_layers_tool.rb`, `map_layers/assign_units.rb` | The two MCP tools: `map_layers` (list layers covering an area, by words or INSPIRE theme) and `assign_units` (a layer + up to 5,000 points) |
 | `spec/map_layers/tools_spec.rb` | Both tools end to end through the MCP handler: GADM GeoJSON (after the shapefile is skipped), the IEPNB WFS (normal, latitude-first, down), saving and the nanopub |
 | `core/http_download.rb` | The streaming, conditional, redirect-following download behind the fetcher |
+| `core/query_arguments.rb`, `core/tool_routes.rb` | Every tool as a plain web service at `/mcp/tools/<name>`: query parameters typed by the tool's schema, and the route helpers |
+| `core/snapshot_cache.rb` | Dated snapshots for tools that save files; repeats within ten minutes reuse the snapshot |
 | `core/tool_openapi.rb`, `bin/write_tool_openapi.rb` | One OpenAPI document per tool, for the tools' DCAT records in `Germplasm-NET/germplasm-net-tools` |
 | `core/sparql.rb`, `core/germplasm_index.rb` | SPARQL SELECT for any endpoint, and our FDP Index's settings. Moved out of `flair_gg/` so that map layers do not depend on FLAIR-GG code |
 | `spec/map_layers/engine_spec.rb` | Specs for the above |
@@ -156,6 +158,11 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-24 (night, 0.2.1): modularity first (Mark). Every tool is also a plain data service at its own
+  address, `/mcp/tools/<name>`, with its own OpenAPI document, so the VP calls it by its type like any other
+  service and builds one form field per argument; MCP is the way in for AI chat. Saving tools answer with a
+  dated snapshot (Mark: the data change constantly, users share the output, the nanopub says when), reused
+  for ten minutes so reloads, retries and link previews do not fill the LDP. Release prepared, not deployed.
 - 2026-12-24 (night, later): the tools are now data services in their own right. Mark decided: one
   `dcat:DataService` per tool, each with its own `dcterms:type`, because the VP expects every service to be
   modular; the tool's name on the record; one OpenAPI document per function. New Lean FDP

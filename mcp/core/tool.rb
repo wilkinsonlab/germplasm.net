@@ -1,4 +1,5 @@
 require 'json'
+require_relative 'snapshot_cache'
 
 # The MCP protocol layer. Adapted from CBGP-Databases (lib/mcp/tool.rb,
 # lib/mcp/server.rb), keeping only what is protocol and convention: nothing
@@ -116,15 +117,36 @@ module Mcp
         available.find { |t| t.tool_name == name }
       end
 
-      # Runs the tool for one request and returns MCP content blocks.
+      # Runs the tool for one MCP request and returns MCP content blocks.
       def invoke(args)
+        outcome = call(args)
+        [{ type: 'text', text: JSON.generate(outcome.data) }] + Array(outcome.blocks)
+      end
+
+      # Runs the tool and returns its Result: the same checks for every way
+      # in (MCP tools/call, or the tool's own web address, /mcp/tools/<name>).
+      def call(args)
         args = {} unless args.is_a?(Hash)
         missing = params.select { |name, p| p[:required] && blank?(args[name]) }.keys
         raise ToolError, "Missing required argument(s): #{missing.join(', ')}." unless missing.empty?
 
+        return Result.new(snapshot(args), []) if saves_snapshots?
+
         outcome = run(args)
-        outcome = Result.new(outcome, []) unless outcome.is_a?(Result)
-        [{ type: 'text', text: JSON.generate(outcome.data) }] + Array(outcome.blocks)
+        outcome.is_a?(Result) ? outcome : Result.new(outcome, [])
+      end
+
+      # A tool that saves files (readOnlyHint false) answers with a dated
+      # snapshot, reused for repeats within a short window (SnapshotCache).
+      def saves_snapshots?
+        annotations[:readOnlyHint] == false
+      end
+
+      def snapshot(args)
+        SnapshotCache.fetch(SnapshotCache.key_for(tool_name, args)) do
+          outcome = run(args)
+          outcome.is_a?(Result) ? outcome.data : outcome
+        end
       end
 
       def blank?(value)

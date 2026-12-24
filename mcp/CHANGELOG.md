@@ -4,19 +4,32 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.1] - 2026-12-24
 
 ### Added
-- `core/tool_openapi.rb` and `bin/write_tool_openapi.rb`: one OpenAPI 3.0 document per tool, describing
-  its `tools/call` as a plain JSON-RPC POST (tool name fixed, its `inputSchema` as the arguments). They are
-  the `dcat:endpointDescription` of the tools' DCAT records in the new Lean FDP
-  `Germplasm-NET/germplasm-net-tools`, where each tool is its own `dcat:DataService` with its own
-  `dcterms:type`. The FLAIR-GG VP's own OpenAPI parser accepts all eight.
+- **Every tool is a data service of its own**, at `/mcp/tools/<name>`: GET with the arguments as query
+  parameters, typed by the tool's schema (`core/query_arguments.rb`; a list of plain values is a repeated
+  parameter, a list of objects is JSON), or POST with the arguments as a JSON object. The answer is the
+  tool's JSON, exactly what `tools/call` returns. 400 for the caller's mistakes, 502 when a source is down;
+  the same token rule and CORS as `/mcp`. `GET /` lists each tool's address. Under `/mcp/` so the vps80
+  proxy needs no change.
+- `core/tool_openapi.rb` and `bin/write_tool_openapi.rb`: one OpenAPI 3.0 document per tool, describing its
+  own address (one query parameter per argument; POST too when an argument holds objects), with the MCP
+  server and tool name in `x-mcp`. They are the `dcat:endpointDescription` of the tools' DCAT records in the
+  new Lean FDP `Germplasm-NET/germplasm-net-tools`, where each tool is its own `dcat:DataService` with its
+  own `dcterms:type`. The FLAIR-GG VP's own parser builds one form field per argument from them.
+- **Dated snapshots** (`core/snapshot_cache.rb`). A tool that saves files (`collection_timing`,
+  `assign_units`) labels its answer `snapshot`: when it was made, whether it was reused, and that it should
+  be shared by its key or files, not by the call. The same tool with the same arguments within ten minutes
+  reuses the snapshot instead of saving a new one, so reloads, proxy retries and link previews do not fill
+  the LDP. At most 20 kept in memory; a failed save is never reused.
+- Answers at `/mcp/tools/` carry `X-Robots-Tag: noindex, nofollow`.
 
 ### Credits
-- Mark Wilkinson decided to publish the tools as DCAT data services, with one record and one type per tool
-  so that services stay modular, the tool name on each record (`flair:mcpToolName`), and one OpenAPI
-  document per function.
+- Mark Wilkinson set the design: modularity first. Each function is a data service in its own right, with
+  its own DCAT record, `dcterms:type`, address and OpenAPI document; the VP calls it by type like any other
+  service, and MCP is only the way in for AI chat. He also settled the snapshot semantics: the data change
+  constantly, so a GET is a snapshot, users share its output, and the nanopublication says when it was made.
 
 ## [0.2.0] - 2026-12-24
 

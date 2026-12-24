@@ -2,6 +2,8 @@ require 'json'
 require 'rack/utils'
 require 'sinatra/base'
 require_relative 'germplasm_net'
+require_relative 'core/query_arguments'
+require_relative 'core/tool_routes'
 
 # The HTTP face of the MCP server: one JSON-RPC endpoint, POST /mcp.
 #
@@ -17,7 +19,9 @@ class App < Sinatra::Base
   get '/' do
     content_type :json
     JSON.generate(name: Mcp::Server::SERVER_INFO[:name], version: Mcp::Server::VERSION, mcp_endpoint: '/mcp',
-                  tools: Mcp::Tool.available.map { |t| { name: t.tool_name, title: t.title, summary: t.summary } })
+                  tools: Mcp::Tool.available.map do |t|
+                    { name: t.tool_name, title: t.title, summary: t.summary, url: "/mcp/tools/#{t.tool_name}" }
+                  end)
   end
 
   # CORS, so notebooks running in the browser (JupyterLite, as the
@@ -89,9 +93,52 @@ class App < Sinatra::Base
     halt 400, { 'Content-Type' => 'text/plain' }, e.message
   end
 
+  # Every tool is also a plain web service at its own address, so it can be
+  # registered and called as a data service of its own (one DCAT record and
+  # one dct:type per tool, in Germplasm-NET/germplasm-net-tools); MCP is the
+  # way in for AI chat. GET takes the arguments as query parameters (see
+  # Mcp::QueryArguments); POST takes them as a JSON object. The answer is the
+  # tool's JSON, exactly what tools/call returns as its text. Same token rule
+  # as /mcp. Under /mcp/ so the vps80 proxy, which routes /mcp, needs nothing.
+  TOOL_PATH = %r{/mcp/tools/([a-z][a-z0-9_]*)/?}
+
+  before TOOL_PATH do
+    # Answers are dated snapshots, not pages to index (see SnapshotCache).
+    headers 'X-Robots-Tag' => 'noindex, nofollow'
+    origin = App.cors_origin
+    unless origin.empty?
+      headers 'Access-Control-Allow-Origin' => origin, 'Access-Control-Allow-Methods' => 'GET, POST, OPTIONS',
+              'Access-Control-Allow-Headers' => CORS_HEADERS, 'Access-Control-Max-Age' => '86400'
+    end
+  end
+
+  options TOOL_PATH do
+    status 204
+    body ''
+  end
+
+  get TOOL_PATH do |name|
+    tool = known_tool(name)
+    run_tool(tool) { Mcp::QueryArguments.parse(request.query_string, tool.input_schema) }
+  end
+
+  post TOOL_PATH do |name|
+    tool = known_tool(name)
+    run_tool(tool) do
+      args = JSON.parse(request.body.read.then { |b| b.strip.empty? ? '{}' : b })
+      raise Mcp::ToolError, 'The request body must be a JSON object of arguments.' unless args.is_a?(Hash)
+
+      args
+    rescue JSON::ParserError
+      raise Mcp::ToolError, 'The request body must be a JSON object of arguments.'
+    end
+  end
+
   # Streamable HTTP lets a client open an event stream with GET; this server
   # never pushes anything, so say so plainly (clients then use POST only).
   get('/mcp') { halt 405, { 'Allow' => 'POST' }, 'MCP over POST only' }
+
+  helpers Mcp::ToolRoutes
 
   helpers do
     def svg_chart(data)

@@ -61,18 +61,22 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
-- [ ] **The MCP tools as DCAT data services** (Mark, 2026-12-24). Records published in
-      `Germplasm-NET/germplasm-net-tools` (<https://germplasm-net.github.io/germplasm-net-tools/>), one
-      `dcat:DataService` per tool. Each has its own `dcterms:type` (FLAIR-GG Application Ontology, a child of
-      `MCP_tool`), `flair:mcpToolName`, the shared endpoint, `dct:conformsTo` the MCP specification, and its
-      own OpenAPI document (`bin/write_tool_openapi.rb`). Remaining:
-  - [ ] Push the ontology classes (FLAIR-GG, `Ontology/`); their IRIs resolve once
-        <https://github.com/perma-id/w3id.org/pull/7658> creates `/flair-gg-app/`.
-  - [ ] Register the tools FDP with the index, then run FAIR Champion and follow its warnings.
+- [ ] **Every tool a data service of its own** (Mark, 2026-12-24: "the objective is MODULARITY").
+      Records in `Germplasm-NET/germplasm-net-tools` (<https://germplasm-net.github.io/germplasm-net-tools/>),
+      registered 2026-12-24 (all accepted, no warnings): one `dcat:DataService` per tool, its own
+      `dcterms:type` (FLAIR-GG Application Ontology, under `MCP_tool`), and from 0.2.1 its own address
+      (`/mcp/tools/<name>`) and OpenAPI document; `flair:mcpServer` and `flair:mcpToolName` say how AI agents
+      reach the same function. Remaining:
+  - [ ] After 0.2.1 is deployed: push the updated records and OpenAPI documents there (their addresses do
+        not exist before), and re-register.
+  - [ ] Ask crawlers to stay out of `/mcp/tools/`: the domain's robots.txt is Cloudflare's managed one, so
+        a `Disallow: /mcp/tools/` needs a Cloudflare setting (Mark). The answers already send
+        `X-Robots-Tag: noindex, nofollow`, which stops indexing but not fetching.
+  - [ ] Perhaps serve each tool's OpenAPI document from its own address (`/mcp/tools/<name>/openapi.json`),
+        so it can never drift from the server; the record would point there.
   - [ ] At every release that changes a tool: regenerate the OpenAPI documents there; a new tool needs a
         new ontology class and a new record.
-  - [ ] Mark may revisit how this fits the VP (2026-12-24). The VP reads OpenAPI to call a service; check
-        whether it can call these JSON-RPC documents, or whether it should learn MCP.
+  - [ ] The VP homepage's service list grows with every function (FLAIR-GG `TODO.md`, for the redesign).
 - [ ] **Vocabulary IRIs on w3id.org.** PR <https://github.com/perma-id/w3id.org/pull/7657> (opened
       2026-12-24) asks for `https://w3id.org/germplasm-net/vocab/<name>`, redirecting (303) to
       `https://wilkinsonlab.github.io/germplasm.net/vocab/<name>.ttl`. Expect it to take a while over

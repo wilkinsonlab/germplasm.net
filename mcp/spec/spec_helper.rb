@@ -32,6 +32,9 @@ RSpec.configure do |config|
   config.order = :random
   Kernel.srand config.seed
 
+  # Snapshots are reused across calls (core/snapshot_cache.rb); never across examples.
+  config.before { Mcp::SnapshotCache.clear }
+
   # The server's [MCP] log lines; a spec that checks them uses output(...).to_stderr.
   config.around do |example|
     original = $stderr
