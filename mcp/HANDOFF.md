@@ -155,6 +155,13 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-24 (night): 0.2.0 deployed on vps80 by Mark and checked live (eight tools; one CORS header);
+  the notebook copy, run against the live server, matched Alberto's geopandas join (GBIF 1,629/1,629,
+  germplasm 5/5) and printed the citations from the saved nanopubs. Asked w3id.org for permanent vocabulary
+  IRIs: https://github.com/perma-id/w3id.org/pull/7657 adds `https://w3id.org/germplasm-net/vocab/<name>`
+  (303 to the Turtle file on GitHub Pages). The vocabulary is light OWL (one class, a few datatype
+  properties) and will grow. The `gnl:` namespace stays as it is until that PR is merged; then it changes
+  everywhere at once (see TODO.md, "Later").
 - 2026-12-24 (evening): checked the registration of the layer records with the Lean FDP Index before
   registering for real (Mark: "a good test of the Lean FDP index, since this is the first time it has
   experienced something other than a traditional FDP"). A dry run of the index's own code, then FAIR
@@ -178,7 +185,7 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
   `0f46a8e`. Mark deployed Lean-FDP-Index 0.13.0 the same day; the records were then registered: all 21
   accepted with no warnings, and the MCP catalogue, querying the live index, found every bbox, publisher
   and licence, and the vegetation series with its two parts. Release 0.2.0 is prepared (CHANGELOG,
-  VERSION, compose files, image built locally), waiting for Mark's go to deploy.
+  VERSION, compose files, image built locally).
 - 2026-12-24 (later): the notebook copy (`../examples-of-use/gap-analysis/`), run headless from top to
   section 14.2b, plus section 17, against a local server reading the draft records (the layers' Lean FDP is
   not published yet) and a local stand-in for the LDP. With Alberto's own GBIF query (1,629 points), and

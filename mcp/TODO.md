@@ -1,16 +1,11 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-24: 0.1.0 is LIVE on vps80. The image `markw/germplasm-net-mcp:0.1.0` was pushed
-2026-12-22, and the server is deployed from the VP's docker-compose file. `https://vp.linkeddata.systems/mcp`
-serves all six tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
-`sparql_query` and `collection_timing`. A Claude.ai connector ("Germplasm MCPs") uses it. The VP still
-serves its own copies of these tools.
-
-0.2.0 (`map_layers`, `assign_units`) is prepared but not yet deployed: the image
-`markw/germplasm-net-mcp:0.2.0` is built locally, and the VP's compose file names it, with
-`MCP_CORS_ORIGIN=` empty (the vps80 proxy already sends CORS headers) and a named volume for the
-layer cache. Deploy steps: push the image, push germplasm.net and FLAIR-GG main, tag `mcp-v0.2.0`,
-`docker compose pull && up -d` on vps80, then run the notebook copy against the live server.
+State on 2026-12-24: 0.2.0 is LIVE on vps80 (deployed by Mark on 2026-12-24; tag `mcp-v0.2.0`, image
+`markw/germplasm-net-mcp:0.2.0`), from the VP's docker-compose file. `https://vp.linkeddata.systems/mcp`
+serves eight tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
+`sparql_query`, `collection_timing`, `map_layers` and `assign_units`. A Claude.ai connector ("Germplasm
+MCPs") uses it. The VP still serves its own copies of the first six. The notebook copy ran against the live
+server the same day with the same results as Alberto's geopandas join.
 
 ## Before it can go live
 
@@ -66,6 +61,15 @@ layer cache. Deploy steps: push the image, push germplasm.net and FLAIR-GG main,
 
 ## Later
 
+- [ ] **Vocabulary IRIs on w3id.org.** PR https://github.com/perma-id/w3id.org/pull/7657 (opened
+      2026-12-24) asks for `https://w3id.org/germplasm-net/vocab/<name>`, redirecting (303) to
+      `https://wilkinsonlab.github.io/germplasm.net/vocab/<name>.ttl`. Expect it to take a while over
+      Christmas. Once it is merged and resolves, change the `gnl:` namespace from
+      `https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers#` to
+      `https://w3id.org/germplasm-net/vocab/map-layers#` in `../vocab/map-layers.ttl`,
+      `map_layers/catalog_queries.rb`, the spec fixtures and the layer records in
+      `Germplasm-NET/germplasm-net-map-layers`, all together; then re-register the records with the index,
+      and release.
 - New sources: IEPNB, and MITECO maps and data. (Map layers: under way since 2026-12-24, see
   `map_layers/`.)
 - **A shared Ruby gem instead of copied modules** (Mark, 2026-12-24: "I want the two projects to be
