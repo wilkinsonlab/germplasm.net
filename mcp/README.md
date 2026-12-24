@@ -54,6 +54,7 @@ HTTPS. The MCP endpoint is `POST /mcp` (Streamable HTTP, plain request/response)
 |---|---|
 | `MCP_PORT` | Host port, published on 127.0.0.1 only. Default 4568. |
 | `MCP_TOKEN` | Optional. If set, every call must send `Authorization: Bearer <MCP_TOKEN>`. If empty, the endpoint is open: the tools read public data, and Claude.ai connectors cannot send a fixed token. |
+| `MCP_CORS_ORIGIN` | Default `*`: browsers may call `/mcp`, so notebooks running in the browser (JupyterLite) can use the tools. Set one origin to narrow it, or leave it empty to send no CORS headers, e.g. if the reverse proxy adds its own (two `Access-Control-Allow-Origin` headers make browsers refuse). |
 | `FLAIR_GG_VP_URL` | Optional. The FLAIR-GG VP's address. The default is the public one. |
 | `GERMPLASM_INDEX_SPARQL` | Optional. The SPARQL endpoint of the FDP Index that lists the banks and the map layers. Default https://germplasm.linkeddata.systems/sparql. The older name `FLAIR_GG_INDEX_SPARQL` still works. |
 | `GERMPLASM_INDEX_TOKEN` | Optional. A bearer token for the FDP Index, sent only when set. The Lean FDP Index needs none. The older name `FLAIR_GG_INDEX_TOKEN` still works. |

@@ -115,6 +115,24 @@ RSpec.describe Mcp::Server do
       expect(JSON.parse(last_response.body)['error']['code']).to eq(-32_700)
     end
 
+    it 'answers a browser preflight and labels answers for browsers (CORS, for JupyterLite)' do
+      options '/mcp', nil, { 'HTTP_ORIGIN' => 'https://notebooks.example.org',
+                             'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST' }
+      expect(last_response.status).to eq(204)
+      expect(last_response.headers).to include('Access-Control-Allow-Origin' => '*',
+                                               'Access-Control-Allow-Methods' => 'POST, OPTIONS')
+      expect(last_response.headers['Access-Control-Allow-Headers']).to include('Content-Type', 'Authorization')
+      post_rpc({ jsonrpc: '2.0', id: 7, method: 'ping' }.to_json)
+      expect(last_response.headers['Access-Control-Allow-Origin']).to eq('*')
+    end
+
+    it 'sends no CORS headers when MCP_CORS_ORIGIN is empty (a proxy adds them)' do
+      with_env('MCP_CORS_ORIGIN' => '') do
+        post_rpc({ jsonrpc: '2.0', id: 7, method: 'ping' }.to_json)
+        expect(last_response.headers).not_to have_key('Access-Control-Allow-Origin')
+      end
+    end
+
     it 'refuses GET, which would open an event stream this server never uses' do
       get '/mcp'
       expect(last_response.status).to eq(405)

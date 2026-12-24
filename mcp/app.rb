@@ -20,6 +20,33 @@ class App < Sinatra::Base
                   tools: Mcp::Tool.available.map { |t| { name: t.tool_name, title: t.title, summary: t.summary } })
   end
 
+  # CORS, so notebooks running in the browser (JupyterLite, as the
+  # FLAIR-GG analysis notebooks do) can call the tools. It adds no exposure:
+  # the endpoint is already open to any program, browsers send no
+  # credentials with a "*" origin, and a token, if set, is still required.
+  # MCP_CORS_ORIGIN: default "*"; set it to one origin to narrow it, or to
+  # an empty value to send no CORS headers (e.g. when a proxy adds them:
+  # two Access-Control-Allow-Origin headers make browsers refuse).
+  CORS_HEADERS = 'Content-Type, Authorization, Accept, Mcp-Session-Id, Mcp-Protocol-Version'.freeze
+
+  def self.cors_origin
+    ENV.fetch('MCP_CORS_ORIGIN', '*').strip
+  end
+
+  before '/mcp' do
+    origin = App.cors_origin
+    unless origin.empty?
+      headers 'Access-Control-Allow-Origin' => origin, 'Access-Control-Allow-Methods' => 'POST, OPTIONS',
+              'Access-Control-Allow-Headers' => CORS_HEADERS, 'Access-Control-Max-Age' => '86400'
+    end
+  end
+
+  # The browser's preflight question: may this page POST JSON here?
+  options '/mcp' do
+    status 204
+    body ''
+  end
+
   post '/mcp' do
     content_type :json
     halt 401, JSON.generate(error: 'Missing or invalid bearer token') unless authorized?
