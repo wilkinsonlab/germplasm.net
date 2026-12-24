@@ -1,0 +1,4 @@
+{"type": "FeatureCollection", "features": [
+ {"type": "Feature", "properties": {"nombre": "Región 7", "region_divisiva": "x"},
+  "geometry": {"type": "Polygon", "coordinates": [[[40, -4], [40, -2], [41, -2], [41, -4], [40, -4]]]}}
+]}

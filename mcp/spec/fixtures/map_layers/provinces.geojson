@@ -1,0 +1,6 @@
+{"type": "FeatureCollection", "features": [
+ {"type": "Feature", "properties": {"GID_2": "ESP.1.1_1", "NAME_2": "Alpha", "NAME_1": "Somewhere"},
+  "geometry": {"type": "Polygon", "coordinates": [[[-4, 40], [-3, 40], [-3, 41], [-4, 41], [-4, 40]]]}},
+ {"type": "Feature", "properties": {"GID_2": "ESP.1.2_1", "NAME_2": "Beta", "NAME_1": "Somewhere"},
+  "geometry": {"type": "Polygon", "coordinates": [[[-3, 40], [-2, 40], [-2, 41], [-3, 41], [-3, 40]]]}}
+]}

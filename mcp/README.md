@@ -33,6 +33,8 @@ the FLAIR-GG repository to build and run the VP:
 | `species_location` | Collecting-site coordinates of a species' samples in every FLAIR-GG bank, converted to decimal degrees | `flair_gg/` (the banks) |
 | `iucn_endangerment_status` | The IUCN categories every FLAIR-GG bank lists for its species | `flair_gg/` (the banks) |
 | `sparql_query` | Read-only SPARQL over the FDP Index (the Lean FDP Index; no token needed) | `flair_gg/` (FDP Index) |
+| `map_layers` | Lists the maps (layers) points can be placed in, e.g. provinces or protected sites, from DCAT records in the FDP Index | `map_layers/` (FDP Index) |
+| `assign_units` | Places points in a layer's units, reading the map from its publisher's own files or web service; saves a CSV, the answer and a nanopub acknowledging the map | `map_layers/` (the publishers) |
 | `collection_timing` | When to collect a species in Spanish areas: bank collecting dates, GBIF and iNaturalist by month, with a chart; saves the records, the answer and a nanopub in the LDP | `germplasm_bank_utilities/` (the banks, `gbif/`, `inaturalist/`) |
 
 `GET /` lists the tools with their one-line summaries. `GET /charts/collection-timing.svg?d=...` and
@@ -57,6 +59,8 @@ HTTPS. The MCP endpoint is `POST /mcp` (Streamable HTTP, plain request/response)
 | `GERMPLASM_INDEX_TOKEN` | Optional. A bearer token for the FDP Index, sent only when set. The Lean FDP Index needs none. The older name `FLAIR_GG_INDEX_TOKEN` still works. |
 | `PUBLIC_URL` | This server's public HTTPS address (with its path, if proxied under one). Chart links are built from it; without it, `collection_timing` gives no chart link. |
 | `LDP_HOST`, `LDP_USERNAME`, `LDP_PASSWORD` | This server's own account in a Virtuoso LDP (WebDAV), where `collection_timing` saves `<key>.csv`, `<key>.json` and `<key>.trig`. Without host and username nothing is saved; the tool still answers and says so. |
+| `MAP_LAYERS_CACHE` | Where downloaded map files are kept (default: a folder in the system's temporary folder). Mount a volume here to keep them across restarts. |
+| `MAP_LAYERS_REVALIDATE_HOURS`, `MAP_LAYERS_MAX_MB` | How long a downloaded map is used before asking its publisher whether it changed (default 24), and the largest file accepted (default 500). |
 | `LDP_FOLDER` | Default `/DAV/home/<LDP_USERNAME>/`. Must be publicly readable: users and their notebooks open the links. |
 
 ## Developing
@@ -80,6 +84,8 @@ gbif/        GBIF: client.rb (taxon match, GADM areas, occurrence facets and rec
 inaturalist/ iNaturalist: client.rb (taxa, places, histograms, observations; ~1 request/second)
 germplasm_bank_utilities/
              tools that combine sources for bank curators: collection_timing and its helpers
+map_layers/  maps described in DCAT, read from their publishers: discovery, readers (GeoJSON, WFS, zip),
+             point-in-polygon, a disk cache, and the map_layers and assign_units tools
 spec/        the same folders
 ```
 

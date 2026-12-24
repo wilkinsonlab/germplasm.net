@@ -1,0 +1,146 @@
+require 'tmpdir'
+require 'rdf/trig'
+require_relative '../spec_helper'
+require_relative 'draft_index'
+
+# map_layers and assign_units through the MCP handler, as an agent calls
+# them. The FDP Index answers from the draft records; the publishers' files
+# and the IEPNB WFS are stubbed with small fixtures.
+RSpec.describe 'map layer tools' do
+  fixtures = File.expand_path('../fixtures/map_layers', __dir__)
+  provinces_json = File.read(File.join(fixtures, 'provinces.geojson'))
+  gadm_json_url = 'https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_ESP_2.json'
+  wfs = %r{\Ahttps://geoserver\.iepnb\.es/geoserver/recursos_geneticos/wfs\?}
+  ldp = { 'LDP_HOST' => 'http://ldp.test', 'LDP_USERNAME' => 'germplasm', 'LDP_PASSWORD' => 'secret',
+          'LDP_FOLDER' => 'DAV/home/germplasm/layers' }
+
+  let(:provinces) { "#{DraftIndex::BASE}gadm-esp-2" }
+  let(:regions) { "#{DraftIndex::BASE}provenance-regions-es" }
+  let(:madrid) { { 'id' => 'BGV-1', 'latitude' => 40.42, 'longitude' => -3.70 } }
+  let(:guadalajara) { { 'id' => 'BGV-2', 'latitude' => 40.63, 'longitude' => -2.50 } }
+  let(:at_sea) { { 'id' => 'BGV-3', 'latitude' => 38.0, 'longitude' => 2.0 } }
+
+  around do |example|
+    Dir.mktmpdir do |cache|
+      with_env({ 'MAP_LAYERS_CACHE' => cache, 'LDP_HOST' => nil, 'LDP_USERNAME' => nil }) { example.run }
+    end
+  end
+
+  before do
+    MapLayers::Catalog.clear_cache
+    DraftIndex.stub(self)
+  end
+
+  def call(name, arguments)
+    result = Mcp::Server.handle({ 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+                                  'params' => { 'name' => name, 'arguments' => arguments } })[:result]
+    [result[:isError], result[:content].first[:text]]
+  end
+
+  def data(name, arguments = {})
+    error, text = call(name, arguments)
+    raise "tool error: #{text}" if error
+
+    JSON.parse(text)
+  end
+
+  describe 'map_layers' do
+    it 'lists every registered layer, with what an agent needs to choose one' do
+      answer = data('map_layers')
+      expect(answer['count']).to eq(7)
+      provinces_entry = answer['layers'].find { |l| l['unit_kind'] == 'province' }
+      expect(provinces_entry).to include('layer' => provinces, 'publisher' => 'GADM',
+                                         'license' => 'https://gadm.org/license.html',
+                                         'formats' => %w[shapefile geojson])
+    end
+
+    it 'lists only the layers covering the points, narrowed by words' do
+      answer = data('map_layers', { 'bounding_box' => [-16.5, 28.2, -16.3, 28.5], 'words' => 'vegetation' })
+      expect(answer['layers'].map { |l| l['title'] })
+        .to eq(['Spain (Canary Islands): potential vegetation series'])
+    end
+
+    it 'refuses a malformed bounding box' do
+      expect(call('map_layers', { 'bounding_box' => [1, 2] }))
+        .to eq([true, 'Error: bounding_box must be four numbers: [west, south, east, north].'])
+    end
+  end
+
+  describe 'assign_units' do
+    before { stub_request(:get, gadm_json_url).to_return(body: provinces_json) }
+
+    it "places each point in its province, from the publisher's GeoJSON" do
+      answer = data('assign_units', { 'layer' => provinces, 'points' => [madrid, guadalajara, at_sea] })
+      expect(answer['summary']).to eq(
+        'points' => 3, 'placed' => 2, 'in_no_unit' => 1,
+        'units' => [{ 'unit' => 'ESP.1.1_1', 'label' => 'Alpha', 'points' => 1 },
+                    { 'unit' => 'ESP.1.2_1', 'label' => 'Beta', 'points' => 1 }]
+      )
+      expect(answer['points'].map { |p| [p['id'], p['units'].map { |u| u['label'] }] })
+        .to eq([['BGV-1', ['Alpha']], ['BGV-2', ['Beta']], ['BGV-3', []]])
+    end
+
+    it 'names the source to acknowledge, and says why the preferred shapefile was not used' do
+      answer = data('assign_units', { 'layer' => provinces, 'points' => [madrid] })
+      expect(answer['source']).to include('title' => 'Spain: provinces (GADM 4.1, level 2)', 'publisher' => 'GADM',
+                                          'license' => 'https://gadm.org/license.html',
+                                          'files' => [gadm_json_url])
+      expect(answer['notes'].first).to match(/Not used: Shapefile .*shapefile distributions are not supported yet/)
+      expect(answer['files']).to be_nil # no LDP configured
+    end
+
+    it 'saves the CSV, the answer and a nanopub that acknowledges the map' do
+      saved = {}
+      stub_request(:put, %r{\Ahttp://ldp\.test/DAV/home/germplasm/layers/})
+        .to_return do |req|
+          saved[req.uri.path.split('.').last] = req.body
+          { status: 201 }
+        end
+      answer = with_env(ldp) { data('assign_units', { 'layer' => provinces, 'points' => [madrid, at_sea] }) }
+
+      key = answer['files']['key']
+      expect(answer['files']['nanopub']).to eq("http://ldp.test/DAV/home/germplasm/layers/#{key}.trig")
+      expect(saved['csv']).to eq("id,latitude,longitude,unit,label\nBGV-1,40.42,-3.7,ESP.1.1_1,Alpha\n" \
+                                 "BGV-3,38.0,2.0,,\n")
+      graph = RDF::Repository.new << RDF::TriG::Reader.new(saved['trig'])
+      objects = graph.statements.map { |s| s.object.to_s }
+      expect(objects).to include(gadm_json_url, 'https://gadm.org/license.html', 'GADM',
+                                 "#{DraftIndex::BASE}gadm-esp-2-geojson")
+    end
+
+    it 'reads a WFS, asking only for the area around the points (longitude first)' do
+      regions_json = { type: 'FeatureCollection', features: [
+        { type: 'Feature', properties: { nombre: 'Región 7' },
+          geometry: { type: 'Polygon', coordinates: [[[-4, 40], [-2, 40], [-2, 41], [-4, 41], [-4, 40]]] } }
+      ] }.to_json
+      stub_request(:get, wfs).to_return(body: regions_json)
+      answer = data('assign_units', { 'layer' => regions, 'points' => [madrid, guadalajara] })
+      expect(answer['summary']['units']).to eq([{ 'unit' => 'Región 7', 'label' => 'Región 7', 'points' => 2 }])
+      expect(a_request(:get, wfs).with(query: hash_including('version' => '1.0.0', 'srsName' => 'EPSG:4326',
+                                                             'typeName' => 'recursos_geneticos:region_procedencia',
+                                                             'bbox' => '-3.71,40.41,-2.49,40.64')))
+        .to have_been_made
+    end
+
+    it 'puts back the coordinates of a WFS that answers latitude first, and says so' do
+      stub_request(:get, wfs).to_return(body: File.read(File.join(fixtures, 'regions_lat_first.geojson')))
+      answer = data('assign_units', { 'layer' => regions, 'points' => [madrid] })
+      expect(answer['summary']['placed']).to eq(1)
+      expect(answer['notes']).to include(/latitude first/)
+    end
+
+    it 'reports a source error when the only service is down (IEPNB on 2026-12-24)' do
+      stub_request(:get, wfs).to_return(status: 503, body: 'no healthy upstream')
+      error, text = call('assign_units', { 'layer' => regions, 'points' => [madrid] })
+      expect(error).to be(true)
+      expect(text).to include('No source of the layer', 'could be read', 'HTTP 503')
+    end
+
+    it 'refuses an unknown layer and bad points, saying what would work' do
+      expect(call('assign_units', { 'layer' => 'https://nowhere.example.org/x', 'points' => [madrid] }).last)
+        .to include('Call map_layers')
+      expect(call('assign_units', { 'layer' => provinces, 'points' => [{ 'latitude' => 95, 'longitude' => 0 }] }))
+        .to eq([true, 'Error: Point 1 needs decimal latitude (-90..90) and longitude (-180..180).'])
+    end
+  end
+end

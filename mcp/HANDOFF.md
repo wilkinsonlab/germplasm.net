@@ -71,13 +71,20 @@ Tools pass **keys** to each other (files saved in the LDP), not long lists, beca
 | `../vocab/map-layers.ttl` | Our small vocabulary (`gnl:`), only for what DCAT lacks: `MapLayer`, `unitKind`, `unitAttribute`, `labelAttribute`, `filterAttribute`/`filterValue`, `packagedFile`, `featureType` |
 | `../map-layers-fdp-draft/catalog.ttl` | DRAFT DCAT records of the notebook's six layers, pointing at the publishers' own files and services; to become the catalogue of a Lean FDP |
 | `spec/map_layers/catalog_spec.rb` | Runs the catalogue's real queries against the draft records with an in-memory SPARQL engine (the `sparql` gem, test-only) |
+| `map_layers/wfs.rb` | Asks a WFS for the units in the points' box only. Uses WFS 1.0.0 (always longitude first) and swaps coordinates back, with a note, if a server answers latitude first anyway |
+| `map_layers/reader.rb` | Reads one distribution near the points, whatever its kind; returns the units, every download used, and notes. Kinds not supported yet raise `Unsupported` |
+| `map_layers/assignment.rb` | The worker behind `assign_units`: tries the layer's distributions in order (WFS, shapefile, GeoJSON) until one can be read, and places every point in every unit containing it |
+| `map_layers/publication.rb` | Saves a result in the LDP: CSV (one row per point and unit), JSON answer, and a nanopub whose provenance names the exact copy of the publisher's map used (address, retrieved, Last-Modified, ETag, stale or not), its licence and publisher |
+| `map_layers/map_layers_tool.rb`, `map_layers/assign_units.rb` | The two MCP tools: `map_layers` (list layers covering an area, by words or INSPIRE theme) and `assign_units` (a layer + up to 5,000 points) |
+| `spec/map_layers/tools_spec.rb` | Both tools end to end through the MCP handler: GADM GeoJSON (after the shapefile is skipped), the IEPNB WFS (normal, latitude-first, down), saving and the nanopub |
 | `core/http_download.rb` | The streaming, conditional, redirect-following download behind the fetcher |
 | `core/sparql.rb`, `core/germplasm_index.rb` | SPARQL SELECT for any endpoint, and our FDP Index's settings. Moved out of `flair_gg/` so that map layers do not depend on FLAIR-GG code |
 | `spec/map_layers/engine_spec.rb` | Specs for the above |
 | `spec/fixtures/map_layers/` | The tiny test layer (`make_fixtures.py` writes it: a square with a hole, a two-island unit, an overlapping square) |
 
-Coming next in slice 1a: `map_layers/wfs.rb`, the `map_layers` and `assign_units` tools (with nanopubs), and
-the copy of the notebook. Open questions for Mark: the name and GitHub home of the layers Lean FDP (the draft
+Coming next in slice 1a: a live check against the publishers' real files, then the copy of the notebook (with
+a cell that parses the saved nanopubs and prints the citation of each map: Mark's request, since few people
+know how to read nanopubs yet). Then a checkpoint: Mark sets up the layers Lean FDP on GitHub. Open questions for Mark: the name and GitHub home of the layers Lean FDP (the draft
 uses `wilkinsonlab.github.io/germplasm-net-map-layers` as a placeholder), and whether MITECO's two vegetation
 maps (Peninsula, Canaries) should be joined by a parent record (`dct:hasPart`).
 
@@ -122,6 +129,7 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 - 2026-12-24: slice 1a under way. Done: SPARQL moved to core (`a35760f`); docs on the independence of this
   repo from FLAIR-GG (`b30aa79`); the engine's geometry, GeoJSON and zip readers, grid locator (`f8bdc02`);
   the disk cache (`69d08cb`); clearer names in the locator (`a008e9f`); DCAT discovery (`catalog.rb`), the
-  vocabulary and the draft layer records. See `git log` for later commits.
+  vocabulary and the draft layer records (`bf3484b`); the WFS reader and the `map_layers` and `assign_units`
+  tools. See `git log` for later commits.
 - 0.1.0 (2026-12-22) is the released, deployed server (tag `mcp-v0.1.0`). None of the map-layer work is
   deployed yet.

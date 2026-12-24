@@ -1,0 +1,131 @@
+require 'csv'
+require 'digest'
+require 'json'
+require 'securerandom'
+require_relative '../core/ldp_store'
+require_relative '../core/nanopub'
+
+module MapLayers
+  # Saves one assign_units result in the LDP as three public files sharing
+  # one random key, as collection_timing does:
+  # - <key>.csv: one row per point and unit (a point in no unit has one row
+  #   with an empty unit; a point in two overlapping units has two rows);
+  # - <key>.json: the tool's answer;
+  # - <key>.trig: a nanopublication. Its assertion describes the two files
+  #   (with their SHA-256) and says they derive from the layer. Its
+  #   provenance names the exact copy of the publisher's map that was used
+  #   (address, when retrieved, the publisher's Last-Modified and ETag,
+  #   whether an older copy stood in), the layer's licence and publisher:
+  #   the acknowledgement owed to the map's makers.
+  class Publication
+    CSV_COLUMNS = %w[id latitude longitude unit label].freeze
+    METHOD = 'Each point was placed in every unit whose outline contains it (even-odd point-in-polygon test, ' \
+             'over all the rings of a unit), using the publisher\'s own map data, by the Germplasm.NET MCP ' \
+             'server\'s assign_units tool.'.freeze
+
+    attr_reader :key
+
+    def initialize(assignment, key: SecureRandom.uuid)
+      @assignment = assignment
+      @key = key
+    end
+
+    # @param answer [Hash] the tool's answer (without these links)
+    # @return [Hash] {key:, assignments_csv:, answer_json:, nanopub:}
+    def publish(answer)
+      csv = to_csv
+      json = JSON.pretty_generate(answer)
+      urls = { key: @key,
+               assignments_csv: LdpStore.put("#{@key}.csv", csv, 'text/csv'),
+               answer_json: LdpStore.put("#{@key}.json", json, 'application/json') }
+      trig = nanopub(urls, csv, json).to_trig
+      urls.merge(nanopub: LdpStore.put("#{@key}.trig", trig, 'application/trig'))
+    end
+
+    def to_csv
+      CSV.generate do |csv|
+        csv << CSV_COLUMNS
+        @assignment.rows.each do |row|
+          units = row['units'].empty? ? [{ 'unit' => nil, 'label' => nil }] : row['units']
+          units.each { |u| csv << [row['id'], row['latitude'], row['longitude'], u['unit'], u['label']] }
+        end
+      end
+    end
+
+    # @return [Nanopub]
+    def nanopub(urls, csv, json)
+      pub = Nanopub.new(LdpStore.url_for("#{@key}.trig"))
+      layer = Nanopub.iri(@assignment.layer.iri)
+      describe_file(pub, Nanopub.iri(urls[:assignments_csv]), csv, 'text/csv',
+                    "#{@assignment.points.size} points placed in #{@assignment.layer.title}")
+      describe_file(pub, Nanopub.iri(urls[:answer_json]), json, 'application/json',
+                    "Units of #{@assignment.layer.title} with their point counts")
+      pub.assertion(pub.sub('assertion'), prov(:wasDerivedFrom), layer)
+      provenance(pub, layer)
+      pub.stamp(@assignment.finished)
+      pub.pubinfo(pub.this, dct(:rights), rights)
+      pub
+    end
+
+    private
+
+    def dct(name) = Nanopub.iri("#{Nanopub::DCT}#{name}")
+    def prov(name) = Nanopub.iri("#{Nanopub::PROV}#{name}")
+    def rdf(name) = Nanopub.iri("#{Nanopub::RDF}#{name}")
+    def rdfs(name) = Nanopub.iri("#{Nanopub::RDFS}#{name}")
+
+    def describe_file(pub, url, body, format, title)
+      pub.assertion(url, rdf(:type), Nanopub.iri("#{Nanopub::DCAT}Distribution"))
+      pub.assertion(url, dct(:format), format)
+      pub.assertion(url, dct(:identifier), "sha256:#{Digest::SHA256.hexdigest(body)}")
+      pub.assertion(url, dct(:title), title)
+      pub.assertion(url, prov(:wasDerivedFrom), Nanopub.iri(@assignment.layer.iri))
+    end
+
+    def provenance(pub, layer)
+      activity = pub.sub('assignment')
+      pub.provenance(pub.sub('assertion'), prov(:wasGeneratedBy), activity)
+      pub.provenance(activity, rdf(:type), prov(:Activity))
+      pub.provenance(activity, prov(:startedAtTime), Nanopub.date_time(@assignment.started))
+      pub.provenance(activity, prov(:endedAtTime), Nanopub.date_time(@assignment.finished))
+      pub.provenance(activity, prov(:wasAssociatedWith), Nanopub::AGENT)
+      pub.provenance(activity, dct(:description), METHOD)
+      pub.provenance(activity, prov(:used), Nanopub.iri(@assignment.distribution.iri))
+      describe_layer(pub, layer)
+      @assignment.downloads.each_with_index { |download, i| describe_copy(pub, activity, download, i + 1) }
+    end
+
+    def describe_layer(pub, layer)
+      found = @assignment.layer
+      pub.provenance(layer, dct(:title), found.title) if found.title
+      pub.provenance(layer, dct(:license), Nanopub.iri(found.license)) if found.license
+      pub.provenance(layer, dct(:publisher), Nanopub.iri(found.publisher)) if found.publisher
+      pub.provenance(Nanopub.iri(found.publisher), rdfs(:label), found.publisher_name) if found.publisher_name
+      pub.provenance(layer, dct(:source), Nanopub.iri(found.source)) if found.source
+      pub.provenance(Nanopub.iri(@assignment.distribution.iri), dct(:isPartOf), layer)
+    end
+
+    # The copy of the publisher's file (or WFS answer) that was used.
+    def describe_copy(pub, activity, download, number)
+      copy = pub.sub("copy-#{number}")
+      pub.provenance(activity, prov(:used), copy)
+      pub.provenance(copy, rdf(:type), prov(:Entity))
+      pub.provenance(copy, prov(:hadPrimarySource), Nanopub.iri(download.url))
+      pub.provenance(copy, prov(:generatedAtTime), Nanopub.date_time(Time.parse(download.retrieved)))
+      pub.provenance(copy, dct(:modified), "#{download.last_modified} (publisher's Last-Modified)") \
+        if download.last_modified
+      pub.provenance(copy, dct(:identifier), "ETag #{download.etag}") if download.etag
+      return unless download.stale
+
+      pub.provenance(copy, rdfs(:comment), "The publisher could not be reached (#{download.problem}); this copy, " \
+                                           "retrieved #{download.retrieved}, was used.")
+    end
+
+    def rights
+      found = @assignment.layer
+      by = found.publisher_name || found.publisher || 'its publisher'
+      "The units come from \"#{found.title}\" by #{by}#{", licence #{found.license}" if found.license}. " \
+        'Acknowledge them when you use these results.'
+    end
+  end
+end
