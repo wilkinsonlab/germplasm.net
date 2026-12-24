@@ -1,7 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-24: 0.2.0 is LIVE on vps80 (deployed by Mark on 2026-12-24; tag `mcp-v0.2.0`, image
-`markw/germplasm-net-mcp:0.2.0`), from the VP's docker-compose file. `https://vp.linkeddata.systems/mcp`
+State on 2026-12-24: 0.2.1 is LIVE on vps80 (deployed by Mark on 2026-12-24; tag `mcp-v0.2.1`, image
+`markw/germplasm-net-mcp:0.2.1`), from the VP's docker-compose file. `https://vp.linkeddata.systems/mcp`
 serves eight tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
 `sparql_query`, `collection_timing`, `map_layers` and `assign_units`. A Claude.ai connector ("Germplasm
 MCPs") uses it. The VP still serves its own copies of the first six. The notebook copy ran against the live
@@ -67,8 +67,8 @@ server the same day with the same results as Alberto's geopandas join.
       `dcterms:type` (FLAIR-GG Application Ontology, under `MCP_tool`), and from 0.2.1 its own address
       (`/mcp/tools/<name>`) and OpenAPI document; `flair:mcpServer` and `flair:mcpToolName` say how AI agents
       reach the same function. Remaining:
-  - [ ] After 0.2.1 is deployed: push the updated records and OpenAPI documents there (their addresses do
-        not exist before), and re-register.
+  - [x] 0.2.1 deployed 2026-12-24 (by Mark); records and OpenAPI documents pushed and re-registered: all
+        accepted, no warnings. The live VP builds one form field per argument (checked on collection_timing).
   - [ ] Ask crawlers to stay out of `/mcp/tools/`: the domain's robots.txt is Cloudflare's managed one, so
         a `Disallow: /mcp/tools/` needs a Cloudflare setting (Mark). The answers already send
         `X-Robots-Tag: noindex, nofollow`, which stops indexing but not fetching.
