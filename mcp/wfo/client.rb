@@ -7,7 +7,7 @@ module Wfo
   # only the HTTP calls changed (Net::HTTP via {Http}, not rest-client).
   #
   # Uses WFO's own GraphQL API (+taxonNameMatch+, +taxonNameById+) rather
-  # than TNRS, which Alberto Camará's original BGV/Driada mapping notebooks
+  # than TNRS, which Alberto Cámara's original BGV/Driada mapping notebooks
   # call: TNRS serves a 2023-06 WFO snapshot and, for example, "corrects"
   # Narcissus bujei to N. bugei, which the banks don't use. WFO's API
   # serves the current classification and takes many names per request

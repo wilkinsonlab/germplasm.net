@@ -1,4 +1,4 @@
-# DRAFT (2026-12-24): the map layers of Alberto Camará's gap-analysis notebook, described for the
+# DRAFT (2026-12-24): the map layers of Alberto Cámara's gap-analysis notebook, described for the
 # Germplasm.NET map_layers tools. This becomes catalogs/catalog.ttl of a Lean FDP (a fork of the
 # fdp-ecosystem-template), harvested by the Germplasm.NET FDP Index. The base address below is a
 # PROPOSAL until that repository exists.
