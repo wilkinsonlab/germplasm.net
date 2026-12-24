@@ -62,11 +62,18 @@ module MapLayers
 
       def self.source(assignment)
         layer = assignment.layer
-        distribution = assignment.distribution
         { 'layer' => layer.iri, 'title' => layer.title, 'unit_kind' => layer.unit_kind,
           'publisher' => layer.publisher_name || layer.publisher, 'license' => layer.license,
-          'distribution' => distribution.title, 'files' => assignment.downloads.map(&:url),
+          'distribution' => distributions(assignment), 'files' => assignment.downloads.map(&:url),
           'retrieved' => assignment.downloads.map(&:retrieved).compact.min }.compact
+      end
+
+      # What was read; for a parent layer, each part's name first.
+      def self.distributions(assignment)
+        assignment.sources.map do |source|
+          name = source.distribution.title || source.distribution.iri
+          source.layer.equal?(assignment.layer) ? name : "#{source.layer.title}: #{name}"
+        end.join('; ')
       end
 
       # The three public files, or nil when this server has no LDP.

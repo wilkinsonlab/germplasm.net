@@ -16,7 +16,10 @@ module MapLayers
   #   provenance names the exact copy of the publisher's map that was used
   #   (address, when retrieved, the publisher's Last-Modified and ETag,
   #   whether an older copy stood in), the layer's licence and publisher:
-  #   the acknowledgement owed to the map's makers.
+  #   the acknowledgement owed to the map's makers. Each copy says which
+  #   distribution it is a copy of, and each distribution which layer it
+  #   belongs to, so a citation can be read for every file even when a
+  #   parent layer's parts brought several.
   class Publication
     CSV_COLUMNS = %w[id latitude longitude unit label].freeze
     METHOD = 'Each point was placed in every unit whose outline contains it (even-odd point-in-polygon test, ' \
@@ -90,26 +93,41 @@ module MapLayers
       pub.provenance(activity, prov(:endedAtTime), Nanopub.date_time(@assignment.finished))
       pub.provenance(activity, prov(:wasAssociatedWith), Nanopub::AGENT)
       pub.provenance(activity, dct(:description), METHOD)
-      pub.provenance(activity, prov(:used), Nanopub.iri(@assignment.distribution.iri))
-      describe_layer(pub, layer)
-      @assignment.downloads.each_with_index { |download, i| describe_copy(pub, activity, download, i + 1) }
+      describe_layer(pub, layer, @assignment.layer)
+      copies = 0
+      @assignment.sources.each do |source|
+        distribution = describe_source(pub, activity, layer, source)
+        source.downloads.each { |download| describe_copy(pub, activity, download, copies += 1, distribution) }
+      end
     end
 
-    def describe_layer(pub, layer)
-      found = @assignment.layer
-      pub.provenance(layer, dct(:title), found.title) if found.title
-      pub.provenance(layer, dct(:license), Nanopub.iri(found.license)) if found.license
-      pub.provenance(layer, dct(:publisher), Nanopub.iri(found.publisher)) if found.publisher
+    # The distribution read, and the part it belongs to (for a parent layer).
+    def describe_source(pub, activity, layer, source)
+      distribution = Nanopub.iri(source.distribution.iri)
+      part = Nanopub.iri(source.layer.iri)
+      unless source.layer.equal?(@assignment.layer)
+        describe_layer(pub, part, source.layer)
+        pub.provenance(part, dct(:isPartOf), layer)
+      end
+      pub.provenance(activity, prov(:used), distribution)
+      pub.provenance(distribution, dct(:isPartOf), part)
+      distribution
+    end
+
+    def describe_layer(pub, iri, found)
+      pub.provenance(iri, dct(:title), found.title) if found.title
+      pub.provenance(iri, dct(:license), Nanopub.iri(found.license)) if found.license
+      pub.provenance(iri, dct(:publisher), Nanopub.iri(found.publisher)) if found.publisher
       pub.provenance(Nanopub.iri(found.publisher), rdfs(:label), found.publisher_name) if found.publisher_name
-      pub.provenance(layer, dct(:source), Nanopub.iri(found.source)) if found.source
-      pub.provenance(Nanopub.iri(@assignment.distribution.iri), dct(:isPartOf), layer)
+      pub.provenance(iri, dct(:source), Nanopub.iri(found.source)) if found.source
     end
 
     # The copy of the publisher's file (or WFS answer) that was used.
-    def describe_copy(pub, activity, download, number)
+    def describe_copy(pub, activity, download, number, distribution)
       copy = pub.sub("copy-#{number}")
       pub.provenance(activity, prov(:used), copy)
       pub.provenance(copy, rdf(:type), prov(:Entity))
+      pub.provenance(copy, prov(:wasDerivedFrom), distribution)
       pub.provenance(copy, prov(:hadPrimarySource), Nanopub.iri(download.url))
       pub.provenance(copy, prov(:generatedAtTime), Nanopub.date_time(Time.parse(download.retrieved)))
       pub.provenance(copy, dct(:modified), "#{download.last_modified} (publisher's Last-Modified)") \

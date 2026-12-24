@@ -10,9 +10,10 @@ RSpec.describe MapLayers::Catalog do
   def layer(name) = described_class.find("#{DraftIndex::BASE}#{name}")
 
   it 'finds every layer in the draft catalogue' do
-    expect(described_class.layers.map(&:unit_kind))
+    expect(described_class.all.map(&:unit_kind))
       .to contain_exactly('province', 'municipality', 'Natura 2000 site', 'potential vegetation series',
-                          'potential vegetation series', 'provenance region', 'mean annual precipitation (mm)')
+                          'potential vegetation series', 'potential vegetation series', 'provenance region',
+                          'mean annual precipitation (mm)')
   end
 
   it "reads a layer's own record: title, licence, publisher's name, area covered" do
@@ -46,10 +47,21 @@ RSpec.describe MapLayers::Catalog do
               'nombre'])
   end
 
-  it 'narrows down by area: points in the Canaries do not need the Peninsula vegetation map' do
+  it "joins MITECO's two vegetation maps under one parent, and lists the parent instead of its parts" do
+    parent = layer('vegetation-series-es')
+    expect(parent.parts.map(&:title)).to contain_exactly(
+      'Spain (Peninsula and Balearic Islands): potential vegetation series',
+      'Spain (Canary Islands): potential vegetation series'
+    )
+    expect(parent.distributions).to be_empty
+    expect(described_class.layers(text: 'vegetation').map(&:title)).to eq(['Spain: potential vegetation series'])
+    expect(layer('vegetation-series-canarias').distributions.size).to eq(1) # a part still works alone
+  end
+
+  it 'narrows down by area' do
     canaries = [-16.5, 28.2, -16.3, 28.5]
-    titles = described_class.layers(covering: canaries, text: 'vegetation').map(&:title)
-    expect(titles).to eq(['Spain (Canary Islands): potential vegetation series'])
+    expect(described_class.layers(covering: canaries, text: 'province').map(&:unit_kind)).to eq(['province'])
+    expect(described_class.layers(covering: [100, 10, 101, 11])).to be_empty
   end
 
   it 'narrows down by theme and by words' do
@@ -60,7 +72,7 @@ RSpec.describe MapLayers::Catalog do
   it 'asks the index at most once per cache period' do
     described_class.layers(now: Time.utc(2026, 12, 24, 10))
     described_class.layers(now: Time.utc(2026, 12, 24, 10, 5))
-    expect(a_request(:post, GermplasmIndex::DEFAULT_SPARQL)).to have_been_made.twice # two queries, once
+    expect(a_request(:post, GermplasmIndex::DEFAULT_SPARQL)).to have_been_made.times(3) # three queries, once
   end
 
   it 'reads a WKT bounding box, with or without a CRS IRI in front' do

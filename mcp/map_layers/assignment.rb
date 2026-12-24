@@ -14,6 +14,10 @@ module MapLayers
   # 3. GeoJSON.
   # If an earlier one failed (publisher down, format not supported yet), the
   # answer says so in +notes+.
+  #
+  # A parent layer (a map published in pieces, see Layer) is done part by
+  # part: every part covering the points is read, and each point gets the
+  # units of all of them.
   class Assignment
     MAX_POINTS = 5_000
     PREFERENCE = { wfs: 0, shapefile: 1, geojson: 2 }.freeze
@@ -22,8 +26,11 @@ module MapLayers
     MARGIN = 0.01
 
     Point = Struct.new(:id, :latitude, :longitude)
+    # What was read: the layer (a part, for a parent), its distribution, and
+    # the downloads (files, or WFS answers) that the nanopub cites.
+    Source = Struct.new(:layer, :distribution, :downloads)
 
-    attr_reader :layer, :points, :distribution, :downloads, :notes, :rows, :started, :finished
+    attr_reader :layer, :points, :sources, :notes, :rows, :started, :finished
 
     # @param points [Array<Hash>] {"id", "latitude", "longitude"} each
     # @raise [ArgumentError] for points that cannot be used
@@ -32,10 +39,12 @@ module MapLayers
       @points = Assignment.points(points)
     end
 
-    # @return [Assignment] self, with rows, distribution, downloads and notes
-    # @raise [NoSource] if no distribution could be read
+    # @return [Assignment] self, with rows, sources and notes
+    # @raise [NoSource] if no distribution (of a part, for a parent) could be read
     def run(now: Time.now)
       @started = now
+      return run_parts(now) if layer.parts.any?
+
       failures = []
       candidates.each do |distribution|
         result = Reader.read(distribution, within: box, now: now)
@@ -44,6 +53,11 @@ module MapLayers
         failures << "#{distribution.title || distribution.iri}: #{e.message}"
       end
       raise NoSource, "No source of the layer \"#{layer.title}\" could be read: #{failures.join('; ')}"
+    end
+
+    # Every download used, from every source.
+    def downloads
+      sources.flat_map(&:downloads)
     end
 
     # How many points fell in each unit, most first; and how many in none.
@@ -98,9 +112,36 @@ module MapLayers
       [lons.min - MARGIN, lats.min - MARGIN, lons.max + MARGIN, lats.max + MARGIN]
     end
 
+    # Each part covering the points, as an assignment of its own; then each
+    # point gets the units of every part.
+    def run_parts(now)
+      done = covering_parts.map { |part| Assignment.new(part, points.map(&:to_h)).run(now: now) }
+      @sources = done.flat_map(&:sources)
+      @notes = done.flat_map { |part| part.notes.map { |note| "#{part.layer.title}: #{note}" } }
+      @rows = merged_rows(done)
+      @finished = Time.now
+      self
+    end
+
+    # The parts whose area overlaps the points' box.
+    # @raise [NoSource] if there are none
+    def covering_parts
+      parts = layer.parts.select { |part| part.covers?(box) }
+      raise NoSource, "None of the parts of \"#{layer.title}\" covers these points." if parts.empty?
+
+      parts
+    end
+
+    # One row per point, with the units every part found for it.
+    def merged_rows(done)
+      points.each_with_index.map do |point, i|
+        { 'id' => point.id, 'latitude' => point.latitude, 'longitude' => point.longitude,
+          'units' => done.flat_map { |part| part.rows[i]['units'] }.uniq }
+      end
+    end
+
     def finish(distribution, result, failures)
-      @distribution = distribution
-      @downloads = result.downloads
+      @sources = [Source.new(layer, distribution, result.downloads)]
       @notes = failures.map { |f| "Not used: #{f}." } + result.notes
       locator = Locator.new(result.features)
       @rows = points.map do |point|

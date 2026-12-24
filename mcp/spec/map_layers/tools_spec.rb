@@ -47,7 +47,7 @@ RSpec.describe 'map layer tools' do
   describe 'map_layers' do
     it 'lists every registered layer, with what an agent needs to choose one' do
       answer = data('map_layers')
-      expect(answer['count']).to eq(7)
+      expect(answer['count']).to eq(6) # the two vegetation parts are listed as their parent
       provinces_entry = answer['layers'].find { |l| l['unit_kind'] == 'province' }
       expect(provinces_entry).to include('layer' => provinces, 'publisher' => 'GADM',
                                          'license' => 'https://gadm.org/license.html',
@@ -56,8 +56,8 @@ RSpec.describe 'map layer tools' do
 
     it 'lists only the layers covering the points, narrowed by words' do
       answer = data('map_layers', { 'bounding_box' => [-16.5, 28.2, -16.3, 28.5], 'words' => 'vegetation' })
-      expect(answer['layers'].map { |l| l['title'] })
-        .to eq(['Spain (Canary Islands): potential vegetation series'])
+      expect(answer['layers'].map { |l| [l['title'], l['parts']&.size] })
+        .to eq([['Spain: potential vegetation series', 2]])
     end
 
     it 'refuses a malformed bounding box' do
@@ -141,6 +141,67 @@ RSpec.describe 'map layer tools' do
         .to include('Call map_layers')
       expect(call('assign_units', { 'layer' => provinces, 'points' => [{ 'latitude' => 95, 'longitude' => 0 }] }))
         .to eq([true, 'Error: Point 1 needs decimal latitude (-90..90) and longitude (-180..180).'])
+    end
+  end
+
+  # A parent layer published in parts (spec/fixtures/map_layers/halves.ttl).
+  describe 'assign_units on a layer published in parts' do
+    let(:halves) { 'https://example.test/layers#halves' }
+    let(:west) { { 'id' => 'W', 'latitude' => 40.5, 'longitude' => -3.5 } }
+    let(:east) { { 'id' => 'E', 'latitude' => 40.5, 'longitude' => -2.5 } }
+
+    # The citation query of the example notebook (section 17), unchanged.
+    citation_query = <<~SPARQL
+      PREFIX prov: <http://www.w3.org/ns/prov#>
+      PREFIX dct:  <http://purl.org/dc/terms/>
+      PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+      PREFIX np:   <http://www.nanopub.org/nschema#>
+      SELECT ?title ?file WHERE {
+        GRAPH ?head { ?nanopub np:hasProvenance ?provenance }
+        GRAPH ?provenance {
+          ?activity prov:used ?copy .
+          ?copy prov:hadPrimarySource ?file ; prov:generatedAtTime ?retrieved .
+          ?copy prov:wasDerivedFrom ?distribution .
+          ?distribution dct:isPartOf ?layer .
+          OPTIONAL { ?layer dct:title ?title }
+        }
+      }
+    SPARQL
+
+    before do
+      DraftIndex.stub(self, extra: [File.join(fixtures, 'halves.ttl')])
+      stub_request(:get, 'https://example.test/west.geojson').to_return(body: provinces_json)
+      stub_request(:get, 'https://example.test/east.geojson').to_return(body: provinces_json)
+    end
+
+    it 'reads every part that covers the points, and only those, and merges their units' do
+      answer = data('assign_units', { 'layer' => halves, 'points' => [west, east] })
+      expect(answer['points'].map { |p| [p['id'], p['units'].map { |u| u['label'] }] })
+        .to eq([['W', ['Alpha']], ['E', ['Beta']]])
+      expect(answer['source']['files']).to eq(%w[https://example.test/west.geojson https://example.test/east.geojson])
+      expect(answer['source']['distribution']).to eq('Test: west half: GeoJSON (west); Test: east half: GeoJSON (east)')
+      expect(a_request(:get, 'https://example.test/far.geojson')).not_to have_been_made
+    end
+
+    it 'says so when no part covers the points' do
+      error, text = call('assign_units', { 'layer' => halves, 'points' => [at_sea] })
+      expect([error, text]).to eq([true, 'Error: None of the parts of "Test: two halves" covers these points.'])
+    end
+
+    it "cites each part's own file in the nanopub, as the notebook reads it" do
+      saved = {}
+      stub_request(:put, %r{\Ahttp://ldp\.test/}).to_return do |req|
+        saved[req.uri.path.split('.').last] = req.body
+        { status: 201 }
+      end
+      with_env(ldp) { data('assign_units', { 'layer' => halves, 'points' => [west, east] }) }
+
+      nanopub = RDF::Repository.new << RDF::TriG::Reader.new(saved['trig'])
+      citations = SPARQL.execute(citation_query, nanopub).map { |row| [row[:title].to_s, row[:file].to_s] }
+      expect(citations).to contain_exactly(['Test: west half', 'https://example.test/west.geojson'],
+                                           ['Test: east half', 'https://example.test/east.geojson'])
+      parts = nanopub.query([nil, RDF::URI('http://purl.org/dc/terms/isPartOf'), RDF::URI(halves)]).map { |st| st.subject.to_s }
+      expect(parts).to contain_exactly('https://example.test/layers#west', 'https://example.test/layers#east')
     end
   end
 end

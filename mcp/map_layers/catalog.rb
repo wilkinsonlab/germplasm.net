@@ -1,5 +1,6 @@
 require_relative '../core/germplasm_index'
 require_relative 'layer'
+require_relative 'catalog_queries'
 
 module MapLayers
   # Finds map layers in the Germplasm.NET FDP Index: datasets typed
@@ -8,60 +9,32 @@ module MapLayers
   # Nothing about any particular layer is written in this code: a new layer
   # is a new DCAT record, and appears here once the index has harvested it.
   #
-  # Two queries, one for the layers and one for their distributions. Each
-  # returns ONE ROW PER PROPERTY VALUE (?p ?o), which Ruby then regroups: a
-  # row per layer with one column per property would multiply out every
-  # multi-valued property (themes x distributions x ...). Each query also
-  # binds the layer first (?layer a gnl:MapLayer), so Virtuoso does not
-  # scan the whole store for every OPTIONAL.
+  # Three queries (in catalog_queries.rb): the layers, their distributions,
+  # and which layers are parts of another (a map published in pieces, see
+  # Layer). The first two return ONE ROW PER PROPERTY VALUE (?p ?o), which
+  # Ruby then regroups: a row per layer with one column per property would
+  # multiply out every multi-valued property (themes x distributions x ...).
+  # Each query binds its subject first (?layer a gnl:MapLayer), so Virtuoso
+  # does not scan the whole store for every OPTIONAL.
   module Catalog
-    GNL = 'https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers#'.freeze
-    DCAT = 'http://www.w3.org/ns/dcat#'.freeze
-    DCT = 'http://purl.org/dc/terms/'.freeze
     CACHE_SECONDS = 600
     ROW_LIMIT = 10_000
 
-    PREFIXES = <<~SPARQL.freeze
-      PREFIX gnl: <#{GNL}>
-      PREFIX dcat: <#{DCAT}>
-      PREFIX dct: <#{DCT}>
-      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
-    SPARQL
-
-    LAYER_QUERY = <<~SPARQL.freeze
-      #{PREFIXES}SELECT DISTINCT ?layer ?p ?o ?name ?bbox WHERE {
-        ?layer a gnl:MapLayer .
-        VALUES ?p { dct:title dct:description gnl:unitKind dcat:theme dct:license dct:publisher dct:source
-                    dcat:landingPage dct:spatial }
-        ?layer ?p ?o .
-        OPTIONAL { ?o foaf:name ?name }
-        OPTIONAL { ?o dcat:bbox ?bbox }
-      }
-    SPARQL
-
-    DISTRIBUTION_QUERY = <<~SPARQL.freeze
-      #{PREFIXES}SELECT DISTINCT ?layer ?dist ?p ?o ?endpoint ?servicetype WHERE {
-        ?layer a gnl:MapLayer ; dcat:distribution ?dist .
-        VALUES ?p { dct:title dcat:downloadURL dcat:accessURL dcat:mediaType dcat:packageFormat dct:conformsTo
-                    dct:license gnl:packagedFile gnl:unitAttribute gnl:labelAttribute gnl:filterAttribute
-                    gnl:filterValue gnl:featureType dcat:accessService }
-        ?dist ?p ?o .
-        OPTIONAL { ?o dcat:endpointURL ?endpoint ; dct:conformsTo ?servicetype }
-      }
-    SPARQL
-
     module_function
 
-    # Every registered layer, optionally narrowed down.
+    # Every registered layer, optionally narrowed down. A part is left out
+    # when its parent is listed: the parent stands for all its parts.
     # @param covering [Array<Float>, nil] a bounding box the layer must cover
     # @param text [String, nil] words to find in the title, description or
     #   unit kind (case ignored; all must appear)
     # @param theme [String, nil] an INSPIRE theme IRI, or its last part ("au")
     # @return [Array<Layer>]
     def layers(covering: nil, text: nil, theme: nil, now: Time.now)
-      all(now).select do |layer|
-        (covering.nil? || layer.covers?(covering)) && matches_text?(layer, text) && matches_theme?(layer, theme)
+      found = all(now).select do |layer|
+        layer.covers?(covering) && layer.mentions?(text) && layer.in_theme?(theme)
       end
+      in_parents = found.flat_map { |layer| layer.parts.map(&:iri) }
+      found.reject { |layer| in_parents.include?(layer.iri) }
     end
 
     # @return [Layer, nil]
@@ -85,7 +58,18 @@ module MapLayers
     def load
       distributions = distributions_by_layer(GermplasmIndex.select(DISTRIBUTION_QUERY, limit: ROW_LIMIT))
       layers = GermplasmIndex.select(LAYER_QUERY, limit: ROW_LIMIT).group_by { |row| row['layer'] }
-      layers.map { |iri, rows| layer(iri, rows, distributions.fetch(iri, [])) }.sort_by { |layer| layer.title.to_s }
+      layers = layers.map { |iri, rows| layer(iri, rows, distributions.fetch(iri, [])) }.sort_by { |l| l.title.to_s }
+      attach_parts(layers, GermplasmIndex.select(PART_QUERY, limit: ROW_LIMIT))
+    end
+
+    def attach_parts(layers, links)
+      by_iri = layers.to_h { |layer| [layer.iri, layer] }
+      links.each do |link|
+        parent = by_iri[link['layer']]
+        part = by_iri[link['part']]
+        parent.parts << part if parent && part && !parent.parts.include?(part)
+      end
+      layers
     end
 
     def layer(iri, rows, distributions)
@@ -93,7 +77,8 @@ module MapLayers
       Layer.new(iri: iri, title: first.call("#{DCT}title"), description: first.call("#{DCT}description"),
                 unit_kind: first.call("#{GNL}unitKind"), themes: values(rows, "#{DCAT}theme"),
                 license: first.call("#{DCT}license"), **publisher(rows), source: first.call("#{DCT}source"),
-                landing_page: first.call("#{DCAT}landingPage"), bbox: area(rows), distributions: distributions)
+                landing_page: first.call("#{DCAT}landingPage"), bbox: area(rows), distributions: distributions,
+                parts: [])
     end
 
     # Every value of one property, from the one-row-per-value answer.
@@ -131,19 +116,6 @@ module MapLayers
         feature_type: one.call("#{GNL}featureType"), service_type: service['servicetype'],
         service_endpoint: service['endpoint']
       )
-    end
-
-    def matches_text?(layer, text)
-      return true if text.to_s.strip.empty?
-
-      haystack = [layer.title, layer.description, layer.unit_kind].join(' ').downcase
-      text.downcase.split.all? { |word| haystack.include?(word) }
-    end
-
-    def matches_theme?(layer, theme)
-      return true if theme.to_s.strip.empty?
-
-      layer.themes.any? { |t| t == theme || t.end_with?("/#{theme}") }
     end
   end
 end

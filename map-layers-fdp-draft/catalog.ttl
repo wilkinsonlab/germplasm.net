@@ -29,8 +29,9 @@ this:catalog a dcat:Catalog ;
     dct:issued "2026-12-24"^^xsd:date ;
     dcat:contactPoint [ a vcard:Organization ; vcard:fn "Germplasm.NET" ; vcard:url <https://github.com/wilkinsonlab/germplasm.net> ] ;
     dcat:themeTaxonomy <http://inspire.ec.europa.eu/theme> ;
-    dcat:dataset this:gadm-esp-2, this:gadm-esp-4, this:natura2000-es, this:vegetation-series-peninsula,
-        this:vegetation-series-canarias, this:provenance-regions-es, this:precipitation-es .
+    dcat:dataset this:gadm-esp-2, this:gadm-esp-4, this:natura2000-es, this:vegetation-series-es,
+        this:vegetation-series-peninsula, this:vegetation-series-canarias, this:provenance-regions-es,
+        this:precipitation-es .
 
 # ---- Publishers, licences and areas, shared by the records below ------------------------------
 
@@ -154,8 +155,21 @@ this:natura2000-es-shp a dcat:Distribution ;
     dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY> .
 
 # ---- Potential vegetation series (MITECO) -------------------------------------------------------
-# Two records, because MITECO ships the Peninsula and Balearics and the Canary Islands as separate
-# maps. (Open question: should a parent record join them with dct:hasPart?)
+# MITECO ships the Peninsula with the Balearics, and the Canary Islands, as separate maps. A parent
+# record joins them (Mark, 2026-12-24), so one layer covers all of Spain: a DCAT 3 dataset series,
+# with no distribution of its own. Its parts say dcat:inSeries (DCAT 3's specialisation of
+# dct:isPartOf); the parent also lists dct:hasPart, for readers that know only Dublin Core. Each part
+# is still a layer that can be used on its own.
+
+this:vegetation-series-es a dcat:Dataset, dcat:DatasetSeries, gnl:MapLayer ;
+    dct:title "Spain: potential vegetation series"@en ;
+    dct:description "Map of potential vegetation series (Rivas-Martínez), from MITECO's Banco de Datos de la Naturaleza, published in two parts: the Peninsula with the Balearic Islands, and the Canary Islands."@en ;
+    gnl:unitKind "potential vegetation series" ;
+    dcat:theme inspire:br ;
+    dct:spatial this:spain ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
+    dcat:landingPage <https://www.miteco.gob.es/es/biodiversidad/servicios/banco-datos-naturaleza/informacion-disponible/memoria_mapa_series_veg_descargas.html> ;
+    dct:hasPart this:vegetation-series-peninsula, this:vegetation-series-canarias .
 
 this:vegetation-series-peninsula a dcat:Dataset, gnl:MapLayer ;
     dct:title "Spain (Peninsula and Balearic Islands): potential vegetation series"@en ;
@@ -163,6 +177,7 @@ this:vegetation-series-peninsula a dcat:Dataset, gnl:MapLayer ;
     gnl:unitKind "potential vegetation series" ;
     dcat:theme inspire:br ;
     dct:spatial this:spain-peninsula-baleares ;
+    dcat:inSeries this:vegetation-series-es ;
     dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
     dcat:landingPage <https://www.miteco.gob.es/es/biodiversidad/servicios/banco-datos-naturaleza/informacion-disponible/memoria_mapa_series_veg_descargas.html> ;
     dcat:distribution this:vegetation-series-peninsula-shp .
@@ -181,6 +196,7 @@ this:vegetation-series-canarias a dcat:Dataset, gnl:MapLayer ;
     gnl:unitKind "potential vegetation series" ;
     dcat:theme inspire:br ;
     dct:spatial this:canarias ;
+    dcat:inSeries this:vegetation-series-es ;
     dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
     dcat:landingPage <https://www.miteco.gob.es/es/biodiversidad/servicios/banco-datos-naturaleza/informacion-disponible/memoria_mapa_series_veg_descargas.html> ;
     dcat:distribution this:vegetation-series-canarias-shp .

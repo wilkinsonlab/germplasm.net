@@ -9,19 +9,23 @@ module DraftIndex
   DRAFT = File.expand_path('../../../map-layers-fdp-draft/catalog.ttl', __dir__)
   BASE = 'https://wilkinsonlab.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#'.freeze
 
-  def self.repository
-    @repository ||= RDF::Repository.load(DRAFT, format: :ttl)
+  # The draft records, plus any test-only records (Turtle files) given.
+  def self.repository(extra = [])
+    @repositories ||= {}
+    @repositories[extra] ||= RDF::Repository.load(DRAFT, format: :ttl).tap do |repository|
+      extra.each { |file| repository.load(file, format: :ttl) }
+    end
   end
 
   # The SPARQL 1.1 JSON results the index would send for this query.
-  def self.answer(query)
-    solutions = SPARQL.execute(query, repository)
+  def self.answer(query, extra = [])
+    solutions = SPARQL.execute(query, repository(extra))
     { head: { vars: solutions.variable_names.map(&:to_s) },
       results: { bindings: solutions.map { |s| s.to_h.transform_values { |v| { value: v.to_s } } } } }.to_json
   end
 
-  def self.stub(spec)
+  def self.stub(spec, extra: [])
     spec.stub_request(:post, GermplasmIndex::DEFAULT_SPARQL)
-        .to_return { |request| { body: answer(URI.decode_www_form(request.body).to_h['query']) } }
+        .to_return { |request| { body: answer(URI.decode_www_form(request.body).to_h['query'], extra) } }
   end
 end

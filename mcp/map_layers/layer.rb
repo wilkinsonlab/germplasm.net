@@ -57,18 +57,46 @@ module MapLayers
   # applies, who publishes it under which licence, and its distributions.
   # +bbox+ is the area it covers, [min_lon, min_lat, max_lon, max_lat], from
   # its dct:spatial dcat:bbox; nil when the record does not say.
+  # A map layer. Most have distributions of their own. A layer published in
+  # separate pieces (MITECO's vegetation series: the Peninsula with the
+  # Balearics, and the Canaries) is a parent with +parts+ instead: a DCAT
+  # dataset series, whose members say dcat:inSeries (or dct:hasPart from the
+  # parent). Each part is a layer in its own right.
   Layer = Struct.new(:iri, :title, :description, :unit_kind, :themes, :license, :publisher, :publisher_name,
-                     :source, :landing_page, :bbox, :distributions, keyword_init: true) do
-    # Does the layer cover this bounding box (at least in part)?
+                     :source, :landing_page, :bbox, :distributions, :parts, keyword_init: true) do
+    # Does the layer cover this bounding box (at least in part)? Yes when
+    # either is unknown.
     def covers?(box)
-      bbox.nil? || Geometry.overlap?(bbox, box)
+      box.nil? || bbox.nil? || Geometry.overlap?(bbox, box)
+    end
+
+    # Do all these words appear in its title, description or unit kind?
+    # (Case ignored; no words means yes.)
+    def mentions?(text)
+      return true if text.to_s.strip.empty?
+
+      haystack = [title, description, unit_kind].join(' ').downcase
+      text.downcase.split.all? { |word| haystack.include?(word) }
+    end
+
+    # Is it in this INSPIRE theme, given as an IRI or its last part ("au")?
+    def in_theme?(theme)
+      return true if theme.to_s.strip.empty?
+
+      themes.any? { |t| t == theme || t.end_with?("/#{theme}") }
     end
 
     # A short description for a tool's answer.
     def summary
       { 'layer' => iri, 'title' => title, 'unit_kind' => unit_kind, 'publisher' => publisher_name || publisher,
         'license' => license, 'source' => source, 'themes' => themes, 'covers' => bbox,
-        'formats' => distributions.map { |d| d.kind&.to_s || 'unsupported' }.uniq }.compact
+        'parts' => (parts.map(&:title) if parts.any?), 'formats' => formats }.compact
+    end
+
+    # The kinds of source it can be read from (its parts', for a parent).
+    def formats
+      all = distributions + parts.flat_map(&:distributions)
+      all.map { |d| d.kind&.to_s || 'unsupported' }.uniq
     end
   end
 end

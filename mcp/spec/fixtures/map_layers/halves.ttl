@@ -1,0 +1,67 @@
+# Test-only layer records: a parent layer published in parts. The two halves read the same tiny
+# provinces fixture, each filtered to its own unit, so the merged answer shows which part placed
+# which point. "west" is joined by the parent's dct:hasPart, "east" by its own dcat:inSeries (both
+# ways must work). "far" covers somewhere else: its file is never stubbed, so reading it would fail.
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix geo: <http://www.opengis.net/ont/geosparql#> .
+@prefix gnl: <https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers#> .
+@prefix t: <https://example.test/layers#> .
+
+t:halves a dcat:Dataset, dcat:DatasetSeries, gnl:MapLayer ;
+    dct:title "Test: two halves" ;
+    gnl:unitKind "half" ;
+    dct:publisher t:maker ;
+    dct:license <https://example.test/licence> ;
+    dct:hasPart t:west .
+
+t:maker foaf:name "Test maker" .
+
+t:west a dcat:Dataset, gnl:MapLayer ;
+    dct:title "Test: west half" ;
+    gnl:unitKind "half" ;
+    dct:publisher t:maker ;
+    dct:license <https://example.test/licence> ;
+    dct:spatial [ dcat:bbox "POLYGON((-4 40, -3 40, -3 41, -4 41, -4 40))"^^geo:wktLiteral ] ;
+    dcat:distribution t:west-json .
+
+t:west-json a dcat:Distribution ;
+    dct:title "GeoJSON (west)" ;
+    dcat:downloadURL <https://example.test/west.geojson> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/application/geo+json> ;
+    gnl:unitAttribute "GID_2" ;
+    gnl:labelAttribute "NAME_2" ;
+    gnl:filterAttribute "GID_2" ;
+    gnl:filterValue "ESP.1.1_1" .
+
+t:east a dcat:Dataset, gnl:MapLayer ;
+    dct:title "Test: east half" ;
+    gnl:unitKind "half" ;
+    dcat:inSeries t:halves ;
+    dct:publisher t:maker ;
+    dct:license <https://example.test/licence> ;
+    dct:spatial [ dcat:bbox "POLYGON((-3 40, -2 40, -2 41, -3 41, -3 40))"^^geo:wktLiteral ] ;
+    dcat:distribution t:east-json .
+
+t:east-json a dcat:Distribution ;
+    dct:title "GeoJSON (east)" ;
+    dcat:downloadURL <https://example.test/east.geojson> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/application/geo+json> ;
+    gnl:unitAttribute "GID_2" ;
+    gnl:labelAttribute "NAME_2" ;
+    gnl:filterAttribute "GID_2" ;
+    gnl:filterValue "ESP.1.2_1" .
+
+t:far a dcat:Dataset, gnl:MapLayer ;
+    dct:title "Test: far away" ;
+    gnl:unitKind "half" ;
+    dcat:inSeries t:halves ;
+    dct:spatial [ dcat:bbox "POLYGON((100 10, 101 10, 101 11, 100 11, 100 10))"^^geo:wktLiteral ] ;
+    dcat:distribution t:far-json .
+
+t:far-json a dcat:Distribution ;
+    dcat:downloadURL <https://example.test/far.geojson> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/application/geo+json> ;
+    gnl:unitAttribute "GID_2" .
