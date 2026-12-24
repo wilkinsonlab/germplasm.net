@@ -4,7 +4,7 @@ require 'json'
 require 'time'
 require 'tmpdir'
 require_relative '../core/http_download'
-require_relative 'zip_reader'
+require_relative 'unzip'
 
 module MapLayers
   # Brings publishers' map files to this server's disk, and keeps them
@@ -73,14 +73,14 @@ module MapLayers
     # @raise [ArgumentError] if the zip has no such member
     def member(url, name, now: Time.now)
       download = fetch(url, now: now)
-      zip = ZipReader.new(download.path)
-      entry = zip.find(name)
-      raise ArgumentError, "#{name} is not in #{url} (it has: #{zip.entries.map(&:name).join(', ')})" unless entry
+      names = Unzip.names(download.path)
+      found = Unzip.find(names, name)
+      raise ArgumentError, "#{name} is not in #{url} (it has: #{names.join(', ')})" unless found
 
-      out = File.join("#{download.path}.d", entry.name.tr('/', '_'))
+      out = File.join("#{download.path}.d", found.tr('/', '_'))
       unless File.exist?(out) && File.mtime(out) >= File.mtime(download.path)
         FileUtils.mkdir_p(File.dirname(out))
-        zip.extract(entry, out)
+        Unzip.extract(download.path, found, out)
       end
       [download, out]
     end

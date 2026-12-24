@@ -103,47 +103,47 @@ RSpec.describe MapLayers::Locator do
   end
 end
 
-RSpec.describe MapLayers::ZipReader do
-  let(:zip) { described_class.new(MapLayerFixtures.path('squares.json.zip')) }
+RSpec.describe MapLayers::Unzip do
+  let(:zip) { MapLayerFixtures.path('squares.json.zip') }
+  let(:names) { described_class.names(zip) }
 
   it 'lists the members, without folder entries' do
-    expect(zip.entries.map(&:name)).to eq(%w[layers/Squares.geojson README.txt])
+    expect(names).to eq(%w[layers/Squares.geojson README.txt])
   end
 
   it 'finds a member by the end of its path, ignoring case' do
-    expect(zip.find('squares.geojson').name).to eq('layers/Squares.geojson')
-    expect(zip.find('missing.shp')).to be_nil
+    expect(described_class.find(names, 'squares.geojson')).to eq('layers/Squares.geojson')
+    expect(described_class.find(names, 'missing.shp')).to be_nil
   end
 
   it 'extracts a deflated member exactly' do
     Dir.mktmpdir do |dir|
-      out = zip.extract(zip.find('squares.geojson'), File.join(dir, 'out.json'))
+      out = described_class.extract(zip, 'layers/Squares.geojson', File.join(dir, 'out.json'))
       expect(File.read(out)).to eq(MapLayerFixtures.geojson)
     end
   end
 
   it 'extracts a stored member exactly' do
     Dir.mktmpdir do |dir|
-      out = zip.extract(zip.find('README.txt'), File.join(dir, 'readme'))
+      out = described_class.extract(zip, 'README.txt', File.join(dir, 'readme'))
       expect(File.read(out)).to eq("Test layer for germplasm.net map_layers specs.\n")
     end
   end
 
   it 'refuses a file that is not a zip' do
-    expect { described_class.new(MapLayerFixtures.path('squares.geojson')).entries }
+    expect { described_class.names(MapLayerFixtures.path('squares.geojson')) }
       .to raise_error(ArgumentError, /not a zip/)
   end
 
-  it 'notices a damaged member' do
+  it 'notices a damaged member, which rubyzip alone does not, and leaves no half-written file' do
     Dir.mktmpdir do |dir|
       bad = File.join(dir, 'bad.zip')
-      bytes = File.binread(MapLayerFixtures.path('squares.json.zip'))
-      entry = zip.find('README.txt')
-      at = bytes.index('Test layer')
-      bytes[at] = 'X'
+      bytes = File.binread(zip)
+      bytes[bytes.index('Test layer')] = 'X'
       File.binwrite(bad, bytes)
-      broken = described_class.new(bad)
-      expect { broken.extract(entry, File.join(dir, 'out')) }.to raise_error(ArgumentError, /checksum/)
+      out = File.join(dir, 'out')
+      expect { described_class.extract(bad, 'README.txt', out) }.to raise_error(ArgumentError, /checksum/)
+      expect(File.exist?(out)).to be(false)
     end
   end
 end
