@@ -26,7 +26,8 @@ serves its own copies of these tools.
   - `docker compose up -d`. The server listens on 127.0.0.1:4568.
   - Route `/mcp` and `/charts/` through the reverse proxy over HTTPS.
   - Check memory use first: on vps80, RAM is the limit, not disk.
-- [ ] **Release.** Date the 0.1.0 entry in `CHANGELOG.md` and tag it.
+- [x] **Released.** 0.1.0 is dated 2026-12-22 (the day the image was built and deployed) and tagged
+      `mcp-v0.1.0`. The image's code was checked file by file against the tagged commit.
 
 ## Wiring it into the agents
 
@@ -35,9 +36,8 @@ serves its own copies of these tools.
       tools before web search. Hermes notes:
       `~/.claude/projects/-home-osboxes-CODE-CBGP-Databases/memory/reference_hermes_deployment.md`.
 - [x] **Claude.ai connector**: "Germplasm MCPs", open endpoint.
-- [ ] **Confirmation prompts.** `collection_timing` is marked as not read-only, because it saves files.
-      Check whether Hermes or Claude now ask for confirmation before each call, and decide if that is
-      acceptable.
+- [x] **Confirmation prompts.** `collection_timing` is marked as not read-only, because it saves files, yet
+      Claude.ai runs it without asking for confirmation. Mark wants exactly that, for now (2026-12-24).
 
 ## Afterwards
 
@@ -56,6 +56,7 @@ serves its own copies of these tools.
       to let our User-Agent through: both servers send `germplasm-net-mcp` and
       `https://github.com/wilkinsonlab/germplasm.net`, and both run on vps80. Hosting the WFO list
       ourselves, or staying on the public API, is still being discussed with Alberto; leave it open.
+      Expect it to take a couple of weeks, over Christmas (Mark, 2026-12-24).
 
 ## Later
 
