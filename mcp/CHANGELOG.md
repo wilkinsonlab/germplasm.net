@@ -27,6 +27,12 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
   a failed save is never reused.
 - Answers at `/mcp/tools/` carry `X-Robots-Tag: noindex, nofollow`.
 
+### Changed
+- Base image `ruby:3.4-slim` (was `ruby:3.2-slim`: Ruby 3.2 is end of life and its image is no longer
+  rebuilt), with a Debian security upgrade at build time, and `puma` 7.2.5 (was 6.6.1). Trivy, high and
+  critical: 141 findings, 7 critical, before; 52 high, 0 critical, after (none of the 52 has a Debian fix
+  yet). The test suite passes under Ruby 3.4.13 and 3.2.4.
+
 ### Credits
 - Mark Wilkinson set the design: modularity first. Each function is a data service in its own right, with
   its own DCAT record, `dcterms:type`, address and OpenAPI document; the VP calls it by type like any other

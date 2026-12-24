@@ -40,7 +40,7 @@ GEM
       racc
     prism (2.3.0)
     public_suffix (7.1.0)
-    puma (6.6.1)
+    puma (7.2.5)
       nio4r (~> 2.0)
     racc (1.8.1)
     rack (3.2.9)
@@ -148,7 +148,7 @@ PLATFORMS
 
 DEPENDENCIES
   csv (~> 3.3)
-  puma (~> 6.4)
+  puma (~> 7.2, >= 7.2.1)
   rack-test (~> 2.1)
   rackup (~> 2.1)
   rdf-trig (~> 3.3)
@@ -187,7 +187,7 @@ CHECKSUMS
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
   prism (2.3.0) sha256=1a12f07cfc8627ae13036759d3b02347752badaadd596a2e98b88d12f38d3ad3
   public_suffix (7.1.0) sha256=065ce917c650e71ed3b79f29f950cc64bcec8bf360baf664e0d850a8f3d79db9
-  puma (6.6.1) sha256=b9b56e4a4ea75d1bfa6d9e1972ee2c9f43d0883f011826d914e8e37b3694ea1e
+  puma (7.2.5) sha256=b800049010803e31f79e88495a17bfa57389bee4342e3d9a687b0f1666559dc1
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
   rack (3.2.9) sha256=8235c1d08f0c461bedcff4413bbeba888173e5b09e1332ae951c98f0ee460dcc
   rack-protection (4.2.2) sha256=0e75764dae462c4041544452ce568bb1f1ced556b791cd32ac479d0781065a99
