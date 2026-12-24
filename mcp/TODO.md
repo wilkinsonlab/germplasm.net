@@ -1,23 +1,26 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-21: version 0.1.0, not released. `main` is pushed (`b5f0baf`).
-All of the FLAIR-GG VP's MCP tools now live here: `wfo_name_match`, `keyword_search`, `species_location`,
-`iucn_endangerment_status`, `sparql_query` and `collection_timing`. 117 specs pass and rubocop is clean.
-The VP still serves its own copies of these tools.
+State on 2026-12-24: 0.1.0 is LIVE on vps80. The image `markw/germplasm-net-mcp:0.1.0` was pushed
+2026-12-22, and the server is deployed from the VP's docker-compose file. `https://vp.linkeddata.systems/mcp`
+serves all six tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
+`sparql_query` and `collection_timing`. A Claude.ai connector ("Germplasm MCPs") uses it. The VP still
+serves its own copies of these tools.
 
 ## Before it can go live
 
 - [x] ~~**LDP account (Mark).**~~ Decided 2026-12-22: on vps80 this server shares the VP's LDP account
       and folder (`LDP_FOLDER=/DAV/home/LDP/FLAIR/`), set in the VP's docker-compose file, where both
       servers are deployed together.
-- [ ] **Check that the files can be read publicly.** Once the account exists, run `collection_timing` once
-      and open the `.csv`, `.json` and `.trig` links without logging in.
+- [x] **Files can be read publicly.** Checked 2026-12-24: a live `collection_timing` run (Eruca vesicaria,
+      Albacete; key d581b543-fe11-4979-bd67-aec5869b1f3b) saved its `.csv`, `.json` and `.trig` in
+      `/DAV/home/LDP/FLAIR/`. All three, and the chart at `/charts/collection-timing/<key>.svg`, open
+      without a login (HTTP 200). The counts matched the VP's tool exactly.
 - [x] **Public address.** Settled 2026-12-22: lighttpd routes `/mcp` and `/charts/` on
       `vp.linkeddata.systems` to this server, so `PUBLIC_URL=https://vp.linkeddata.systems`
       (`simple-chat` is the Hermes web UI and sends everything to its login page).
 - [x] ~~**FDP Index token on vps80.**~~ Not needed since 2026-12-22: FLAIR-GG moved to the Lean FDP Index
       (`https://germplasm.linkeddata.systems/sparql`, open), and the old index is switched off.
-- [ ] **Deploy on vps80.**
+- [x] **Deployed on vps80** (2026-12-22, by Mark).
   - Build and push `markw/germplasm-net-mcp:0.1.0` (151 MB, `ruby:3.2-slim`, runs as non-root), and
     scan it with Trivy.
   - `docker compose up -d`. The server listens on 127.0.0.1:4568.
@@ -31,7 +34,7 @@ The VP still serves its own copies of these tools.
       send a bearer token; Claude.ai connectors cannot). Then `/reload-mcp`, and tell SOUL.md to use these
       tools before web search. Hermes notes:
       `~/.claude/projects/-home-osboxes-CODE-CBGP-Databases/memory/reference_hermes_deployment.md`.
-- [ ] **Claude.ai connector**, if wanted (needs an open endpoint: `MCP_TOKEN` left empty).
+- [x] **Claude.ai connector**: "Germplasm MCPs", open endpoint.
 - [ ] **Confirmation prompts.** `collection_timing` is marked as not read-only, because it saves files.
       Check whether Hermes or Claude now ask for confirmation before each call, and decide if that is
       acceptable.
