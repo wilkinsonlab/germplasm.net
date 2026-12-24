@@ -61,28 +61,21 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
-- [ ] **The MCP server as a DCAT data service** (Mark, 2026-12-24). Publish a `dcat:DataService` record
-      for the server, in a Lean FDP, and register it with the index, so that agents and people can discover
-      it the same way they discover the banks and the map layers. Sketch:
-  - `dcat:endpointURL` `https://vp.linkeddata.systems/mcp`.
-  - `dct:conformsTo` the MCP specification version the server implements. That is DCAT's usual way to
-    name a protocol.
-  - `dct:type`: a new concept, "MCP server", defined in a vocabulary of ours. It would go in a new file under
-    `../vocab/` (e.g. `services.ttl`), which the w3id rule above already covers. Being light OWL/SKOS, it
-    should say how it relates to `dct:conformsTo`.
-  - `dcat:servesDataset`: the datasets the tools read (the bank datasets, the map layers), so that "which
-    services answer questions over dataset X" works.
-  - `dcat:endpointDescription`: something a program can read. MCP has no static description document, so
-    perhaps a published copy of `tools/list`.
-  - Open questions:
-    - One record for the server, or also one per tool? Tools share one endpoint, so a per-tool record would
-      need a property naming the tool.
-    - Is "MCP server" germplasm-specific? It isn't, so does the concept belong in a more general namespace
-      of ours?
-    - Does a vocabulary for this already exist that we could reuse? Check the official MCP Registry's
-      `server.json` metadata, and DCAT-AP's service-type guidance.
-    - Which Lean FDP holds the record?
-    - The index's Level 2 data-service conditions (warnings) apply to the record.
+- [ ] **The MCP tools as DCAT data services** (Mark, 2026-12-24). Publish one `dcat:DataService` record per
+      tool, and register them with the index, so that agents and people can discover the tools the way they
+      discover the banks and the map layers. Decided:
+  - **One record per tool.** Each has `dcat:endpointURL` `https://vp.linkeddata.systems/mcp` (shared by
+    all the tools), `dct:conformsTo` the MCP specification version, and a way to name the tool.
+  - **`dct:type`:** `https://w3id.org/flair-gg-app/flair-gg-application-ontology.owl#MCP_tool`, a child of
+    EDAM `operation_2422` (Data retrieval). It was added to the FLAIR-GG Application Ontology on 2026-12-24
+    (FLAIR-GG `cad5272`). Those IRIs return 404 until <https://github.com/perma-id/w3id.org/pull/7658>
+    creates the missing `/flair-gg-app/` identifier.
+  - **Reuse first.** Check for an existing vocabulary before minting anything more: the official MCP
+    Registry's `server.json` metadata, and DCAT-AP's service-type guidance. Mark expects there is none.
+  - **Index warnings are to be obeyed**, as far as we can: the Level 2 data-service conditions too.
+  - Also `dcat:servesDataset` (the datasets each tool reads) and `dcat:endpointDescription` (MCP has no
+    static description document; perhaps a published copy of the tool's `tools/list` entry).
+  - **Where:** "the main Lean FDP for FLAIR-GG" (to confirm which repository that is).
 - [ ] **Vocabulary IRIs on w3id.org.** PR <https://github.com/perma-id/w3id.org/pull/7657> (opened
       2026-12-24) asks for `https://w3id.org/germplasm-net/vocab/<name>`, redirecting (303) to
       `https://wilkinsonlab.github.io/germplasm.net/vocab/<name>.ttl`. Expect it to take a while over
