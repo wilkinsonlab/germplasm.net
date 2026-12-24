@@ -1,5 +1,6 @@
 require_relative '../spec_helper'
 require_relative '../../core/tool_openapi'
+require_relative '../../core/query_arguments'
 
 # Each tool's OpenAPI document is the dcat:endpointDescription of its own DCAT
 # record (Germplasm-NET/germplasm-net-tools). It must describe exactly the
@@ -9,7 +10,7 @@ RSpec.describe Mcp::ToolOpenapi do
 
   def doc_for(tool, url = 'https://vp.linkeddata.systems')
     described_class.document(tool.definition, public_url: url, server_version: '9.9.9',
-                                              protocol_version: '2025-06-18')
+                                              protocol_version: '2025-06-18', examples: tool.examples)
   end
 
   real_tools.each do |tool|
@@ -40,6 +41,37 @@ RSpec.describe Mcp::ToolOpenapi do
         expect(doc.dig('paths', path).key?('post')).to eq(holds_objects)
       end
 
+      # Mark, 2026-12-24: "be very polite to our users", as UniProt's SPARQL
+      # description is, with an example of a valid input.
+      it 'gives a working example call for every argument' do
+        examples = tool.examples
+        expect(examples).not_to be_empty unless schema['properties'].empty?
+        examples.each do |example|
+          expect(example['arguments'].keys - schema['properties'].keys).to be_empty
+          expect(schema['required'] - example['arguments'].keys).to be_empty
+        end
+        expect(schema['properties'].keys - examples.flat_map { |e| e['arguments'].keys }).to be_empty
+      end
+
+      it 'puts the main example in each parameter schema and every example in its examples' do
+        main = tool.examples.first&.fetch('arguments') || {}
+        get['parameters'].each do |param|
+          where = param['content'] ? param.dig('content', 'application/json') : param
+          example_schema = param['content'] ? where['schema'] : param['schema']
+          expect(example_schema['example']).to eq(main[param['name']])
+          values = (where['examples'] || {}).values.map { |e| e['value'] }
+          expect(values).to eq(tool.examples.filter_map { |e| e['arguments'][param['name']] })
+        end
+      end
+
+      it 'takes each example back as a form would send it, one field per argument' do
+        tool.examples.each do |example|
+          form = example['arguments'].transform_values { |v| v.is_a?(String) ? v : JSON.generate(v) }
+          query = URI.encode_www_form(form.merge('unused' => ''))
+          expect(Mcp::QueryArguments.parse(query, tool.input_schema)).to eq(example['arguments'])
+        end
+      end
+
       it 'names the MCP tool and server it is also offered as' do
         expect(doc['x-mcp']).to include('server' => 'https://vp.linkeddata.systems/mcp', 'tool' => tool.tool_name,
                                         'protocolVersion' => '2025-06-18')
@@ -55,6 +87,17 @@ RSpec.describe Mcp::ToolOpenapi do
     points = doc_for(Mcp::Tool.find('assign_units')).dig('paths', '/mcp/tools/assign_units', 'get',
                                                          'parameters').find { |p| p['name'] == 'points' }
     expect(points['content'].keys).to eq(['application/json'])
+  end
+
+  it 'gives a POST body its main example, and names every example' do
+    tool = Mcp::Tool.find('assign_units')
+    body = doc_for(tool).dig('paths', '/mcp/tools/assign_units', 'post', 'requestBody', 'content', 'application/json')
+    expect(body.dig('schema', 'example')).to eq(tool.examples.first['arguments'])
+    expect(body['examples'].keys).to eq(['two_points_to_provinces'])
+  end
+
+  it 'leaves the examples out of the MCP definition, whose descriptions serve the model' do
+    expect(JSON.generate(Mcp::Tool.find('map_layers').definition)).not_to include('Province maps around Madrid')
   end
 
   it 'keeps a non-default port in the server address' do

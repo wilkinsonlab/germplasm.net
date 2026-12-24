@@ -75,6 +75,17 @@ module FlairGg
                     description: 'A read-only SPARQL 1.1 SELECT query (see the tool description for namespaces ' \
                                  'and examples)'
 
+      example 'FAIR Data Points and their titles', query: <<~SPARQL
+        PREFIX fdp: <https://w3id.org/fdp/fdp-o#>
+        PREFIX ejp: <https://w3id.org/ejp-rd/vocabulary#>
+        PREFIX dcterms: <http://purl.org/dc/terms/>
+        SELECT ?resource ?title WHERE {
+          ?resource a fdp:FAIRDataPoint ;
+            dcterms:title ?title ;
+            ejp:vpConnection ejp:VPDiscoverable .
+        }
+      SPARQL
+
       def self.available?
         Client.sparql_configured?
       end

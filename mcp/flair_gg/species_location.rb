@@ -40,6 +40,8 @@ module FlairGg
       param :species_name, required: true, type: 'string',
                            description: 'Scientific name, or part of one, e.g. "Narcissus bujei" or "Narcissus"'
 
+      example 'A species several banks hold', species_name: 'Papaver rhoeas'
+
       def self.run(args)
         species_name = args['species_name'].to_s.strip
         raise Mcp::ToolError, 'species_name is required' if species_name.empty?

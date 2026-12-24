@@ -18,7 +18,7 @@ public_url = ARGV[1] || 'https://vp.linkeddata.systems'
 FileUtils.mkdir_p(out_dir)
 
 Mcp::Tool.registry.reject { |t| t.name.nil? }.sort_by(&:tool_name).each do |tool|
-  doc = Mcp::ToolOpenapi.document(tool.definition, public_url: public_url,
+  doc = Mcp::ToolOpenapi.document(tool.definition, public_url: public_url, examples: tool.examples,
                                                    server_version: Mcp::Server::VERSION,
                                                    protocol_version: Mcp::Server::SUPPORTED_VERSIONS.first)
   path = File.join(out_dir, "#{tool.tool_name}.json")

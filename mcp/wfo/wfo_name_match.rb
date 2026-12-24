@@ -32,6 +32,8 @@ module Wfo
                                  "one per item, up to #{Client::MAX_NAMES}. " \
                                  'e.g. ["Quercus ilex L.", "Narcisus bujei", "Lavandula sp.", "wfo-0000291202"]'
 
+      example 'Two names, one misspelt', names: ['Quercus ilex L.', 'Narcisus bujei']
+
       def self.run(args)
         Client.match(args['names'])
       rescue ArgumentError => e

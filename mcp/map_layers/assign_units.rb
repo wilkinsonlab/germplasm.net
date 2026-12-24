@@ -39,6 +39,11 @@ module MapLayers
                      description: 'The points: [{"id": "BGV001", "latitude": 40.41, "longitude": -3.70}, ...]. ' \
                                   'id is optional (your own label, e.g. an accession number).'
 
+      example 'Two points to provinces',
+              layer: 'https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#gadm-esp-2',
+              points: [{ id: 'BGV001', latitude: 40.41, longitude: -3.70 },
+                       { id: 'BGV002', latitude: 41.65, longitude: -0.88 }]
+
       def self.run(args)
         layer = Catalog.find(args['layer'].to_s.strip)
         raise Mcp::ToolError, "Unknown layer #{args['layer']}. Call map_layers and use a layer it lists." unless layer

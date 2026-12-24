@@ -1,7 +1,7 @@
 # Ruby 3.4: 3.2 is end of life, and its official image is no longer rebuilt
 # (a Trivy scan on 2026-12-24 found 141 high or critical findings in it, 52
-# in ruby:3.4-slim). The FLAIR-GG VP image is still on 3.2; moving it too
-# keeps one base image to scan and patch.
+# in ruby:3.4-slim). The FLAIR-GG VP image moved to 3.4 too (its 0.4.11),
+# so there is one base image to scan and patch.
 ARG RUBY_IMAGE=ruby:3.4-slim
 
 # ---- Stage 1: install the gems -------------------------------------------

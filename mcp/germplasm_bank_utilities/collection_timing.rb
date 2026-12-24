@@ -53,6 +53,9 @@ module GermplasmBankUtilities
                           description: 'Days back for current_season sightings. ' \
                                        "Default #{TimingQuery::DEFAULT_RECENT_DAYS}."
 
+      example 'In two provinces', species_name: 'Eruca vesicaria', places: %w[Burgos Albacete], recent_days: 30
+      example 'Around a point', species_name: 'Eruca vesicaria', latitude: 40.41, longitude: -3.70, radius_km: 50
+
       def self.run(args)
         TimingQuery.new(args).run
       rescue ArgumentError => e

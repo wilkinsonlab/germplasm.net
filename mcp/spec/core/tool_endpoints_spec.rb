@@ -44,6 +44,18 @@ RSpec.describe 'GET and POST /mcp/tools/<name>' do
                                 'points' => [{ 'lat' => 1 }])
   end
 
+  # The FLAIR-GG Virtual Platform's form sends every field once, empty or not.
+  it 'takes what a form sends: empty fields as not given, a list as one JSON array' do
+    get '/mcp/tools/typed_for_spec?text=a&count=&ratio=&flag=&points=' \
+        '&names=%5B%22Papaver+rhoeas%22%2C+%22Eruca%2C+x%22%5D&box=%5B-4%2C+40.5%5D'
+    expect(last_response.status).to eq(200)
+    expect(answer['got']).to eq('text' => 'a', 'names' => ['Papaver rhoeas', 'Eruca, x'], 'box' => [-4.0, 40.5])
+    get '/mcp/tools/typed_for_spec?text=a&box=%5B-4%2C+40.5'
+    expect([last_response.status, answer['error']]).to eq([400, 'Parameter box must be JSON, e.g. box=[{...}].'])
+    get '/mcp/tools/typed_for_spec?text=a&box=%5B%22x%22%5D'
+    expect([last_response.status, answer['error']]).to eq([400, 'Parameter box must be a number, not "x".'])
+  end
+
   it 'takes the arguments as a JSON object by POST' do
     post '/mcp/tools/typed_for_spec', JSON.generate(text: 'hi', points: [{ lat: 1 }]),
          'CONTENT_TYPE' => 'application/json'

@@ -158,6 +158,14 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-24 (night, 0.2.2): examples, at Mark's request ("let's be very polite to our users", as UniProt's
+  SPARQL description is). Each tool declares one or more complete calls that work as given
+  (`Mcp::Tool.example`); they go into its OpenAPI document only, not into MCP. The first is the main one:
+  each parameter's `schema.example`, which the VP's form starts with. Every example is also listed in the
+  parameter's `examples`. The VP's form sends every field, empty ones too, and a list as one value, so an
+  empty value now counts as not given and a list may be one JSON array. VP 0.4.11 shows non-text examples
+  (it crashed on them before) and escapes them. All example calls were run against a local server:
+  all work except `wfo_name_match` (WFO's Cloudflare blocks this machine, as before).
 - 2026-12-24 (night, 0.2.1): modularity first (Mark). Every tool is also a plain data service at its own
   address, `/mcp/tools/<name>`, with its own OpenAPI document, so the VP calls it by its type like any other
   service and builds one form field per argument; MCP is the way in for AI chat. Saving tools answer with a

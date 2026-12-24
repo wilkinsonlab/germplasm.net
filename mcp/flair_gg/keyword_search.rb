@@ -19,6 +19,8 @@ module FlairGg
 
       param :keyword, required: true, type: 'string', description: 'The term to search for, e.g. "Narcissus"'
 
+      example 'One genus', keyword: 'Narcissus'
+
       def self.run(args)
         Client.keyword_search(args['keyword'].to_s.strip)
       rescue Http::Error => e

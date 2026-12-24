@@ -4,6 +4,24 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-24
+
+### Added
+- **Example calls in every tool's OpenAPI document**, as UniProt's SPARQL description gives one. A tool
+  declares complete calls that work as given (`Mcp::Tool.example`). The first is the main one: each
+  argument's value is that parameter's `schema.example`, which forms such as the FLAIR-GG Virtual
+  Platform's start with. Every call is also listed, by name, in each parameter's `examples` (and in the POST
+  body's). `collection_timing` has two, by province and around a point, because it takes one or the other.
+  The examples are not sent through MCP, whose descriptions already give the model an "e.g.".
+
+### Changed
+- `GET /mcp/tools/<name>` takes what a web form sends: an empty value counts as not given, and a list may
+  also be one JSON array (`bounding_box=[-4.0, 40.0, -3.5, 40.6]`) as well as a repeated parameter. The
+  VP's form sends every field once, empty or not, so before this a VP call with an empty field failed.
+
+### Credits
+- Mark asked for the examples, to be polite to our users, pointing at UniProt's SPARQL description.
+
 ## [0.2.1] - 2026-12-24
 
 ### Added

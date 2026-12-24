@@ -97,6 +97,21 @@ module Mcp
           required: params.select { |_, p| p[:required] }.keys }
       end
 
+      # One complete call that works as given, for the people and programs
+      # that use the tool as a web service: the examples of its OpenAPI
+      # document (see Mcp::ToolOpenapi). The FIRST example is the main one:
+      # forms such as the Virtual Platform's are filled in with its values,
+      # so they must make sense together. Give a second example to show
+      # arguments the first cannot use with it (e.g. a circle, not places).
+      # Not sent through MCP: the descriptions' "e.g." serve the model.
+      def example(summary, **arguments)
+        examples << { 'summary' => summary, 'arguments' => JSON.parse(JSON.generate(arguments)) }
+      end
+
+      def examples
+        @examples ||= []
+      end
+
       def definition
         { name: tool_name, title: title, description: full_description, inputSchema: input_schema,
           annotations: annotations.merge(title: title) }

@@ -29,6 +29,8 @@ module MapLayers
                     description: 'An INSPIRE theme code, e.g. "au" (administrative units), "ps" (protected ' \
                                  'sites), "br" (bio-geographical regions), "mf" (meteorological features).'
 
+      example 'Province maps around Madrid', bounding_box: [-4.0, 40.0, -3.5, 40.6], theme: 'au', words: 'province'
+
       def self.run(args)
         layers = Catalog.layers(covering: box(args['bounding_box']), text: args['words'], theme: args['theme'])
         { 'count' => layers.size, 'layers' => layers.map(&:summary) }
