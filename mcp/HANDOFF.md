@@ -65,12 +65,13 @@ Tools pass **keys** to each other (files saved in the LDP), not long lists, beca
 | `map_layers/geojson.rb` | GeoJSON reader (Polygon, MultiPolygon, GeometryCollection) |
 | `map_layers/locator.rb` | A coarse grid index: for each point, only the units in its grid square are tested |
 | `map_layers/zip_reader.rb` | Hand-written zip reader on Ruby's Zlib: reads the central directory and streams one member to disk with a CRC check |
+| `map_layers/fetcher.rb` | Brings publishers' files to a disk cache: streamed download, size cap, reuse for 24 h, then a cheap "changed since?" check; falls back to the cached copy (flagged `stale`) when the publisher is down; extracts zip members once. Its `Download` record (URL, retrieved, Last-Modified, ETag) is what the nanopub will cite |
+| `core/http_download.rb` | The streaming, conditional, redirect-following download behind the fetcher |
 | `core/sparql.rb`, `core/germplasm_index.rb` | SPARQL SELECT for any endpoint, and our FDP Index's settings. Moved out of `flair_gg/` so that map layers do not depend on FLAIR-GG code |
 | `spec/map_layers/engine_spec.rb` | Specs for the above |
 | `spec/fixtures/map_layers/` | The tiny test layer (`make_fixtures.py` writes it: a square with a hole, a two-island unit, an overlapping square) |
 
-Coming next in slice 1a: `map_layers/fetcher.rb` (download to a disk cache, revalidated with
-`Last-Modified`/`ETag`), `map_layers/catalog.rb` (DCAT discovery via the index), `map_layers/wfs.rb`, and the
+Coming next in slice 1a: `map_layers/catalog.rb` (DCAT discovery via the index), `map_layers/wfs.rb`, and the
 `map_layers` and `assign_units` tools. Then the layer records (a Lean FDP) and a vocabulary page.
 
 ## How to run the tests
@@ -110,7 +111,7 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 ## State
 
 - 2026-12-24: slice 1a under way. Done: SPARQL moved to core (`a35760f`); docs on the independence of this
-  repo from FLAIR-GG (`b30aa79`); the engine's geometry, GeoJSON and zip readers, grid locator, and their
-  specs. Not yet committed at the time of writing: see `git log` for later commits.
+  repo from FLAIR-GG (`b30aa79`); the engine's geometry, GeoJSON and zip readers, grid locator (`f8bdc02`);
+  the disk cache (`fetcher.rb`). See `git log` for later commits.
 - 0.1.0 (2026-12-22) is the released, deployed server (tag `mcp-v0.1.0`). None of the map-layer work is
   deployed yet.
