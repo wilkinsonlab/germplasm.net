@@ -61,7 +61,29 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
-- [ ] **Vocabulary IRIs on w3id.org.** PR https://github.com/perma-id/w3id.org/pull/7657 (opened
+- [ ] **The MCP server as a DCAT data service** (Mark, 2026-12-24). Publish a `dcat:DataService` record
+      for the server, in a Lean FDP, and register it with the index, so that agents and people can discover
+      it the same way they discover the banks and the map layers. Sketch:
+  - `dcat:endpointURL` `https://vp.linkeddata.systems/mcp`.
+  - `dct:conformsTo` the MCP specification version the server implements. That is DCAT's usual way to
+    name a protocol.
+  - `dct:type`: a new concept, "MCP server", defined in a vocabulary of ours. It would go in a new file under
+    `../vocab/` (e.g. `services.ttl`), which the w3id rule above already covers. Being light OWL/SKOS, it
+    should say how it relates to `dct:conformsTo`.
+  - `dcat:servesDataset`: the datasets the tools read (the bank datasets, the map layers), so that "which
+    services answer questions over dataset X" works.
+  - `dcat:endpointDescription`: something a program can read. MCP has no static description document, so
+    perhaps a published copy of `tools/list`.
+  - Open questions:
+    - One record for the server, or also one per tool? Tools share one endpoint, so a per-tool record would
+      need a property naming the tool.
+    - Is "MCP server" germplasm-specific? It isn't, so does the concept belong in a more general namespace
+      of ours?
+    - Does a vocabulary for this already exist that we could reuse? Check the official MCP Registry's
+      `server.json` metadata, and DCAT-AP's service-type guidance.
+    - Which Lean FDP holds the record?
+    - The index's Level 2 data-service conditions (warnings) apply to the record.
+- [ ] **Vocabulary IRIs on w3id.org.** PR <https://github.com/perma-id/w3id.org/pull/7657> (opened
       2026-12-24) asks for `https://w3id.org/germplasm-net/vocab/<name>`, redirecting (303) to
       `https://wilkinsonlab.github.io/germplasm.net/vocab/<name>.ttl`. Expect it to take a while over
       Christmas. Once it is merged and resolves, change the `gnl:` namespace from
