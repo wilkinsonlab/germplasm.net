@@ -1,0 +1,116 @@
+# Handoff: Germplasm.NET MCP server, gap-analysis work
+
+A public, running log of where this work stands, so anyone (Alberto, a new contributor, or their own Claude
+Code session) can pick it up. Read this first, then `README.md` (how the server works) and `TODO.md` (open
+items). It is updated at every commit of this work. Last update: **2026-12-24**.
+
+> If you are a Claude Code session: read this whole file before changing anything here, check the "State"
+> section against `git log`, and keep this file current as you work (newest state first; facts, not plans).
+
+## What we are building, and why
+
+Alberto's notebook `coordinates_by_species_Papaver_rhoeas.ipynb` (repo
+[Acb897/FLAIR-GG-Ecology-Paper-Filtering-Jupyter-Notebook](https://github.com/Acb897/FLAIR-GG-Ecology-Paper-Filtering-Jupyter-Notebook))
+does an **ex situ conservation gap analysis**. It compares where a species grows wild (GBIF occurrences) with
+where the banks collected it (FLAIR-GG accessions), unit by unit, for several maps: provinces and
+municipalities (GADM), Natura 2000 sites, potential vegetation series and precipitation (MITECO), and
+genetic provenance regions (IEPNB). Coverage = the share of units with wild occurrences that also have at
+least one accession.
+
+Mark Wilkinson's direction (2026-12-24):
+
+- **The notebook is one example, not the whole job.** Gap analysis becomes a **Skill** (a `SKILL.md`
+  instruction file for an AI agent) that **composes small, reusable MCP tools**, each doing one job. The
+  same tools will serve other analyses. The next one planned is **recuperation**: what did we lose (for
+  example in a forest fire), and which banked accessions could replace it.
+- **Global, not Spanish.** The tools must not hard-code Spanish maps. Map layers are **described in DCAT and
+  discovered at run time** through the Germplasm.NET FDP Index (and later the VP's search). Each layer's
+  files are **pulled from the publisher's own web address**, not copied into this server, and every result
+  acknowledges its sources in a nanopublication. Where a government already publishes DCAT records (MITECO
+  and datos.gob.es do), we **wrap** them in a small Lean FDP rather than re-describe them.
+- **The Spanish layers from the notebook are the first working case**, and the notebook's own figures are
+  the test (Papaver rhoeas, 5 communities: province 21.1%, municipality 0.5%, vegetation series 11.4%,
+  provenance region 14.3%).
+- **Engine:** hand-written Ruby inside this server. No GIS libraries, no new containers (every container
+  has to be security-scanned and patched before deployment).
+- **Order of work:** the layer machinery first; then the end-to-end gap analysis; then recuperation; finally,
+  tune the Skill so that short, plain instructions are enough, first in Claude, then in Hermes (a smaller
+  model).
+- **Verification:** automated tests (rspec) on tiny hand-made map files, because real downloads are flaky
+  and move around. Also a **copy of Alberto's notebook** (to go in `examples of use/` at the repo root),
+  whose cells are replaced one by one with calls to the new tools, so that progress can be watched and
+  compared. Mark deploys the server at checkpoints so the notebook can call the real tools.
+
+## The design in one picture
+
+```
+ Skill (SKILL.md)  "where are the gaps for species X in region R?"
+   |
+   |-- occurrence_points   GBIF records of X in R            -> point-set key      (slice 2)
+   |-- accession_points    bank accessions of X              -> point-set key      (slice 2)
+   |-- map_layers          which layers cover R? (DCAT)      -> layer list         (slice 1, now)
+   |-- assign_units        points + layer -> unit per point  -> saved key          (slice 1, now)
+   |-- unit_coverage       covered units, and the GAPS       -> table              (slice 2)
+   `-- points_within / similar_accessions                     (slice 3: recuperation)
+```
+
+Tools pass **keys** to each other (files saved in the LDP), not long lists, because agents garble long data.
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `map_layers/geometry.rb` | `Feature` (a unit: attributes, rings, bounding box) and point-in-polygon by the even-odd rule over all rings, so holes and islands need no special cases |
+| `map_layers/selection.rb` | What a reader keeps: attributes, an attribute filter (e.g. Natura 2000 `TIPO` A/B/C), and the points' bounding box, so far-away units are never held in memory |
+| `map_layers/geojson.rb` | GeoJSON reader (Polygon, MultiPolygon, GeometryCollection) |
+| `map_layers/locator.rb` | A coarse grid index: for each point, only the units in its grid square are tested |
+| `map_layers/zip_reader.rb` | Hand-written zip reader on Ruby's Zlib: reads the central directory and streams one member to disk with a CRC check |
+| `core/sparql.rb`, `core/germplasm_index.rb` | SPARQL SELECT for any endpoint, and our FDP Index's settings. Moved out of `flair_gg/` so that map layers do not depend on FLAIR-GG code |
+| `spec/map_layers/engine_spec.rb` | Specs for the above |
+| `spec/fixtures/map_layers/` | The tiny test layer (`make_fixtures.py` writes it: a square with a hole, a two-island unit, an overlapping square) |
+
+Coming next in slice 1a: `map_layers/fetcher.rb` (download to a disk cache, revalidated with
+`Last-Modified`/`ETag`), `map_layers/catalog.rb` (DCAT discovery via the index), `map_layers/wfs.rb`, and the
+`map_layers` and `assign_units` tools. Then the layer records (a Lean FDP) and a vocabulary page.
+
+## How to run the tests
+
+Ruby 3.2. From this folder:
+
+```
+bundle install
+bundle exec rspec      # all specs; they never reach the network (WebMock)
+bundle exec rubocop
+```
+
+## Research findings (2026-12-24)
+
+The publisher's own sources for the notebook's layers:
+
+| Layer | Publisher, licence | What is offered | Notes |
+|---|---|---|---|
+| Provinces, municipalities | GADM 4.1; free for academic and non-commercial use, **no redistribution** | GeoJSON per level (`gadm41_ESP_2.json` 0.8 MB, `gadm41_ESP_4.json.zip` 1.7 MB); shapefile zip (12 MB) | Pulled at run time, not re-hosted. GADM's **JSON drops the spaces** in names ("CiudadReal", "PalmadeMallorca"); the shapefiles keep them, so prefer the shapefile (as the notebook does). No DCAT record exists: ours will be the description |
+| Natura 2000 | MITECO, CC BY | DCAT record on datos.gob.es (`e05068001-espacios-protegidos-de-la-red-natura-2000`) with distributions: `rn2000-shp.zip` (118 MB, the notebook's file), `rn2000-geojson.zip` (163 MB), GML, KMZ; also a High Value Data API | Big files: read the shapefile record by record (slice 1b) |
+| Potential vegetation series | MITECO Banco de Datos de la Naturaleza | `series_p_tcm30-199924.zip` (7.6 MB, Peninsula and Balearics), `series_c_tcm30-199925.zip` (0.4 MB, Canaries), KMZ | No DCAT record found anywhere: ours will be the description |
+| Mean annual precipitation | MITECO (water), CC BY 4.0 | DCAT record in MITECO's catalogue; a WMS (`gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms`) and a raster zip | A WMS `GetFeatureInfo` returns the value at a point, so no download is needed (slice 1c) |
+| Provenance regions | IEPNB (MITECO) | WFS `geoserver.iepnb.es/geoserver/recursos_geneticos/wfs`, type `recursos_geneticos:region_procedencia` (the notebook's source) | **Down on 2026-12-24** (HTTP 503 "no healthy upstream"). MITECO's web pages offer only PDFs. A layer record can list several distributions, so a fallback can be added if one is found |
+
+Other gotchas found:
+
+- **datos.gob.es** has a working DCAT SPARQL endpoint (`https://datos.gob.es/virtuoso/sparql`) and is a
+  good place to find government records to wrap.
+- **MITECO's own catalogue** (`catalogo.datosabiertos.miteco.gob.es`, CKAN) does not send its intermediate
+  TLS certificate, so strict clients (Ruby, curl) refuse it. Its download host `www.miteco.gob.es` is fine.
+  At run time our tools only read our own Lean FDP and the download hosts, so this does not affect them.
+
+First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provinces, 52 units, read in
+0.03 s, +5 MB memory; municipalities, 8,302 units, read in 0.26 s, +51 MB; 10,000 point lookups in about
+0.2 to 1 s. Known points (Puerta del Sol, Albacete, Palma, Burgos, a point at sea) all land correctly.
+
+## State
+
+- 2026-12-24: slice 1a under way. Done: SPARQL moved to core (`a35760f`); docs on the independence of this
+  repo from FLAIR-GG (`b30aa79`); the engine's geometry, GeoJSON and zip readers, grid locator, and their
+  specs. Not yet committed at the time of writing: see `git log` for later commits.
+- 0.1.0 (2026-12-22) is the released, deployed server (tag `mcp-v0.1.0`). None of the map-layer work is
+  deployed yet.

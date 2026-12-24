@@ -1,0 +1,171 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Holey",
+    "TIPO": "A",
+    "code": 1
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       10,
+       10
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       4,
+       4
+      ],
+      [
+       4,
+       6
+      ],
+      [
+       6,
+       6
+      ],
+      [
+       6,
+       4
+      ],
+      [
+       4,
+       4
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Islands",
+    "TIPO": "B",
+    "code": 2
+   },
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        20,
+        0
+       ],
+       [
+        22,
+        0
+       ],
+       [
+        22,
+        2
+       ],
+       [
+        20,
+        2
+       ],
+       [
+        20,
+        0
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        30,
+        0
+       ],
+       [
+        32,
+        0
+       ],
+       [
+        32,
+        2
+       ],
+       [
+        30,
+        2
+       ],
+       [
+        30,
+        0
+       ]
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Overlap",
+    "TIPO": "Z",
+    "code": 3
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       8,
+       8
+      ],
+      [
+       12,
+       8
+      ],
+      [
+       12,
+       12
+      ],
+      [
+       8,
+       12
+      ],
+      [
+       8,
+       8
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "A point"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     1,
+     1
+    ]
+   }
+  }
+ ]
+}
