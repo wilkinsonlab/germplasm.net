@@ -70,7 +70,8 @@ server the same day with the same results as Alberto's geopandas join.
       ask the authors for the file (Iriondo and Rubio Teso are at URJC, a FLAIR-GG bank; Torres and
       Parra-Quijano co-authored the 2012 map), or make one with CAPFITOGEN's method from its 1 km layers
       (Google Drive), which needs the raster reader of slice 1c and is an analysis choice for Elena and
-      Alberto, not a publisher's layer.
+      Alberto, not a publisher's layer. Mark is asking Elena Torres for the file (2026-12-25): she is the
+      2012 map's co-author and the conservation biologist driving this study.
 
 ## Later
 
