@@ -60,6 +60,17 @@ server the same day with the same results as Alberto's geopandas join.
       `https://github.com/wilkinsonlab/germplasm.net`, and both run on vps80. Hosting the WFO list
       ourselves, or staying on the public API, is still being discussed with Alberto; leave it open.
       Expect it to take a couple of weeks, over Christmas (Mark, 2026-12-24).
+- [ ] **An ELC map for Spain** (searched 2026-12-25; also question 1 of the note to Alberto and Elena). No
+      ELC map of Spain is published as a file anywhere we could find: not on Zenodo, CAPFITOGEN, GitHub
+      (Rubio Teso's repositories hold tables only), or in the papers' supplements (figures only). Maps that
+      exist, all as figures: Parra-Quijano, Iriondo & Torres 2012a (Genet Resour Crop Evol 59:205-217;
+      Peninsula and Balearics, 27 units, 1 km; used by Spain's national CWR strategy, which says the Canaries
+      could not be mapped); Rubio Teso & Iriondo 2019 (Sustainability 11:5882; 49 categories, 1 km,
+      CAPFITOGEN 2.0); species-specific maps (Aegilops, PeerJ 2017; Lupinus, bioRxiv 2025). Two routes:
+      ask the authors for the file (Iriondo and Rubio Teso are at URJC, a FLAIR-GG bank; Torres and
+      Parra-Quijano co-authored the 2012 map), or make one with CAPFITOGEN's method from its 1 km layers
+      (Google Drive), which needs the raster reader of slice 1c and is an analysis choice for Elena and
+      Alberto, not a publisher's layer.
 
 ## Later
 
