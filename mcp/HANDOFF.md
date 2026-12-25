@@ -158,7 +158,10 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-25 (0.2.5 and VP 0.4.13, released, not yet deployed): handling a publisher that is down, as Mark
+- 2026-12-25 (0.2.5 and VP 0.4.13 live): deployed by Mark; OpenAPI documents (503) published. Checked live:
+  a failing tool (wfo_name_match, WFO's Cloudflare) answers 503 with its message through Cloudflare, and the
+  VP results page lists it under "Sources that failed" (before: a 500 page); the footer reads 2023–2027.
+- 2026-12-25 (0.2.5 and VP 0.4.13, released): handling a publisher that is down, as Mark
   decided. (1) A failed source answers 503: Cloudflare replaced our 502 with its own page. But the VP
   showed no service error at all: any non-2xx answer made its whole run a 500 page, losing the other
   providers' results too, so VP 0.4.13 catches failures per provider and lists them on the results page
