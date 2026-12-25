@@ -158,6 +158,13 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (after 0.2.5 went live): GADM's file server (geodata.ucdavis.edu) stopped answering, and live
+  `assign_units` on GADM provinces failed with the new wording ("The file server geodata.ucdavis.edu, run by
+  GADM, is not answering..."). It should have used its copy (fetched at 04:05 that day, so not even due for a
+  recheck), so the live cache volume seems to have come up empty after the deploy; to check on vps80. A local
+  run of the 0.2.5 image on a cached copy, with GADM down, used the copy and said so: the code works. That
+  run also took 2 minutes, because a connection that never opens waits the fetcher's whole 120 s timeout
+  (see TODO.md). Token use: Mark asked that big data never reach the LLM; answer sizes measured, see TODO.md.
 - 2026-12-25 (0.2.5 and VP 0.4.13 live): deployed by Mark; OpenAPI documents (503) published. Checked live:
   a failing tool (wfo_name_match, WFO's Cloudflare) answers 503 with its message through Cloudflare, and the
   VP results page lists it under "Sources that failed" (before: a 500 page); the footer reads 2023–2027.
@@ -170,9 +177,10 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
   (4) The search for a second distribution of the provenance regions found that IEPNB's WFS had moved
   to iepnb.gob.es; the record was fixed and re-registered, and the live 0.2.4 places points again
   (Madrid in "28.Campo Arañuelo-Cuenca de Madrid", Albacete in "33.La Mancha"). No file download was found;
-  datos.gob.es was in maintenance. Caching publishers' data is ruled out. Open question for Mark: the
-  fetcher (map_layers/fetcher.rb) already keeps a working copy of each file, rechecked every 24 hours, and
-  uses an older copy, saying so, when the publisher is down. Keep that, or fail instead?
+  datos.gob.es was in maintenance. Caching publishers' data is ruled out. The fetcher's working copies
+  (map_layers/fetcher.rb: each file kept on the server's disk, rechecked every 24 hours, an older copy used,
+  and said so, when the publisher is down) stay as they are: Mark, 2026-12-25, "we're maintaining provenance
+  and not republishing, so I think this is a reasonable way forward".
 - 2026-12-25 (0.2.4 live): Mark deployed it; the layer records were then pushed and re-registered. The
   index refreshed every layer graph within about a minute (one graph per dataset): 8 layers under the new
   namespace, none under the old. Live: `map_layers` lists 6 (the vegetation parent stands for its two

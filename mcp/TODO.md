@@ -62,6 +62,19 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
+- [ ] **Keep MCP answers small** (Mark, 2026-12-25: large data sent to the LLM layer "would burn through tokens
+      like crazy"). An answer is a bounded summary plus a key to the full result saved in the LDP; never
+      geometry or raw records. Measured on the live server (example calls, about chars/3 tokens):
+      keyword_search ~300, species_location ~570, sparql_query ~800, map_layers ~1,000, collection_timing
+      ~2,000, iucn_endangerment_status ~11,700. To do: a size budget per tool, checked by a spec;
+      `iucn_endangerment_status` as a summary plus a key; `assign_units`' summary lists one line per unit
+      (hundreds for municipalities): cap it, as its per-point rows already are (POINTS_SHOWN = 100); slice 2's
+      point sets (GBIF: 1,629 points for Papaver rhoeas) pass between tools as keys.
+- [ ] **A publisher that never answers costs 2 minutes** (found 2026-12-25): the fetcher's 120 s timeout is
+      also the time allowed to open the connection. Keep 120 s for reading a big file, but open within ~10 s,
+      so the plain "not answering" message comes quickly, well inside the connector's time limit.
+- [ ] **The live map-layer cache seemed empty after the 0.2.5 deploy** (2026-12-25): check on vps80 that the
+      `germplasm-net-map-layers` volume survives `docker compose up -d` and holds files.
 - [x] **Errors from a tool's REST address were hidden by Cloudflare** (found 2026-12-25): fixed in 0.2.5
       (503, which Cloudflare passes through), with VP 0.4.13, whose form showed no service error at all
       before (a failing provider made the whole run a 500 page).
