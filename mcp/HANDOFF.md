@@ -161,7 +161,9 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 - 2026-12-25 (after 0.2.5 went live): GADM's file server (geodata.ucdavis.edu) stopped answering, and live
   `assign_units` on GADM provinces failed with the new wording ("The file server geodata.ucdavis.edu, run by
   GADM, is not answering..."). It should have used its copy (fetched at 04:05 that day, so not even due for a
-  recheck), so the live cache volume seems to have come up empty after the deploy; to check on vps80. A local
+  recheck), so the live cache volume seems to have come up empty after the deploy. Cause: vps80's compose file is
+  kept by hand (no git checkout there) and never got the volume lines from 0.2.0; Mark added them, and a copy
+  now survives a forced recreate of the container. A local
   run of the 0.2.5 image on a cached copy, with GADM down, used the copy and said so: the code works. That
   run also took 2 minutes, because a connection that never opens waits the fetcher's whole 120 s timeout
   (see TODO.md). Token use: Mark asked that big data never reach the LLM; answer sizes measured, see TODO.md.

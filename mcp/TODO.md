@@ -73,8 +73,10 @@ server the same day with the same results as Alberto's geopandas join.
 - [ ] **A publisher that never answers costs 2 minutes** (found 2026-12-25): the fetcher's 120 s timeout is
       also the time allowed to open the connection. Keep 120 s for reading a big file, but open within ~10 s,
       so the plain "not answering" message comes quickly, well inside the connector's time limit.
-- [ ] **The live map-layer cache seemed empty after the 0.2.5 deploy** (2026-12-25): check on vps80 that the
-      `germplasm-net-map-layers` volume survives `docker compose up -d` and holds files.
+- [x] **The live map-layer cache was empty after each deploy** (2026-12-25): the compose file on vps80 (kept by
+      hand, with no git checkout) never got the `germplasm-net-map-layers` volume lines added in 0.2.0, so the
+      copies lived inside the container and went with it. Mark added them; after a forced recreate, a copy
+      downloaded before it was still used (same "retrieved" time).
 - [x] **Errors from a tool's REST address were hidden by Cloudflare** (found 2026-12-25): fixed in 0.2.5
       (503, which Cloudflare passes through), with VP 0.4.13, whose form showed no service error at all
       before (a failing provider made the whole run a 500 page).
