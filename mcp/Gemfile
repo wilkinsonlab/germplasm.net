@@ -3,6 +3,7 @@ source 'https://rubygems.org'
 # Kept deliberately small: every gem here ends up in the Docker image and in
 # its vulnerability scans. HTTP calls use Ruby's own Net::HTTP (lib/http.rb).
 gem 'csv', '~> 3.3' # not bundled with Ruby from 3.4
+gem 'dbf', '~> 5.6' # shapefiles' attribute tables (map_layers/shapefile.rb); pure Ruby, needs only csv
 gem 'puma', '~> 7.2', '>= 7.2.1'
 gem 'rackup', '~> 2.1'
 gem 'rubyzip', '~> 3.2' # publishers' zipped maps (map_layers/unzip.rb); pure Ruby, no dependencies

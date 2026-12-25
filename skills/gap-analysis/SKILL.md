@@ -28,8 +28,8 @@ the answers are kept short, so the rows you see are often only the first ones.
    which failed.
 3. `map_layers` with words for the kind of area (e.g. "province") and a bounding box around the area →
    choose one layer with `usable: true`; keep its `layer` identifier. A layer with `usable: false` (e.g.
-   Natura 2000 or vegetation series, published only as shapefiles, for now) cannot be used yet: say so,
-   with its `not_usable_because`, and offer a usable kind of area instead.
+   mean annual precipitation, published as a WMS map service, for now) cannot be used yet: say so, with
+   its `not_usable_because`, and offer a usable kind of area instead.
 4. `assign_units` with that layer and `points_key` = OCC → keep `files.key` (call it A_OCC).
 5. `assign_units` with the **same** layer and `points_key` = ACC → keep `files.key` (A_ACC). If its notes
    say an alternative layer was used, step 4 must have used it too: check that both answers name the same

@@ -89,4 +89,71 @@ module MapLayers
       a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
     end
   end
+
+  # A unit's edges sorted into horizontal strips, so that many points can be
+  # tested against a detailed outline quickly.
+  #
+  # Geometry.contains? follows every edge of every ring for each point. A
+  # vegetation series outline can have 50,000 edges and thousands of points
+  # inside its box: hundreds of millions of tests. A ray cast to the right
+  # from a point can only cross edges that span the point's height, so here
+  # each edge is filed under the strips its height range touches, once per
+  # unit, and a point is tested against the edges of its own strip only:
+  # usually a few dozen. Same even-odd rule, same answer (the crossings of
+  # all rings counted together: odd is inside).
+  class EdgeStrips
+    # About this many edges a strip; at most MAX_STRIPS strips.
+    EDGES_A_STRIP = 8
+    MAX_STRIPS = 4096
+
+    def initialize(feature)
+      @bbox = feature.bbox
+      edges = feature.rings.sum { |ring| ring.size / 2 }
+      @count = (edges / EDGES_A_STRIP).clamp(1, MAX_STRIPS)
+      height = @bbox[3] - @bbox[1]
+      @height = height.positive? ? height / @count : 1.0
+      @strips = Array.new(@count) { [] }
+      feature.rings.each { |ring| file_edges(ring) }
+    end
+
+    def contains?(x, y)
+      return false unless Geometry.in_bbox?(@bbox, x, y)
+
+      edges = @strips[strip(y)]
+      inside = false
+      k = 0
+      while k < edges.size
+        x1 = edges[k]
+        y1 = edges[k + 1]
+        x2 = edges[k + 2]
+        y2 = edges[k + 3]
+        inside = !inside if (y1 > y) != (y2 > y) && x < ((x2 - x1) * (y - y1) / (y2 - y1)) + x1
+        k += 4
+      end
+      inside
+    end
+
+    private
+
+    # Files each edge of the ring (closing edge included) under every strip
+    # its height range touches. Flat edges never cross a horizontal ray.
+    def file_edges(ring)
+      j = ring.size - 2
+      i = 0
+      while i < ring.size
+        y1 = ring[j + 1]
+        y2 = ring[i + 1]
+        unless y1 == y2
+          low, high = y1 < y2 ? [y1, y2] : [y2, y1]
+          (strip(low)..strip(high)).each { |s| @strips[s].push(ring[j], y1, ring[i], y2) }
+        end
+        j = i
+        i += 2
+      end
+    end
+
+    def strip(y)
+      ((y - @bbox[1]) / @height).floor.clamp(0, @count - 1)
+    end
+  end
 end

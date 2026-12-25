@@ -4,6 +4,43 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-25
+
+### Added
+- **Shapefile layers** (slice 1b): `assign_units` reads a publisher's zipped shapefile, record by record.
+  MITECO's potential vegetation series and Natura 2000 sites can now be used, and `map_layers` marks them
+  usable. Natura 2000's 193 MB shapefile is read in 4.4 s for 9,110 points, with a peak of 91 MB of memory:
+  only the records near the points are decoded, and each polygon is tested and let go.
+- **Points are projected into the layer's coordinate system** (`map_layers/projection.rb`), read from the
+  shapefile's `.prj`: longitude/latitude, or Transverse Mercator (UTM) by the Krüger series (Karney 2011).
+  It agrees with PROJ to well under a millimetre, also on MITECO's zone 30 stretched over the Balearics. Other
+  datums (e.g. ED50, about 200 m away in Spain) and projections are refused, not silently shifted.
+- The attribute tables are read with the `dbf` gem (pure Ruby). Their encoding is never guessed by a library:
+  the `.cpg` file first, then the table's code page byte, then strict UTF-8 if the bytes are valid UTF-8,
+  else Windows-1252 (MITECO's vegetation series has no `.cpg` and Windows-1252 names).
+
+### Changed
+- GADM's provinces and municipalities now come from GADM's shapefile, its preferred distribution: names keep
+  their spaces ("Ciudad Real", where the GeoJSON had "CiudadReal"). The unit identifiers (`GID_2`, `GID_4`)
+  are unchanged. The GeoJSON is still used when the shapefile cannot be had.
+- Points are now indexed instead of units (`map_layers/point_index.rb`, replacing `locator.rb`), and a
+  detailed outline's edges are filed into horizontal strips before many points are tested against it
+  (`Geometry::EdgeStrips`): 9,110 points in MITECO's vegetation series went from 118 s to 0.8 s.
+- Running the tests now needs Ruby 3.3 or later (the `dbf` gem); the image runs Ruby 3.4.
+
+### Fixed
+- When a layer's shapefile and GeoJSON both fail for the same reason (the publisher's server is down), the
+  note gives the reason once, not twice.
+
+### Checked
+- On the publishers' own files (GADM levels 2 and 4, the vegetation series, Natura 2000 with Alberto
+  Cámara's TIPO A/B/C filter), every one of 9,110 GBIF points of *Papaver rhoeas* and 5 FLAIR-GG accessions
+  got exactly the same units as geopandas (GDAL, GEOS and PROJ) gave. Province coverage from GADM's shapefile
+  is 21.1%, as in Alberto's notebook.
+
+### Credits
+- Mark Wilkinson asked for the shapefile reader next, after the questions for Alberto and Elena.
+
 ## [0.3.1] - 2026-12-25
 
 ### Changed

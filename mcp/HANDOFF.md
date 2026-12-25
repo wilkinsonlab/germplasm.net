@@ -79,10 +79,12 @@ to be unnecessary: `species_location` already saves the banks' points, with deci
 
 | Path | What it is |
 |---|---|
-| `map_layers/geometry.rb` | `Feature` (a unit: attributes, rings, bounding box) and point-in-polygon by the even-odd rule over all rings, so holes and islands need no special cases |
+| `map_layers/geometry.rb` | `Feature` (a unit: attributes, rings, bounding box) and point-in-polygon by the even-odd rule over all rings, so holes and islands need no special cases. `EdgeStrips` (0.4.0) files a detailed outline's edges into horizontal strips, so each point is tested against the few edges at its height (vegetation series: 118 s to 0.8 s for 9,110 points) |
 | `map_layers/selection.rb` | What a reader keeps: attributes, an attribute filter (e.g. Natura 2000 `TIPO` A/B/C), and the points' bounding box, so far-away units are never held in memory |
 | `map_layers/geojson.rb` | GeoJSON reader (Polygon, MultiPolygon, GeometryCollection) |
-| `map_layers/locator.rb` | A coarse grid index: for each point, only the units in its grid square are tested |
+| `map_layers/point_index.rb` | Indexes the points (in the layer's coordinates) in a grid, so each unit is tested only against the points near it, as it is read, and then let go: a layer is never held whole. Replaced `locator.rb`, which indexed the units, in 0.4.0 |
+| `map_layers/projection.rb` | A layer's coordinate system from a `.prj`: longitude/latitude, or Transverse Mercator (UTM) by the Krüger series (Karney 2011), checked against PROJ to well under a millimetre. WGS 84 and ETRS89 are taken as the same; other datums and projections raise `Unsupported` |
+| `map_layers/shapefile.rb` | Reads a shapefile's polygons record by record: each record's 44-byte header first, the rest only when its box is near the points. Attributes with the `dbf` gem, in an encoding chosen explicitly (`.cpg`, else the code page byte, else strict UTF-8, else Windows-1252) |
 | `map_layers/unzip.rb` | Zip members, read with the `rubyzip` gem (it replaced our hand-written reader on 2026-12-24). Ours: finding a member by the end of its path, and a CRC-32 check while copying, which rubyzip does not do |
 | `map_layers/fetcher.rb` | Brings publishers' files to a disk cache: streamed download, size cap, reuse for 24 h, then a cheap "changed since?" check; falls back to the cached copy (flagged `stale`) when the publisher is down; extracts zip members once. Its `Download` record (URL, retrieved, Last-Modified, ETag) is what the nanopub will cite |
 | `map_layers/layer.rb` | `Layer` and `Distribution`, built from DCAT records. A distribution works out its kind (`:wfs`, `:wms`, `:shapefile`, `:geojson`, zipped or not) from standard DCAT terms: the access service's OGC service type, or the IANA media type. A layer published in pieces is a parent with `parts` (a DCAT 3 dataset series: members say `dcat:inSeries`, or the parent says `dct:hasPart`) |
@@ -91,7 +93,7 @@ to be unnecessary: `species_location` already saves the banks' points, with deci
 | `spec/fixtures/map_layers/published_catalog.ttl` | A test copy of the published layer records (`fdp/catalogs/catalog.ttl` of `Germplasm-NET/germplasm-net-map-layers`), so the specs run offline against exactly what is published. Refresh it when the records change. In that repository the vegetation parent is a `dcat:DatasetSeries` listed with `dcat:resource`, because the template's shapes require a distribution on every `dcat:Dataset`; every distribution has the template's access method and a "How to get it:" recipe |
 | `spec/map_layers/catalog_spec.rb` | Runs the catalogue's real queries against the draft records with an in-memory SPARQL engine (the `sparql` gem, test-only) |
 | `map_layers/wfs.rb` | Asks a WFS for the units in the points' box only. Uses WFS 1.0.0 (always longitude first) and swaps coordinates back, with a note, if a server answers latitude first anyway |
-| `map_layers/reader.rb` | Reads one distribution near the points, whatever its kind; returns the units, every download used, and notes. Kinds not supported yet raise `Unsupported` |
+| `map_layers/reader.rb` | Reads one distribution near the points, whatever its kind; returns its units as one part per file (each with its own coordinate system: Natura 2000's zip holds a UTM zone 30 and a zone 28 shapefile), every download used, and notes. Kinds not supported yet raise `Unsupported` (`map_layers/unsupported.rb`) |
 | `map_layers/assignment.rb` | The worker behind `assign_units`: tries the layer's distributions in order (WFS, shapefile, GeoJSON) until one can be read, and places every point in every unit containing it. For a parent, does each part that covers the points and merges the units |
 | `map_layers/publication.rb` | Saves a result in the LDP: CSV (one row per point and unit), JSON answer, and a nanopub whose provenance names the exact copy of the publisher's map used (address, retrieved, Last-Modified, ETag, stale or not), the distribution it is a copy of, and the layer's (or part's) licence and publisher |
 | `map_layers/map_layers_tool.rb`, `map_layers/assign_units.rb` | The two MCP tools: `map_layers` (list layers covering an area, by words or INSPIRE theme) and `assign_units` (a layer + a saved point set's key, up to 50,000 points, or up to 5,000 points written out). When no source of a layer can be read, `Assignment.run_with_alternatives` tries its `gnl:alternativeLayer`s (GADM's provinces and municipalities have geoBoundaries') |
@@ -122,20 +124,24 @@ Scanned on RubyGems on 2026-12-24, before writing more format code:
 | Gem | Decision |
 |---|---|
 | `rubyzip` 3.9 (pure Ruby, maintained, no dependencies) | **In use** (`map_layers/unzip.rb`), in place of our own zip reader. It does not check members' CRC-32, so we do |
-| `dbf` 5.6 (pure Ruby, maintained) | For the shapefiles' attribute tables (slice 1b) |
-| `rgeo` 3.1, `rgeo-shapefile` 3.1, `rgeo-geojson` 2.2 (maintained; the GEOS C library is optional) | Slice 1b reads shapefiles with `rgeo-shapefile`. If `rgeo`'s pure-Ruby point-in-polygon works without GEOS, it replaces our `geometry.rb`/`geojson.rb`; if not, we keep ours |
-| `proj4rb`, `rgeo-proj4` | Not used: they need the native PROJ library (more to scan and patch). No pure-Ruby projection gem was found, so projecting points (UTM etc.) will be hand-written |
+| `dbf` 5.6 (pure Ruby, maintained; needs Ruby 3.3) | **In use** (0.4.0) for the shapefiles' attribute tables, read by record number. We pass the encoding ourselves: left alone, it falls back to the system's and replaces bytes it cannot decode without saying so |
+| `rgeo` 3.1, `rgeo-shapefile` 3.1, `rgeo-geojson` 2.2 (maintained; the GEOS C library is optional) | **Not used** (decided 2026-12-25, slice 1b). `rgeo-shapefile` builds every record's full geometry before anything can be looked at, so it cannot skip far-away records by their bounding box, and Natura 2000's shapefile is 193 MB; it would also bring in `rgeo`. Reading polygons from a `.shp` takes about 50 lines, so `shapefile.rb` does that and uses `dbf` for the attributes |
+| `proj4rb`, `rgeo-proj4` | Not used: they need the native PROJ library (more to scan and patch). No pure-Ruby projection gem was found, so projecting points is hand-written (`projection.rb`, 0.4.0) |
 | `georuby` | Not used: last released in 2015 |
 
 ## How to run the tests
 
-Ruby 3.2. From this folder:
+Ruby 3.3 or later (the `dbf` gem; the image uses 3.4). From this folder:
 
 ```
 bundle install
 bundle exec rspec      # all specs; they never reach the network (WebMock)
 bundle exec rubocop
 ```
+
+With an older Ruby, run them in the image's Ruby on a copy of the tracked files (so `.env` stays out):
+`docker run --rm -v "$PWD/copy:/app" -w /app ruby:3.4-slim bash -c "apt-get update && apt-get install -y
+build-essential && bundle install && bundle exec rspec"`.
 
 ## Research findings (2026-12-24)
 
@@ -169,6 +175,18 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.4.0, released, not yet deployed): **slice 1b, shapefiles.** `shapefile.rb` (record by
+  record, far records skipped by their box), `projection.rb` (UTM by the Krüger series), `point_index.rb`
+  (points indexed, units streamed) and `Geometry::EdgeStrips`. `rgeo-shapefile` was not used (see Gems).
+  Checked on the publishers' files against geopandas: GADM levels 2 and 4, the vegetation series (both
+  parts) and Natura 2000 (both files, TIPO A/B/C), 9,110 GBIF points and 5 accessions each: every point
+  got the same units. Coverage on every GBIF record of the five communities: provinces 21.1% (4 of 19, as
+  in the notebook), municipalities 0.3% (4 of 1,501), vegetation series 7.5% (5 of 67; the notebook's
+  sample gave 11.4%), Natura 2000 sites 0.9% (2 of 230). Times and peak memory for 9,110 points (Ruby
+  3.4): provinces 0.2 s, municipalities 0.8 s, vegetation 0.8 s, Natura 2000 4.4 s and 91 MB.
+  Image smoke test (no secrets): 10 tools, `map_layers` 7 of 8 usable (precipitation, WMS, waits for 1c);
+  `assign_units` on the real MITECO files placed points in the vegetation series (both parts, 2 s) and
+  Natura 2000 (overlapping Teide sites both given; 56 s, mostly the first 118 MB download).
 - 2026-12-25 (0.3.1, live with VP 0.4.14 the same day; checked: no workaround wording on either server,
   `map_layers` 5 of 8 usable; OpenAPI documents published): two fixes prompted by Claude on claude.ai. (1) The
   reference-notebook hint of `species_location` and `iucn_endangerment_status` told an agent whose fetch tool

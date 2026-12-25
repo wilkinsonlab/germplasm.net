@@ -9,6 +9,7 @@ require_relative 'draft_index'
 RSpec.describe 'gap analysis by keys' do
   fixtures = File.expand_path('../fixtures/map_layers', __dir__)
   gadm_json_url = 'https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_ESP_2.json'
+  gadm_shp_url = 'https://geodata.ucdavis.edu/gadm/gadm4.1/shp/gadm41_ESP_shp.zip'
   geoboundaries_url = 'https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ESP/ADM2/geoBoundaries-ESP-ADM2.geojson'
   ldp = { 'LDP_HOST' => 'http://ldp.test', 'LDP_USERNAME' => 'germplasm', 'LDP_PASSWORD' => 'secret',
           'LDP_FOLDER' => 'DAV/home/germplasm/gap' }
@@ -28,6 +29,7 @@ RSpec.describe 'gap analysis by keys' do
     MapLayers::Catalog.clear_cache
     DraftIndex.stub(self)
     stub_request(:get, gadm_json_url).to_return(body: File.read(File.join(fixtures, 'provinces.geojson')))
+    stub_request(:get, gadm_shp_url).to_return(body: File.binread(File.join(fixtures, 'gadm41_ESP_shp.zip')))
     stub_request(:put, /\A#{Regexp.escape(folder)}/).to_return do |req|
       store["http://ldp.test#{req.uri.path}"] = req.body # WebMock's URIs carry the port
       { status: 201 }
@@ -127,6 +129,7 @@ RSpec.describe 'gap analysis by keys' do
   describe 'an alternative layer, when none of the sources can be read' do
     before do
       stub_request(:get, gadm_json_url).to_return(status: 503)
+      stub_request(:get, gadm_shp_url).to_return(status: 503)
       stub_request(:get, geoboundaries_url)
         .to_return(body: File.read(File.join(fixtures, 'provinces_geoboundaries.geojson')))
     end
@@ -143,6 +146,7 @@ RSpec.describe 'gap analysis by keys' do
         'So the alternative layer "Spain: provinces (geoBoundaries, from INE)" (geoBoundaries (William & Mary ' \
         'geoLab)) was used instead'
       )
+      expect(answer['notes'].first.scan('geodata.ucdavis.edu').size).to eq(1) # the same reason twice, said once
     end
 
     it 'gives every reason when the alternative cannot be read either' do

@@ -10,6 +10,9 @@ RSpec.describe 'map layer tools' do
   fixtures = File.expand_path('../fixtures/map_layers', __dir__)
   provinces_json = File.read(File.join(fixtures, 'provinces.geojson'))
   gadm_json_url = 'https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_ESP_2.json'
+  gadm_shp_url = 'https://geodata.ucdavis.edu/gadm/gadm4.1/shp/gadm41_ESP_shp.zip'
+  series_p_url = 'https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/servicios/banco-datos-naturaleza/' \
+                 'series_p_tcm30-199924.zip'
   wfs = %r{\Ahttps://iepnb\.gob\.es/geoserver/recursos_geneticos/wfs\?}
   ldp = { 'LDP_HOST' => 'http://ldp.test', 'LDP_USERNAME' => 'germplasm', 'LDP_PASSWORD' => 'secret',
           'LDP_FOLDER' => 'DAV/home/germplasm/layers' }
@@ -55,15 +58,18 @@ RSpec.describe 'map layer tools' do
     end
 
     # Claude, on claude.ai (2026-12-25), listed Natura 2000 and vegetation series among the maps it could
-    # use: map_layers gave no sign that their only sources (shapefiles, a WMS) cannot be read yet.
+    # use: map_layers gave no sign that their only sources (shapefiles, a WMS) could not be read. Shapefiles
+    # can be read since 0.4.0; precipitation (a WMS) cannot yet.
     it 'marks the layers assign_units cannot read yet, says why, and lists the usable ones first' do
       answer = data('map_layers')
       usable = answer['layers'].map { |l| l['usable'] }
       expect(answer['usable']).to eq(usable.count(true))
       expect(usable).to eq(usable.sort_by { |u| u ? 0 : 1 })
       vegetation = answer['layers'].find { |l| l['title'] == 'Spain: potential vegetation series' }
-      expect(vegetation).to include('usable' => false, 'formats' => ['shapefile'])
-      expect(vegetation['not_usable_because']).to include('cannot read shapefile maps yet')
+      expect(vegetation).to include('usable' => true, 'formats' => ['shapefile'])
+      rain = answer['layers'].find { |l| l['unit_kind'].to_s.include?('precipitation') }
+      expect(rain).to include('usable' => false, 'formats' => ['wms'])
+      expect(rain['not_usable_because']).to include('cannot read wms maps yet')
       expect(answer['layers'].select { |l| l['usable'] }).to all(satisfy { |l| !l.key?('not_usable_because') })
     end
 
@@ -80,9 +86,12 @@ RSpec.describe 'map layer tools' do
   end
 
   describe 'assign_units' do
-    before { stub_request(:get, gadm_json_url).to_return(body: provinces_json) }
+    before do
+      stub_request(:get, gadm_json_url).to_return(body: provinces_json)
+      stub_request(:get, gadm_shp_url).to_return(body: File.binread(File.join(fixtures, 'gadm41_ESP_shp.zip')))
+    end
 
-    it "places each point in its province, from the publisher's GeoJSON" do
+    it "places each point in its province, from the publisher's shapefile" do
       answer = data('assign_units', { 'layer' => provinces, 'points' => [madrid, guadalajara, at_sea] })
       expect(answer['summary']).to eq(
         'points' => 3, 'placed' => 2, 'in_no_unit' => 1,
@@ -93,13 +102,21 @@ RSpec.describe 'map layer tools' do
         .to eq([['BGV-1', ['Alpha']], ['BGV-2', ['Beta']], ['BGV-3', []]])
     end
 
-    it 'names the source to acknowledge, and says why the preferred shapefile was not used' do
+    it 'names the source to acknowledge: the shapefile, its preferred distribution' do
       answer = data('assign_units', { 'layer' => provinces, 'points' => [madrid] })
       expect(answer['source']).to include('title' => 'Spain: provinces (GADM 4.1, level 2)', 'publisher' => 'GADM',
-                                          'license' => 'https://gadm.org/license.html',
-                                          'files' => [gadm_json_url])
-      expect(answer['notes'].first).to match(/Not used: Shapefile .*shapefile distributions are not supported yet/)
+                                          'license' => 'https://gadm.org/license.html', 'files' => [gadm_shp_url])
+      expect(answer['notes']).to eq([])
       expect(answer['files']).to be_nil # no LDP configured
+    end
+
+    it "falls back to the publisher's GeoJSON when the shapefile cannot be had, and says why" do
+      stub_request(:get, gadm_shp_url).to_return(status: 503)
+      answer = data('assign_units', { 'layer' => provinces, 'points' => [madrid] })
+      expect(answer['source']['files']).to eq([gadm_json_url])
+      expect(answer['points'].first['units']).to eq([{ 'unit' => 'ESP.1.1_1', 'label' => 'Alpha' }])
+      expect(answer['notes'].first).to eq('Not used: The file server geodata.ucdavis.edu, run by GADM, is not ' \
+                                          'responding (HTTP 503).')
     end
 
     it 'saves the CSV, the answer and a nanopub that acknowledges the map' do
@@ -117,8 +134,8 @@ RSpec.describe 'map layer tools' do
                                  "BGV-3,38.0,2.0,,\n")
       graph = RDF::Repository.new << RDF::TriG::Reader.new(saved['trig'])
       objects = graph.statements.map { |s| s.object.to_s }
-      expect(objects).to include(gadm_json_url, 'https://gadm.org/license.html', 'GADM',
-                                 "#{DraftIndex::BASE}gadm-esp-2-geojson")
+      expect(objects).to include(gadm_shp_url, 'https://gadm.org/license.html', 'GADM',
+                                 "#{DraftIndex::BASE}gadm-esp-2-shp")
     end
 
     it 'keeps its answer to the model bounded, and saves every point and unit' do
@@ -238,6 +255,25 @@ RSpec.describe 'map layer tools' do
                                            ['Test: east half', 'https://example.test/east.geojson'])
       parts = nanopub.query([nil, RDF::URI('http://purl.org/dc/terms/isPartOf'), RDF::URI(halves)]).map { |st| st.subject.to_s }
       expect(parts).to contain_exactly('https://example.test/layers#west', 'https://example.test/layers#east')
+    end
+  end
+
+  # MITECO's vegetation series: a parent layer whose Peninsula part is a zipped shapefile in ETRS89 / UTM
+  # zone 30, with Windows-1252 names and no .cpg. The fixture is the test squares (make_fixtures.py).
+  describe 'assign_units on a UTM shapefile' do
+    before { stub_request(:get, series_p_url).to_return(body: File.binread(File.join(fixtures, 'series_p.zip'))) }
+
+    it 'puts the points into the layer\'s coordinates and finds their units, holes and islands included' do
+      points = [{ 'id' => 'holey', 'latitude' => 40.396585, 'longitude' => -3.683445 },
+                { 'id' => 'hole', 'latitude' => 40.423814, 'longitude' => -3.648356 },
+                { 'id' => 'island', 'latitude' => 40.389091, 'longitude' => -3.341686 },
+                { 'id' => 'overlap', 'latitude' => 40.460104, 'longitude' => -3.601527 },
+                { 'id' => 'none', 'latitude' => 40.424415, 'longitude' => -3.530478 }]
+      answer = data('assign_units', { 'layer' => "#{DraftIndex::BASE}vegetation-series-es", 'points' => points })
+      expect(answer['points'].to_h { |p| [p['id'], p['units'].map { |u| u['unit'] }] })
+        .to eq('holey' => ['Peña-1'], 'hole' => [], 'island' => ['Islas-2'], 'overlap' => %w[Peña-1 Solapé-3],
+               'none' => [])
+      expect(answer['source']['files']).to eq([series_p_url])
     end
   end
 end

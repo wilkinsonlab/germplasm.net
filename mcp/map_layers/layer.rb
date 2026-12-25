@@ -4,7 +4,7 @@ module MapLayers
   # The kinds of distribution this server can read now (Reader.read). The
   # others are listed by map_layers but marked not usable, so an agent does
   # not plan a step that assign_units will refuse.
-  READABLE = %i[geojson wfs].freeze
+  READABLE = %i[geojson wfs shapefile].freeze
 
   # One way to get a layer's data: a file to download, or a web service
   # (dcat:Distribution). Built from the layer's DCAT record by {Catalog}.

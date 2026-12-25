@@ -1,5 +1,5 @@
 require 'uri'
-require_relative 'locator'
+require_relative 'point_index'
 require_relative 'reader'
 
 module MapLayers
@@ -157,7 +157,7 @@ module MapLayers
     end
 
     def no_source_message(failures, publisher_down:)
-      message = "No source of the layer \"#{layer.title}\" could be read. #{failures.join('; ')}."
+      message = "No source of the layer \"#{layer.title}\" could be read. #{failures.uniq.join('; ')}."
       return message unless publisher_down
 
       "#{message} This is a problem at the publisher, not in Germplasm.NET; try again later."
@@ -207,13 +207,25 @@ module MapLayers
     def finish(distribution, result, failures)
       @sources = [Source.new(layer, distribution, result.downloads)]
       @notes = failures.map { |f| "Not used: #{f}." } + result.notes
-      locator = Locator.new(result.features)
-      @rows = points.map do |point|
-        units = locator.features_at(point.longitude, point.latitude).map { |f| distribution.unit_of(f.properties) }
-        { 'id' => point.id, 'latitude' => point.latitude, 'longitude' => point.longitude, 'units' => units.uniq }
+      units = place(distribution, result.parts)
+      @rows = points.each_with_index.map do |point, i|
+        { 'id' => point.id, 'latitude' => point.latitude, 'longitude' => point.longitude, 'units' => units[i].uniq }
       end
       @finished = Time.now
       self
+    end
+
+    # Each point's units, in layer order: every unit is tested against the
+    # points near it as it is read, then let go (see PointIndex).
+    def place(distribution, parts)
+      units = Array.new(points.size) { [] }
+      parts.each do |part|
+        index = PointIndex.new(points, part.projection)
+        part.features.each do |feature|
+          index.inside(feature).each { |i| units[i] << distribution.unit_of(feature.properties) }
+        end
+      end
+      units
     end
   end
 end

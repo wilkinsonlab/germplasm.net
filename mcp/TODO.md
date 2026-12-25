@@ -118,11 +118,13 @@ server the same day with the same results as Alberto's geopandas join.
   the nanopub writer, exist in similar forms in the FLAIR-GG VP. A small gem would let both projects use
   one tested copy without either depending on the other's code. Worth it once a third project needs
   them, or once the copies start to drift. The same goes for the GRLC annotation-parser library idea.
-- **A pure-Ruby geodata gem?** (Mark, 2026-12-24.) Mostly answered by the RubyGems scan of the same day
-  (see HANDOFF.md, "Gems"): `rubyzip`, `dbf` and `rgeo`/`rgeo-shapefile` already cover zip, dbf and
-  shapefiles, so we reuse them. What may remain hand-written is projecting points (no pure-Ruby projection
-  gem exists) and the grid index; if those grow, or another project needs them, offer them as a gem, or
-  upstream to `rgeo`.
+- **A pure-Ruby geodata gem?** (Mark, 2026-12-24.) `rubyzip` and `dbf` are reused. Hand-written, because
+  nothing suitable exists (see HANDOFF.md, "Gems"): the streaming `.shp` reader, projecting points (UTM by
+  the Krüger series) and the point index with edge strips. If another project needs them, they could
+  become a small gem.
+- **Ruby 3.4 on the development machine.** The `dbf` gem needs Ruby 3.3+, and the local rvm Ruby is 3.2.4,
+  so the specs now run in a `ruby:3.4-slim` container (HANDOFF.md, "How to run the tests"). Installing 3.4
+  locally would make that simpler.
 - **Precipitation map: where did the notebook's file come from?** Alberto's notebook reads a grid,
   `shapefiles/P/p/w001001.adf` (ArcInfo binary grid), with no download address. Mark is asking Alberto
   (2026-12-24). Then: a layer record for it in Germplasm-NET/germplasm-net-map-layers (or use the MITECO WMS
