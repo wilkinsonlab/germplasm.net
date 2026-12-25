@@ -175,7 +175,10 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-25 (0.4.0, released, not yet deployed): **slice 1b, shapefiles.** `shapefile.rb` (record by
+- 2026-12-25 (0.4.0, live the same day; checked: 10 tools, `map_layers` 7 of 8 usable; the notebook's chain on
+  every GBIF record gave provinces 21.1% from GADM itself (0.3.0 had fallen back to geoBoundaries, 20.0%),
+  municipalities 0.3%, vegetation 7.5%, Natura 2000 0.9%, provenance 16.7%, as in the local check; saved CSV
+  and nanopub readable, the nanopub cites the MITECO shapefile): **slice 1b, shapefiles.** `shapefile.rb` (record by
   record, far records skipped by their box), `projection.rb` (UTM by the Krüger series), `point_index.rb`
   (points indexed, units streamed) and `Geometry::EdgeStrips`. `rgeo-shapefile` was not used (see Gems).
   Checked on the publishers' files against geopandas: GADM levels 2 and 4, the vegetation series (both
