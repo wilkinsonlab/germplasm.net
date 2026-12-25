@@ -4,6 +4,34 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.5] - 2026-12-25
+
+### Changed
+- A tool's REST address answers **503** (not 502) when a data source fails. Cloudflare, in front of
+  production, replaces an origin's 502 and 504 with its own page ("error code: 502"), so the message saying
+  which source failed never reached the VP form. It passes 503 through. The OpenAPI documents say 503.
+- `assign_units` says plainly when the fault is at the publisher: "The map service iepnb.gob.es, run by
+  … (MITECO), is not responding (HTTP 503). … This is a problem at the publisher, not in Germplasm.NET; try
+  again later." (any HTTP 5xx, or no answer).
+
+### Added
+- **A short retry** for every GET to an outside service (`Http.with_retries`, also file downloads): up to two
+  more tries, after 1 s and 2 s, when the service answers 502, 503 or 504 or the connection fails at once.
+  A timeout is not retried (it already took the whole timeout), nor a POST, nor any other answer, so a
+  service that is really down still gives its honest error within seconds.
+
+### Fixed
+- The IEPNB provenance regions work again: the WFS moved from geoserver.iepnb.es (HTTP 503 since
+  2026-12-24) to iepnb.gob.es, where MITECO's directory of spatial data services lists it. Only the layer
+  record changed (Germplasm-NET/germplasm-net-map-layers), so it worked on 0.2.4 already; the spec fixture
+  follows it.
+
+### Credits
+- Mark decided all of the above, and ruled out caching publishers' data to ride out their outages
+  (republishing risk, licence changes nobody checks); uptime monitoring of every Germplasm.NET data
+  service comes later, as a service of its own. The search for a second distribution he asked for found
+  that the service had simply moved.
+
 ## [0.2.4] - 2026-12-25
 
 ### Changed

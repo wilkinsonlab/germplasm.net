@@ -1,3 +1,4 @@
+require 'uri'
 require_relative 'locator'
 require_relative 'reader'
 
@@ -46,13 +47,15 @@ module MapLayers
       return run_parts(now) if layer.parts.any?
 
       failures = []
+      down = false
       candidates.each do |distribution|
         result = Reader.read(distribution, within: box, now: now)
         return finish(distribution, result, failures)
       rescue Unsupported, Http::Error, ArgumentError => e
-        failures << "#{distribution.title || distribution.iri}: #{e.message}"
+        down ||= publisher_down?(e)
+        failures << failure(distribution, e)
       end
-      raise NoSource, "No source of the layer \"#{layer.title}\" could be read: #{failures.join('; ')}"
+      raise NoSource, no_source_message(failures, publisher_down: down)
     end
 
     # Every download used, from every source.
@@ -100,6 +103,30 @@ module MapLayers
     end
 
     private
+
+    # Why one distribution could not be used. When the publisher's server is
+    # down or failing, it says so plainly, naming the publisher and the
+    # server, so nobody blames the question or Germplasm.NET.
+    def failure(distribution, error)
+      return "#{distribution.title || distribution.iri}: #{error.message}" unless publisher_down?(error)
+
+      host = distribution.url && URI(distribution.url.to_s).host
+      what = distribution.kind == :wfs ? 'map service' : 'file server'
+      state = error.status ? "is not responding (HTTP #{error.status})" : 'is not answering'
+      run_by = layer.publisher_name ? ", run by #{layer.publisher_name}," : ''
+      "The #{what} #{host}#{run_by} #{state}"
+    end
+
+    def publisher_down?(error)
+      error.is_a?(Http::Unavailable) || (error.is_a?(Http::Error) && error.status.to_i >= 500)
+    end
+
+    def no_source_message(failures, publisher_down:)
+      message = "No source of the layer \"#{layer.title}\" could be read. #{failures.join('; ')}."
+      return message unless publisher_down
+
+      "#{message} This is a problem at the publisher, not in Germplasm.NET; try again later."
+    end
 
     def candidates
       layer.distributions.sort_by { |d| PREFERENCE.fetch(d.kind, PREFERENCE.size) }

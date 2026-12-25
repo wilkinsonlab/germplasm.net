@@ -43,7 +43,7 @@ RSpec.describe MapLayers::Catalog do
   it "reads a WFS distribution's service endpoint and feature type" do
     wfs = layer('provenance-regions-es').distributions.first
     expect([wfs.url, wfs.feature_type, wfs.unit_attribute])
-      .to eq(['https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs', 'recursos_geneticos:region_procedencia',
+      .to eq(['https://iepnb.gob.es/geoserver/recursos_geneticos/wfs', 'recursos_geneticos:region_procedencia',
               'nombre'])
   end
 

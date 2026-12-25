@@ -78,8 +78,8 @@ this:wfs a dcat:DataService ;
     skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:title "IEPNB WFS: recursos genéticos"@es ;
     dct:description "OGC Web Feature Service of the IEPNB (MITECO) for genetic resources."@en ;
-    dcat:endpointURL <https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs> ;
-    dcat:endpointDescription <https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs?service=WFS&request=GetCapabilities> ;
+    dcat:endpointURL <https://iepnb.gob.es/geoserver/recursos_geneticos/wfs> ;
+    dcat:endpointDescription <https://iepnb.gob.es/geoserver/recursos_geneticos/wfs?service=WFS&request=GetCapabilities> ;
     dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wfs> .
 
 this:miteco-agua-wms a dcat:DataService ;
@@ -337,9 +337,9 @@ this:provenance-regions-es-wfs a dcat:Distribution ;
     dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
     skos:editorialNote "Stop-gap by Germplasm.NET (2026-12-24): the publisher's own record states no licence, so CC BY 4.0 is assumed, as MITECO declares for its Natura 2000 and precipitation layers. To be replaced by the publisher's own statement."@en ;
     dct:type am:rest-api ;
-    dct:description "How to get it: send a WFS GetFeature request to https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs with typeName=recursos_geneticos:region_procedencia, outputFormat=application/json and srsName=EPSG:4326, plus a bbox to fetch only one area. Units: nombre. The service answered HTTP 503 all day on 2026-12-24."@en ;
+    dct:description "How to get it: send a WFS GetFeature request to https://iepnb.gob.es/geoserver/recursos_geneticos/wfs with typeName=recursos_geneticos:region_procedencia, outputFormat=application/json and srsName=EPSG:4326, plus a bbox to fetch only one area. Units: nombre. The service moved from geoserver.iepnb.es (HTTP 503 since 2026-12-24) to iepnb.gob.es, where MITECO's directory of spatial data services lists it; address updated 2026-12-25."@en ;
     dct:title "WFS feature type recursos_geneticos:region_procedencia"@en ;
-    dcat:accessURL <https://geoserver.iepnb.es/geoserver/recursos_geneticos/wfs> ;
+    dcat:accessURL <https://iepnb.gob.es/geoserver/recursos_geneticos/wfs> ;
     dcat:accessService this:wfs ;
     dcat:mediaType <https://www.iana.org/assignments/media-types/application/geo+json> ;
     dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/4326> ;

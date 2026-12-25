@@ -10,14 +10,15 @@ module Http
   # memory. +headers+ may make the request conditional (If-None-Match,
   # If-Modified-Since): a 304 answer writes nothing. The body is written
   # next to +to+ and renamed when complete, so a failed download never
-  # leaves half a file in its place.
+  # leaves half a file in its place. A brief failure is retried (see
+  # Http.with_retries).
   # @param max_bytes [Integer, nil] give up beyond this size
   # @return [Net::HTTPResponse] the final answer (2xx, or 304)
   # @raise [Unavailable, Error]
   def download(url, to:, headers: {}, max_bytes: nil, timeout: TIMEOUT)
     uri = URI(url)
     MAX_REDIRECTS.times do
-      response = stream(uri, to, headers, max_bytes, timeout)
+      response = with_retries { stream(uri, to, headers, max_bytes, timeout) }
       # 304 Not Modified is a 3xx too (a subclass of HTTPRedirection in
       # Net::HTTP), but there is nothing to follow.
       return response if response.is_a?(Net::HTTPNotModified) || !response.is_a?(Net::HTTPRedirection)

@@ -10,7 +10,7 @@ RSpec.describe 'map layer tools' do
   fixtures = File.expand_path('../fixtures/map_layers', __dir__)
   provinces_json = File.read(File.join(fixtures, 'provinces.geojson'))
   gadm_json_url = 'https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_ESP_2.json'
-  wfs = %r{\Ahttps://geoserver\.iepnb\.es/geoserver/recursos_geneticos/wfs\?}
+  wfs = %r{\Ahttps://iepnb\.gob\.es/geoserver/recursos_geneticos/wfs\?}
   ldp = { 'LDP_HOST' => 'http://ldp.test', 'LDP_USERNAME' => 'germplasm', 'LDP_PASSWORD' => 'secret',
           'LDP_FOLDER' => 'DAV/home/germplasm/layers' }
 
@@ -134,6 +134,10 @@ RSpec.describe 'map layer tools' do
       error, text = call('assign_units', { 'layer' => regions, 'points' => [madrid] })
       expect(error).to be(true)
       expect(text).to include('No source of the layer', 'could be read', 'HTTP 503')
+      expect(text).to include('The map service iepnb.gob.es, run by Ministerio para la Transición Ecológica y ' \
+                              'el Reto Demográfico (MITECO), is not responding (HTTP 503).',
+                              'This is a problem at the publisher, not in Germplasm.NET; try again later.')
+      expect(a_request(:get, wfs)).to have_been_made.times(3)
     end
 
     it 'refuses an unknown layer and bad points, saying what would work' do

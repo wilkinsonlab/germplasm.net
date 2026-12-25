@@ -35,6 +35,9 @@ RSpec.configure do |config|
   # Snapshots are reused across calls (core/snapshot_cache.rb); never across examples.
   config.before { Mcp::SnapshotCache.clear }
 
+  # A failed GET is retried after a short wait (Http.with_retries); specs do not wait.
+  config.before { allow(Http).to receive(:pause) }
+
   # The server's [MCP] log lines; a spec that checks them uses output(...).to_stderr.
   config.around do |example|
     original = $stderr

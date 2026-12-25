@@ -107,7 +107,8 @@ module Mcp
                    'content' => { 'application/json' => { 'schema' => { 'type' => 'object' } } } },
         '400' => { 'description' => 'A problem with the arguments; the error message says what would work.',
                    'content' => { 'application/json' => { 'schema' => error_schema } } },
-        '502' => { 'description' => 'A data source the tool relies on is down or answered badly.',
+        '503' => { 'description' => 'A data source the tool relies on is down or answered badly; the error ' \
+                                    'message names it. Try again later.',
                    'content' => { 'application/json' => { 'schema' => error_schema } } }
       }
     end

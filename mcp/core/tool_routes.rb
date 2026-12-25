@@ -16,7 +16,11 @@ module Mcp
     end
 
     # Status codes say whose problem it is: 400 the caller's (the message
-    # says what would work), 502 a data source's, 500 ours (no details).
+    # says what would work), 503 a data source's, 500 ours (no details).
+    # Not 502 for a source, though it fits: Cloudflare, in front of
+    # production, replaces an origin's 502 (and 504) with its own page, so
+    # the message saying which source failed would never reach the caller
+    # (found 2026-12-25). It passes 503 through.
     def run_tool(tool)
       args = yield
       JSON.generate(tool.call(args).data)
@@ -25,7 +29,7 @@ module Mcp
       halt 400, JSON.generate(error: e.message)
     rescue Mcp::SourceError => e
       warn "[REST] #{tool.tool_name} source error"
-      halt 502, JSON.generate(error: e.message)
+      halt 503, JSON.generate(error: e.message)
     rescue StandardError => e
       warn "[REST] #{tool.tool_name} failed: #{e.class}: #{e.message}\n#{e.backtrace.first(5).join("\n")}"
       halt 500, JSON.generate(error: 'The tool failed unexpectedly on the server.')

@@ -1,3 +1,4 @@
+require 'tmpdir'
 require_relative '../spec_helper'
 
 RSpec.describe Http do
@@ -6,6 +7,44 @@ RSpec.describe Http do
       .to_return(status: 307, headers: { 'Location' => 'https://bank.example.org/repositories/germplasm?query=x' })
     stub_request(:get, 'https://bank.example.org/repositories/germplasm?query=x').to_return(body: 'a,b')
     expect(described_class.get_text('https://w3id.org/bank/sparql', { query: 'x' })).to eq('a,b')
+  end
+
+  it 'tries a GET again when the service is briefly unable, and gets the answer' do
+    stub_request(:get, 'https://flaky.example.org/x').to_return({ status: 503 }, { status: 502 }, { body: 'ok' })
+    expect(described_class.get_text('https://flaky.example.org/x')).to eq('ok')
+    expect(described_class).to have_received(:pause).with(1).ordered
+    expect(described_class).to have_received(:pause).with(2).ordered
+  end
+
+  it 'stops after two retries, so a service that is really down fails quickly' do
+    stub_request(:get, 'https://down.example.org/x').to_return(status: 503)
+    expect { described_class.get_text('https://down.example.org/x') }.to raise_error(Http::Error, /HTTP 503/)
+    expect(a_request(:get, 'https://down.example.org/x')).to have_been_made.times(3)
+  end
+
+  it 'retries a refused connection, but not a timeout (it already took the whole timeout)' do
+    stub_request(:get, 'https://refused.example.org/x').to_raise(Errno::ECONNREFUSED).then.to_return(body: 'ok')
+    expect(described_class.get_text('https://refused.example.org/x')).to eq('ok')
+    stub_request(:get, 'https://slow.example.org/x').to_timeout
+    expect { described_class.get_text('https://slow.example.org/x') }.to raise_error(Http::Unavailable)
+    expect(a_request(:get, 'https://slow.example.org/x')).to have_been_made.once
+  end
+
+  it 'does not retry an answer that will not change (404), nor a POST' do
+    stub_request(:get, 'https://gone.example.org/x').to_return(status: 404)
+    expect { described_class.get_text('https://gone.example.org/x') }.to raise_error(Http::Error, /HTTP 404/)
+    expect(a_request(:get, 'https://gone.example.org/x')).to have_been_made.once
+    stub_request(:post, 'https://down.example.org/p').to_return(status: 503)
+    expect { described_class.post_json('https://down.example.org/p', {}) }.to raise_error(Http::Error, /HTTP 503/)
+    expect(a_request(:post, 'https://down.example.org/p')).to have_been_made.once
+  end
+
+  it 'retries a download that failed briefly' do
+    stub_request(:get, 'https://files.example.org/map.zip').to_return({ status: 504 }, { body: 'zipbytes' })
+    Dir.mktmpdir do |dir|
+      described_class.download('https://files.example.org/map.zip', to: File.join(dir, 'map.zip'))
+      expect(File.read(File.join(dir, 'map.zip'))).to eq('zipbytes')
+    end
   end
 
   it 'gives up after a few redirects' do

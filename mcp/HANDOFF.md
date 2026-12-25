@@ -136,7 +136,7 @@ The publisher's own sources for the notebook's layers:
 | Natura 2000 | MITECO, CC BY | DCAT record on datos.gob.es (`e05068001-espacios-protegidos-de-la-red-natura-2000`) with distributions: `rn2000-shp.zip` (118 MB, the notebook's file), `rn2000-geojson.zip` (163 MB), GML, KMZ; also a High Value Data API | Big files: read the shapefile record by record (slice 1b) |
 | Potential vegetation series | MITECO Banco de Datos de la Naturaleza | `series_p_tcm30-199924.zip` (7.6 MB, Peninsula and Balearics), `series_c_tcm30-199925.zip` (0.4 MB, Canaries), KMZ | No DCAT record found anywhere: ours will be the description |
 | Mean annual precipitation | MITECO (water), CC BY 4.0 | DCAT record in MITECO's catalogue; a WMS (`gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms`) and a raster zip | A WMS `GetFeatureInfo` returns the value at a point, so no download is needed (slice 1c) |
-| Provenance regions | IEPNB (MITECO) | WFS `geoserver.iepnb.es/geoserver/recursos_geneticos/wfs`, type `recursos_geneticos:region_procedencia` (the notebook's source) | **Down on 2026-12-24** (HTTP 503 "no healthy upstream"). MITECO's web pages offer only PDFs. A layer record can list several distributions, so a fallback can be added if one is found |
+| Provenance regions | IEPNB (MITECO) | WFS `geoserver.iepnb.es/geoserver/recursos_geneticos/wfs`, type `recursos_geneticos:region_procedencia` (the notebook's source) | **Moved**: geoserver.iepnb.es has answered HTTP 503 ("no healthy upstream") since 2026-12-24; the same WFS answers on `iepnb.gob.es/geoserver/recursos_geneticos/wfs` (record updated 2026-12-25). MITECO's web pages offer only PDFs, so there is no file to fall back on yet |
 
 Other gotchas found:
 
@@ -158,6 +158,18 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.2.5 and VP 0.4.13, released, not yet deployed): handling a publisher that is down, as Mark
+  decided. (1) A failed source answers 503: Cloudflare replaced our 502 with its own page. But the VP
+  showed no service error at all: any non-2xx answer made its whole run a 500 page, losing the other
+  providers' results too, so VP 0.4.13 catches failures per provider and lists them on the results page
+  with the service's own message. (2) `assign_units` names the publisher and its server and says the fault
+  is there. (3) GETs retry briefly (1 s, then 2 s) on 502/503/504 or a failed connection; not timeouts.
+  (4) The search for a second distribution of the provenance regions found that IEPNB's WFS had moved
+  to iepnb.gob.es; the record was fixed and re-registered, and the live 0.2.4 places points again
+  (Madrid in "28.Campo Arañuelo-Cuenca de Madrid", Albacete in "33.La Mancha"). No file download was found;
+  datos.gob.es was in maintenance. Caching publishers' data is ruled out. Open question for Mark: the
+  fetcher (map_layers/fetcher.rb) already keeps a working copy of each file, rechecked every 24 hours, and
+  uses an older copy, saying so, when the publisher is down. Keep that, or fail instead?
 - 2026-12-25 (0.2.4 live): Mark deployed it; the layer records were then pushed and re-registered. The
   index refreshed every layer graph within about a minute (one graph per dataset): 8 layers under the new
   namespace, none under the old. Live: `map_layers` lists 6 (the vegetation parent stands for its two

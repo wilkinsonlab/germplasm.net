@@ -28,6 +28,15 @@ module Http
   UNAVAILABLE = [Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError, OpenSSL::SSL::SSLError,
                  EOFError].freeze
 
+  # A GET that failed briefly is tried again, after these waits (seconds):
+  # one or two retries, a few seconds in all, so a service that is really
+  # down still gives its honest error quickly. Only for GET, which is always
+  # safe to repeat; and only for a service saying it is briefly unable
+  # (RETRY_STATUSES) or a connection that failed at once. A timeout is not
+  # retried: it has already taken the whole timeout.
+  RETRY_WAITS = [1, 2].freeze
+  RETRY_STATUSES = [502, 503, 504].freeze
+
   module_function
 
   # @param params [Hash] an Array value becomes a repeated parameter
@@ -87,7 +96,7 @@ module Http
     MAX_REDIRECTS.times do
       get = Net::HTTP::Get.new(uri)
       get['Accept'] = accept
-      response = request(uri, get, timeout, redirects: true)
+      response = with_retries { request(uri, get, timeout, redirects: true) }
       return response unless response.is_a?(Net::HTTPRedirection)
 
       uri += response['Location']
@@ -112,6 +121,32 @@ module Http
     raise Error.new("#{uri.host} answered HTTP #{response.code}", status: response.code.to_i)
   rescue *UNAVAILABLE => e
     raise Unavailable, "#{uri.host} did not answer (#{e.class})"
+  end
+
+  # Runs the block (one GET), and again after each of RETRY_WAITS while it
+  # fails in a way worth retrying.
+  def with_retries
+    waits = RETRY_WAITS.dup
+    begin
+      yield
+    rescue Error => e
+      wait = retry?(e) && waits.shift
+      raise unless wait
+
+      pause(wait)
+      retry
+    end
+  end
+
+  def retry?(error)
+    return !error.cause.is_a?(Timeout::Error) if error.is_a?(Unavailable)
+
+    RETRY_STATUSES.include?(error.status)
+  end
+
+  # Kept apart so the specs can skip the waiting.
+  def pause(seconds)
+    sleep(seconds)
   end
 
   def parse(response)

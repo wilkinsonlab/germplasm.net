@@ -74,9 +74,9 @@ RSpec.describe 'GET and POST /mcp/tools/<name>' do
     expect(last_response.status).to eq(400)
   end
 
-  it 'answers 502 when a source is down, and 500 without details when the tool fails' do
+  it 'answers 503 when a source is down (Cloudflare passes it through), and 500 without details when the tool fails' do
     get '/mcp/tools/typed_for_spec?text=down'
-    expect([last_response.status, answer['error']]).to eq([502, 'The echo service is down.'])
+    expect([last_response.status, answer['error']]).to eq([503, 'The echo service is down.'])
     get '/mcp/tools/typed_for_spec?text=crash'
     expect(last_response.status).to eq(500)
     expect(last_response.body).not_to include('secret')

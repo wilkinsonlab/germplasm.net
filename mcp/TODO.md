@@ -1,8 +1,8 @@
 # TODO: Germplasm.NET MCP server
 
 State on 2026-12-25: 0.2.4 is LIVE on vps80 (deployed by Mark on 2026-12-25, with VP 0.4.12; tag
-`mcp-v0.2.4`), from the VP's docker-compose file: the map-layer vocabulary on its w3id namespace, every VP
-form field pre-filled. `https://vp.linkeddata.systems/mcp`
+`mcp-v0.2.4`). 0.2.5 (503 for a failed source, plain words when the publisher is at fault, a short retry)
+is released with VP 0.4.13, not yet deployed. `https://vp.linkeddata.systems/mcp`
 serves eight tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
 `sparql_query`, `collection_timing`, `map_layers` and `assign_units`. A Claude.ai connector ("Germplasm
 MCPs") uses it. The VP still serves its own copies of the first six. The notebook copy ran against the live
@@ -62,11 +62,16 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
-- [ ] **Errors from a tool's REST address are hidden by Cloudflare** (found 2026-12-25). When a source
-      fails, `/mcp/tools/<name>` answers HTTP 502 with the tool's message, but Cloudflare replaces a 502
-      body with its own "error code: 502", so the VP form shows nothing useful (MCP clients get the
-      message, over HTTP 200). Pick a status Cloudflare passes through (e.g. 503 or 424; check which).
-      Seen with `assign_units` on the IEPNB provenance regions while geoserver.iepnb.es answered 503.
+- [x] **Errors from a tool's REST address were hidden by Cloudflare** (found 2026-12-25): fixed in 0.2.5
+      (503, which Cloudflare passes through), with VP 0.4.13, whose form showed no service error at all
+      before (a failing provider made the whole run a 500 page).
+- **Not to do: cache publishers' data to ride out their outages** (Mark, 2026-12-25): republishing risk,
+  and licence changes nobody would check. (The fetcher's working copy of a file, rechecked with the
+  publisher every 24 hours, is a separate question: see HANDOFF.md, 2026-12-25.)
+- [ ] **A second distribution for each layer whose only source is a web service** (Mark, 2026-12-25), so
+      `assign_units` can fall back to the publisher's file when the service is down. For the provenance
+      regions none was found on MITECO's or IEPNB's pages (only PDFs); datos.gob.es was in maintenance on
+      2026-12-25: search it again.
 - [ ] **Trivy scan of the final released image** (Mark, 2026-12-25): skipped on the short-lived releases of
       development ("images that last only an hour"); scan the version that settles, with the VP and Lean
       FDP Index images (FLAIR-GG `TODO.md`). At 0.2.4: gems clean; 52 high/critical Debian findings, none
@@ -118,7 +123,9 @@ server the same day with the same results as Alberto's geopandas join.
   the question that follows a gap analysis, *when* to collect in each uncovered unit. Point to it in the
   Skill's final step and in its documentation, once the gap-analysis tools give named gaps.
 - Nanopublications for the other tools (today only `collection_timing` writes one).
-- A data-service health check (is each bank's service alive?), and one tool per registered service.
+- **Uptime monitoring, as a service of its own** (Mark, 2026-12-25): for every Germplasm.NET data service
+  (bank services, map-layer publishers, the tools), not only the MCPs. Separately: one tool per registered
+  service.
 - **Replace the stop-gap licences in the map-layer records** (agreed by Mark, 2026-12-24, as an exception
   for this project only). In Germplasm-NET/germplasm-net-map-layers, the records marked
   `skos:editorialNote` assume CC BY 4.0 because MITECO's own records state no licence (vegetation series,
