@@ -169,7 +169,14 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-25 (0.3.0, released, not yet deployed): **slice 2, the end-to-end gap analysis**, built before
+- 2026-12-25 (0.3.0 live): the whole chain ran against `https://vp.linkeddata.systems/mcp` with Alberto's five
+  communities: `occurrence_points` 9,110 points (17 s); `species_location` 5 accessions; coverage by province
+  20.0% (4 of 20), municipality 0.3% (4 of 1,501), provenance region 16.7% (5 of 30); the largest answer
+  7,797 characters. GADM's file server answered on and off: the province call fell back to geoBoundaries
+  (the nanopub names geoBoundaries, the INE licence and the file used), the municipality call used GADM.
+  `collection_timing` at the first gap's centre (Sistema Ibérico Meridional, 2,181 occurrences): flowering
+  Apr-May. The tool records (germplasm-net-tools) and the geoBoundaries layers are registered in the index.
+- 2026-12-25 (0.3.0, live on vps80 the same day): **slice 2, the end-to-end gap analysis**, built before
   slice 1b (shapefiles) at Mark's choice, after he asked whether an accurate gap analysis could be done from
   a chat window at all when answers are shortened. The answer is keys: `occurrence_points` (new),
   `species_location` → `assign_units` (`points_key`, new) → `unit_coverage` (new), with the Skill in
