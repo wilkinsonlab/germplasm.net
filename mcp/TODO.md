@@ -1,7 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
 State on 2026-12-25: 0.6.1 is LIVE on vps80 and checked (0.6.0 added `elc_map`; 0.6.1 made an ELC map's key usable in
-`assign_units` on the live LDP). 0.7.0 (map pages, `files.map`) is prepared, not yet released. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
+`assign_units` on the live LDP). 0.7.0 (map pages, `files.map`) is released (tag `mcp-v0.7.0`), to be deployed. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
 end-to-end gap analysis (`occurrence_points`, `unit_coverage`, keys between tools, geoBoundaries as GADM's
 alternative). `https://vp.linkeddata.systems/mcp` serves ten tools: `wfo_name_match`, `keyword_search`,
 `species_location`, `iucn_endangerment_status`, `sparql_query`, `collection_timing`, `map_layers`,

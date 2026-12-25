@@ -190,7 +190,7 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-25 (0.7.0, prepared, not yet released): **map pages** for the biologists who choose where to
+- 2026-12-25 (0.7.0, released: tag `mcp-v0.7.0`, image `markw/germplasm-net-mcp:0.7.0`; to be deployed): **map pages** for the biologists who choose where to
   collect (Mark: access past local laws and private or public land decides it, so they must see the gaps and
   zoom in; the information matters, not the notebook's style; units with points matter most; desk first, the
   field later; choices are recorded on paper). `files.map` in `unit_coverage`, `assign_units` and `elc_map`
