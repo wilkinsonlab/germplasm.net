@@ -1,6 +1,11 @@
 require_relative 'selection'
 
 module MapLayers
+  # The kinds of distribution this server can read now (Reader.read). The
+  # others are listed by map_layers but marked not usable, so an agent does
+  # not plan a step that assign_units will refuse.
+  READABLE = %i[geojson wfs].freeze
+
   # One way to get a layer's data: a file to download, or a web service
   # (dcat:Distribution). Built from the layer's DCAT record by {Catalog}.
   Distribution = Struct.new(
@@ -94,14 +99,31 @@ module MapLayers
     def summary
       { 'layer' => iri, 'title' => title, 'unit_kind' => unit_kind, 'publisher' => publisher_name || publisher,
         'license' => license, 'source' => source, 'themes' => themes, 'covers' => bbox,
-        'parts' => (parts.map(&:title) if parts.any?), 'formats' => formats,
+        'parts' => (parts.map(&:title) if parts.any?), 'formats' => formats, 'usable' => usable?,
+        'not_usable_because' => not_usable_because,
         'alternatives' => (alternatives if Array(alternatives).any?) }.compact
     end
 
     # The kinds of source it can be read from (its parts', for a parent).
     def formats
-      all = distributions + parts.flat_map(&:distributions)
-      all.map { |d| d.kind&.to_s || 'unsupported' }.uniq
+      all_distributions.map { |d| d.kind&.to_s || 'unsupported' }.uniq
+    end
+
+    # Can assign_units read it now (at least one source of a kind this
+    # server reads)? Whether the publisher is up is only known when it is used.
+    def usable?
+      all_distributions.any? { |d| READABLE.include?(d.kind) }
+    end
+
+    # Why not, for an unusable layer; nil for a usable one.
+    def not_usable_because
+      return if usable?
+
+      "This server cannot read #{formats.join(' or ')} maps yet, so assign_units cannot use this layer."
+    end
+
+    def all_distributions
+      distributions + parts.flat_map(&:distributions)
     end
   end
 end

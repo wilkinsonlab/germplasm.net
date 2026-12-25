@@ -169,6 +169,13 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.3.1, released, not yet deployed): two fixes prompted by Claude on claude.ai. (1) The
+  reference-notebook hint of `species_location` and `iucn_endangerment_status` told an agent whose fetch tool
+  is restricted to look for another tool with broader network access; it now says reading the notebook is
+  optional and to present the data plainly otherwise (also removed from the VP's copies). (2) `map_layers`
+  marks each layer `usable` (with `not_usable_because` when false) and lists the usable ones first: Natura
+  2000 and the vegetation series (shapefiles) and precipitation (WMS) looked usable until `assign_units`
+  refused them. Slice 1b (shapefiles) and 1c (rasters) will turn them usable without any other change.
 - 2026-12-25 (0.3.0 live): the whole chain ran against `https://vp.linkeddata.systems/mcp` with Alberto's five
   communities: `occurrence_points` 9,110 points (17 s); `species_location` 5 accessions; coverage by province
   20.0% (4 of 20), municipality 0.3% (4 of 1,501), provenance region 16.7% (5 of 30); the largest answer

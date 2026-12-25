@@ -51,7 +51,20 @@ RSpec.describe 'map layer tools' do
       provinces_entry = answer['layers'].find { |l| l['unit_kind'] == 'province' }
       expect(provinces_entry).to include('layer' => provinces, 'publisher' => 'GADM',
                                          'license' => 'https://gadm.org/license.html',
-                                         'formats' => %w[shapefile geojson])
+                                         'formats' => %w[shapefile geojson], 'usable' => true)
+    end
+
+    # Claude, on claude.ai (2026-12-25), listed Natura 2000 and vegetation series among the maps it could
+    # use: map_layers gave no sign that their only sources (shapefiles, a WMS) cannot be read yet.
+    it 'marks the layers assign_units cannot read yet, says why, and lists the usable ones first' do
+      answer = data('map_layers')
+      usable = answer['layers'].map { |l| l['usable'] }
+      expect(answer['usable']).to eq(usable.count(true))
+      expect(usable).to eq(usable.sort_by { |u| u ? 0 : 1 })
+      vegetation = answer['layers'].find { |l| l['title'] == 'Spain: potential vegetation series' }
+      expect(vegetation).to include('usable' => false, 'formats' => ['shapefile'])
+      expect(vegetation['not_usable_because']).to include('cannot read shapefile maps yet')
+      expect(answer['layers'].select { |l| l['usable'] }).to all(satisfy { |l| !l.key?('not_usable_because') })
     end
 
     it 'lists only the layers covering the points, narrowed by words' do

@@ -214,4 +214,17 @@ RSpec.describe 'FLAIR-GG tools' do
       end
     end
   end
+
+  # Claude (claude.ai, 2026-12-25) pointed out that the reference-notebook hint told an agent whose fetch
+  # tool is restricted to try another tool with broader network access: an invitation to work around
+  # its client's limits. A description may point at the notebook, never around a limit.
+  describe 'reference notebook hint' do
+    [FlairGg::Tools::SpeciesLocation, FlairGg::Tools::IucnEndangermentStatus].each do |tool|
+      it "#{tool.tool_name} names its notebook and does not send the agent around its limits" do
+        text = tool.full_description
+        expect(text).to include('raw.githubusercontent.com/wilkinsonlab/FLAIR-GG-Analytics', 'optional')
+        expect(text).not_to match(/allowlist|outbound|different tool|another tool with/i)
+      end
+    end
+  end
 end

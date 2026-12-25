@@ -4,6 +4,25 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-25
+
+### Changed
+- The reference-notebook hint in the descriptions of `species_location` and `iucn_endangerment_status` no
+  longer tells an agent whose fetch tool is restricted to look for another tool with broader network
+  access: that invited agents to work around their client's limits. Reading the notebook is now optional;
+  an agent that cannot read it presents the data plainly and invents nothing. A spec keeps it that way.
+  The same paragraph is removed from the FLAIR-GG VP's own copies of these tools.
+- `map_layers` says whether each layer can be used now: `usable` (true or false) and, when false,
+  `not_usable_because` ("This server cannot read shapefile maps yet..."); the answer counts the usable
+  layers and lists them first. Natura 2000 and the vegetation series (shapefiles only) and precipitation
+  (a WMS) were listed with nothing to say that `assign_units` would refuse them. The gap-analysis Skill
+  now chooses only usable layers and tells the user about the others.
+
+### Credits
+- Claude, on claude.ai, flagged the paragraph while using the tools; Mark Wilkinson passed the finding on
+  and asked for it to be fixed. Mark then asked whether Claude's summary of the tools was correct and
+  complete, which showed that `map_layers` presented unreadable layers as usable.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added
