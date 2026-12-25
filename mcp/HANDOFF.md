@@ -158,6 +158,10 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.2.3 live): Mark deployed VP 0.4.12 and MCP 0.2.3; the germplasm-net-tools OpenAPI documents
+  for 0.2.3 were then published. Checked on the live VP: every field of every tool's form starts filled
+  (iucn_endangerment_status has no parameters), no JSON body box; the pre-filled collection_timing call
+  (Burgos, Albacete and 50 km around Madrid), assign_units (Madrid, Zaragoza) and map_layers all answer.
 - 2026-12-24 (night, 0.2.3): Mark checked the live VP form after 0.2.2 and found assign_units still showed a
   blank `points` and a generic JSON body box. What he asked for is that EVERY field of the VP form starts
   with a working example. He decided: collection_timing takes places and a circle together (the circle is
