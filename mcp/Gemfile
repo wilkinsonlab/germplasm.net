@@ -2,6 +2,9 @@ source 'https://rubygems.org'
 
 # Kept deliberately small: every gem here ends up in the Docker image and in
 # its vulnerability scans. HTTP calls use Ruby's own Net::HTTP (lib/http.rb).
+# Map pages (maps/): the ELC categories as a PNG laid over the map. Pure Ruby, MIT, no dependencies; last
+# released 2020, stable and very widely used (rqrcode, prawn users).
+gem 'chunky_png', '~> 1.4'
 gem 'csv', '~> 3.3' # not bundled with Ruby from 3.4
 gem 'dbf', '~> 5.6' # shapefiles' attribute tables (map_layers/shapefile.rb); pure Ruby, needs only csv
 # Rasters: reading (map_layers/raster.rb), writing ELC maps (elc/); ours, pure Ruby (source in gems/geotiff).

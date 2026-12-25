@@ -6,6 +6,7 @@ require_relative 'jobs'
 require_relative 'map_maker'
 require_relative 'publication'
 require_relative 'variables'
+require_relative '../maps/link'
 
 module Elc
   module Tools
@@ -28,7 +29,7 @@ module Elc
         - summary: the area (layer, units, cells), the grid, how many categories, and per component its variables, number of clusters, the BIC of each number of clusters, and the principal components kept.
         - legend: each category (code = climate, terrain and soil cluster numbers) with its cells and the mean of each variable; at most #{Publication::LEGEND_SHOWN} (legend_total says how many; all, with minimum and maximum, are in the files).
         - sources: every map read (publisher, licence, the files fetched). Acknowledge them.
-        - files: key (the map's identifier: give it to assign_units as the layer), map_geotiff (the map), legend_csv, answer_json and nanopub (how it was made). Write the key out in full.
+        - files: key (the map's identifier: give it to assign_units as the layer), map_geotiff (the map), legend_csv, answer_json and nanopub (how it was made), and map: a web page of the map, to give the user. Write the key out in full.
       TEXT
 
       # Saves public files (the map, legend, answer, nanopub).
@@ -97,7 +98,7 @@ module Elc
         publication = Publication.new(made, started: started, finished: Time.now)
         full = publication.answer
         files = publication.save(full)
-        { 'status' => 'done' }.merge(publication.bounded(full)).merge('files' => files)
+        { 'status' => 'done' }.merge(publication.bounded(full)).merge('files' => Maps.with_link(files))
       end
 
       def self.maker(args)

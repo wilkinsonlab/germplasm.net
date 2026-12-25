@@ -4,6 +4,7 @@ require 'sinatra/base'
 require_relative 'germplasm_net'
 require_relative 'core/query_arguments'
 require_relative 'core/tool_routes'
+require_relative 'maps/routes'
 
 # The HTTP face of the MCP server: one JSON-RPC endpoint, POST /mcp.
 #
@@ -139,6 +140,10 @@ class App < Sinatra::Base
   get('/mcp') { halt 405, { 'Allow' => 'POST' }, 'MCP over POST only' }
 
   helpers Mcp::ToolRoutes
+
+  # Map pages of saved results (unit_coverage, assign_units, elc_map), for
+  # people in a browser: /mcp/maps/<key> (see maps/routes.rb).
+  register Maps::Routes
 
   helpers do
     def svg_chart(data)

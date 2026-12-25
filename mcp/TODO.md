@@ -1,7 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-25: 0.6.0 (`elc_map`) is LIVE on vps80 and checked; 0.6.1 (an ELC map's key usable in
-`assign_units` on the live LDP; layers found within a minute of being published) is released, to be deployed. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
+State on 2026-12-25: 0.6.1 is LIVE on vps80 and checked (0.6.0 added `elc_map`; 0.6.1 made an ELC map's key usable in
+`assign_units` on the live LDP). 0.7.0 (map pages, `files.map`) is prepared, not yet released. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
 end-to-end gap analysis (`occurrence_points`, `unit_coverage`, keys between tools, geoBoundaries as GADM's
 alternative). `https://vp.linkeddata.systems/mcp` serves ten tools: `wfo_name_match`, `keyword_search`,
 `species_location`, `iucn_endangerment_status`, `sparql_query`, `collection_timing`, `map_layers`,
@@ -91,6 +91,19 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
+- [ ] **Map pages: the outlines of outline layers** (0.7.0 draws ELC maps as pictures, but only colours the
+      points of provinces, Natura 2000 sites, vegetation series...). Needs each unit's outline in longitude/
+      latitude, simplified: GeoJSON layers are ready; UTM shapefiles need the inverse of `projection.rb`.
+- [ ] **Map pages: access barriers**, once the biologists say which they check (Mark, 2026-12-25: "when we
+      have that information, we can add it"). Candidates: Catastro parcels (WMS), Natura 2000 and other
+      protected areas, public forests (Montes de Utilidad Pública). Browser-loaded from the publishers, like
+      the IGN layers; check each service's terms first.
+- [ ] **Map pages in the field** (Mark: "probably a field representation is going to be important"). 0.7.0
+      has GPX/KML waypoints, "Where am I?" and a phone layout; where there is no signal, the page itself
+      would need to work offline (cached tiles), or a printable sheet of the chosen gaps.
+- [ ] **A DCAT record for the map pages**, as every function is a data service (own address, description,
+      DCAT record and `dct:type`): `/mcp/maps/<key>` is a web page, not a tool; decide with Mark how it is
+      described in `Germplasm-NET/germplasm-net-tools`.
 - [ ] **Keep the snapshot index across restarts** (found 2026-12-25). `SnapshotCache` holds in memory which
       call made which saved snapshot, so every redeploy forgets it: after the 0.6.1 deploy, a repeat of
       `elc_map {}` made the default map again on vps80 (about 4 minutes, ~450 MB) instead of reusing the

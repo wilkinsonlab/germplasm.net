@@ -1,0 +1,45 @@
+html, body { height: 100%; margin: 0; }
+body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
+#layout { display: flex; height: 100%; }
+#panel { width: 360px; max-width: 40vw; overflow-y: auto; border-right: 1px solid #d0d7de; background: #fff; box-sizing: border-box; }
+#panel-body { padding: 0 16px 16px; }
+#panel-toggle { display: none; }
+#map { flex: 1; }
+h1 { font-size: 18px; margin: 14px 0 2px; }
+h2 { font-size: 14px; margin: 18px 0 6px; }
+.muted { color: #59636e; }
+.small { font-size: 12px; margin-top: 20px; }
+a { color: #0969da; }
+#summary p { margin: 6px 0; }
+.big { font-size: 22px; font-weight: 600; }
+.legend-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.swatch { width: 16px; height: 16px; border-radius: 3px; flex: none; border: 1px solid rgba(0, 0, 0, .25); }
+.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1.5px solid #222; box-sizing: border-box; }
+.slider { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.slider input { flex: 1; }
+#gaps, #units { padding-left: 0; margin: 0; list-style: none; }
+#gaps li, #units li { padding: 5px 6px; border-radius: 4px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+#gaps li:hover, #units li:hover, #gaps li.active, #units li.active { background: #fff1e5; }
+.rank { flex: none; min-width: 22px; height: 20px; border-radius: 10px; background: #a50f15; color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.count { margin-left: auto; color: #59636e; white-space: nowrap; }
+.files-step { margin: 8px 0 2px; font-weight: 600; }
+#files ul { margin: 0; padding-left: 18px; }
+.units-layer { image-rendering: pixelated; image-rendering: crisp-edges; }
+.leaflet-popup-content { font-size: 13px; min-width: 220px; }
+.popup-title { font-weight: 600; margin-bottom: 4px; }
+.popup-table { border-collapse: collapse; margin: 4px 0; }
+.popup-table td { padding: 1px 6px 1px 0; vertical-align: top; }
+.popup-links { margin-top: 6px; }
+.popup-links a { margin-right: 10px; }
+.gap-label { background: #a50f15; color: #fff; border: 2px solid #fff; border-radius: 12px; font: 600 12px/20px system-ui, sans-serif; text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); }
+.map-button { background: #fff; border: 2px solid rgba(0, 0, 0, .2); border-radius: 4px; padding: 4px 8px; font: 13px system-ui, sans-serif; cursor: pointer; }
+.error { color: #b42318; }
+
+/* Phones: the map on top, the details below it, foldable. */
+@media (max-width: 700px) {
+  #layout { flex-direction: column-reverse; }
+  #panel { width: 100%; max-width: none; max-height: 45vh; border-right: 0; border-top: 1px solid #d0d7de; }
+  #panel.folded { max-height: none; }
+  #panel.folded #panel-body { display: none; }
+  #panel-toggle { display: block; width: 100%; padding: 8px; border: 0; background: #f6f8fa; font: inherit; cursor: pointer; }
+}

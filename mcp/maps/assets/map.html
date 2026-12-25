@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gap analysis map · Germplasm.NET</title>
+<link rel="stylesheet" href="/mcp/maps/assets/leaflet/leaflet.css?v={{VERSION}}">
+<link rel="stylesheet" href="/mcp/maps/assets/map.css?v={{VERSION}}">
+</head>
+<body>
+<div id="layout">
+  <aside id="panel" aria-label="About this map">
+    <button id="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-body">Hide details</button>
+    <div id="panel-body">
+      <h1 id="title">Loading the map…</h1>
+      <p id="subtitle" class="muted"></p>
+      <div id="summary"></div>
+      <section id="legend-section" hidden>
+        <h2>Legend</h2>
+        <div id="legend"></div>
+        <label class="slider">Unit colours <input id="opacity" type="range" min="0" max="100" value="60"></label>
+      </section>
+      <section id="gaps-section" hidden>
+        <h2>Gaps <span class="muted">(click one to zoom to it)</span></h2>
+        <ol id="gaps"></ol>
+      </section>
+      <section id="units-section" hidden>
+        <details>
+          <summary id="units-heading">Other units</summary>
+          <ul id="units"></ul>
+        </details>
+      </section>
+      <section id="field-section" hidden>
+        <h2>For the field</h2>
+        <p class="muted">The gaps, the accessions and the wild occurrences in gaps, as waypoints.</p>
+        <p><a id="gpx" download>GPX</a> (GPS, most phone apps) · <a id="kml" download>KML</a> (Google Earth, My Maps)</p>
+      </section>
+      <section id="notes-section" hidden>
+        <h2>Notes</h2>
+        <ul id="notes"></ul>
+      </section>
+      <section id="files-section" hidden>
+        <h2>Files and provenance</h2>
+        <p class="muted">Every file each step saved. The nanopublications say the sources, licences and dates.</p>
+        <div id="files"></div>
+      </section>
+      <p class="muted small">Made by the <a href="https://github.com/wilkinsonlab/germplasm.net">Germplasm.NET</a> MCP server from saved results; nothing here is new data.</p>
+    </div>
+  </aside>
+  <main id="map" aria-label="Map"></main>
+</div>
+<script src="/mcp/maps/assets/leaflet/leaflet.js?v={{VERSION}}"></script>
+<script src="/mcp/maps/assets/map.js?v={{VERSION}}"></script>
+</body>
+</html>

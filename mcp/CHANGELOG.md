@@ -4,6 +4,61 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-25
+
+### Added
+- **Map pages** (`/mcp/maps/<key>`, `maps/`): a web map of a saved `unit_coverage`, `assign_units` or
+  `elc_map` result, linked from its answer as `files.map`. Made for biologists choosing which gaps to sample:
+  local laws and private or public land decide which sites can be reached, so they need to see the gaps on a
+  map and zoom in. The page is drawn from the files the result saved (nothing new is stored), and shows:
+  - the units coloured by status: gaps in three shades by number of occurrences, covered, banked only, no
+    points; the wild occurrences and bank accessions on top; the ten largest gaps numbered, each on a real
+    occurrence (the one nearest the middle of the gap's occurrences, so always inside the unit); clicking a
+    gap in the list highlights its cells and zooms to its occurrences;
+  - the area where the occurrences were searched (occurrence_points' GADM areas), outlined from GADM's own
+    GeoJSON file as found in the map-layer catalogue, with the rest faded: an ELC category spreads over all of
+    Spain, but its status says nothing about places nobody searched;
+  - IGN's map and PNOA aerial photos with IGN's place names (CC BY 4.0), or OpenStreetMap, loaded by the
+    browser from the publishers;
+  - for a click on an ELC cell, its category, status, counts and what it is like (each variable's mean and
+    range, from the saved legend); for a point, GBIF's record (its coordinate uncertainty drawn as a circle)
+    or the bank's accession (its coordinates as the bank wrote them); everywhere, the coordinates and links
+    for directions, OpenStreetMap or a phone's maps app;
+  - every file each step saved, nanopublications included (they carry the sources, licences and dates);
+  - GPX and KML waypoints of the gaps, the accessions and the occurrences in gaps, for the field; "Where am
+    I?" and a layout for phones.
+  ELC categories travel as a PNG in Web Mercator rows whose pixels carry category numbers; the page colours it
+  and reads clicks from it, with no further calls. Layers of outlines (provinces, Natura 2000...) get their
+  points coloured by unit, but their outlines are not drawn yet (TODO).
+- Leaflet 1.9.4 (BSD-2-Clause) served from this server (`maps/assets/leaflet/`, checked against npm's
+  sha512), under a strict Content Security Policy; and the `chunky_png` gem (pure Ruby, MIT, no
+  dependencies) to write the PNG.
+
+### Changed
+- `unit_coverage`, `assign_units` and `elc_map` describe `files.map`; `unit_coverage` tells the model to
+  always give the user the link. The gap-analysis Skill says the same.
+
+### Checked
+- 407 examples, 0 failures; rubocop clean (130 files). The new specs run the whole chain on an in-memory LDP
+  (units, ranks, representative occurrences, point details, study area from a GADM fixture, files, GPX/KML,
+  the page's security policy) and draw an ELC picture from a small GeoTIFF, checking the categories in the
+  pixels and the Mercator rows.
+- A local server reading the live LDP (read only), on the keys of the Papaver rhoeas analysis Mark ran from
+  Claude.ai (unit_coverage 575238d0-2c50-45e5-8092-1b51830a75df): page data 583 KB in 3-6 s, picture 1378 x
+  1002 (406 KB) in 5 s the first time, then from the cache; Madrid and Castilla-La Mancha outlined from
+  GADM's six provinces; GPX with 1,850 waypoints. Looked at in headless Chromium at desktop and phone sizes:
+  no console errors; status colours, gap highlighting, cell popups with values, IGN aerial photos at
+  village scale (gap 1's cells by Colmenar Viejo), and the ELC-only page.
+
+### Credits
+- Mark Wilkinson asked for the maps after the first end-to-end analysis from Claude.ai, and supplied how the
+  maps will be used, which set the design: biologists choose the easiest sites to sample given legal and
+  land-access barriers, so zooming matters; the information matters, not matching the notebook's style;
+  units with points are the most important view; desk first, with a field representation likely to matter
+  (hence GPX/KML and the phone layout); choices are recorded on paper (so nothing is stored). His request
+  for links to every downloadable file at every step, because they carry provenance, also became the page's
+  list of files.
+
 ## [0.6.1] - 2026-12-25
 
 ### Fixed

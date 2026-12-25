@@ -2,6 +2,7 @@ require 'csv'
 require_relative '../core/answer_budget'
 require_relative '../core/saved_result'
 require_relative '../core/tool'
+require_relative '../maps/link'
 
 module MapLayers
   module Tools
@@ -32,7 +33,7 @@ module MapLayers
         - banked_only: units with accessions but no recorded wild occurrence (old collections, cultivated material, or units outside the areas searched).
         Each list shows at most #{LISTED}; *_not_shown says how many more there are, and files.units_csv has every unit.
         - notes: things to tell the user (e.g. GBIF's points were capped, or the two maps differ).
-        - files: key, units_csv, answer_json, nanopub (which results this was built from, and so which sources to acknowledge). Write the key out in full as "Notebook key".
+        - files: key, units_csv, answer_json, nanopub (which results this was built from, and so which sources to acknowledge), and map: a web page of the gaps on a map (units coloured by status, occurrences and accessions on top, aerial photos, waypoints for the field). Always give the user the map link. Write the key out in full as "Notebook key".
 
         Then, for the main gaps, collection_timing can say when the species can be collected there: give it the gap's centre as latitude and longitude, with a radius_km that fits the unit (Spain only).
       TEXT
@@ -120,7 +121,7 @@ module MapLayers
                  'gaps' => gaps, 'covered' => covered, 'banked_only' => banked_only,
                  'notes' => notes(wild, banked), 'inputs' => inputs(wild, banked) }
         files = save(full, wild, banked, occ, acc, labels, started)
-        bounded(full).merge('files' => files)
+        bounded(full).merge('files' => Maps.with_link(files))
       end
 
       # {unit => {'latitude', 'longitude'}}: the mean of the unit's wild

@@ -8,7 +8,7 @@ The FLAIR-GG Virtual Platform is one of its data sources, alongside public servi
 Online, GBIF and iNaturalist, with Spanish sources (IEPNB, MITECO) to come. It talks to each of them
 over its public API, so it can be deployed separately from any of them.
 
-Status: **0.6.1, released 2026-12-25** (tag `mcp-v0.6.1`, image `markw/germplasm-net-mcp:0.6.1`), to be
+Status: **0.7.0, released 2026-12-25** (tag `mcp-v0.7.0`, image `markw/germplasm-net-mcp:0.7.0`), to be
 deployed at https://vp.linkeddata.systems/mcp. All of the FLAIR-GG VP's MCP tools have been moved here, with the same
 names and wording; the VP still serves its own copies until the agents are moved over. 0.2.0 added the first
 gap-analysis tools, `map_layers` and `assign_units`; 0.3.0 completes the chain with `occurrence_points` and
@@ -17,7 +17,9 @@ gap-analysis tools, `map_layers` and `assign_units`; 0.3.0 completes the chain w
 vegetation series and Natura 2000 sites, GADM's shapefiles); 0.5.0 reads raster layers (grids) through a WCS or
 as GeoTIFF files, with our [`geotiff`](https://rubygems.org/gems/geotiff) gem, so MITECO's mean annual
 precipitation gives each point a value in mm. 0.6.0 adds `elc_map`: an ecogeographic land characterization
-(ELC) map of an area, as CAPFITOGEN makes it, whose key `assign_units` takes as a layer.
+(ELC) map of an area, as CAPFITOGEN makes it, whose key `assign_units` takes as a layer. 0.7.0 adds map pages:
+each `unit_coverage`, `assign_units` and `elc_map` result has a web map, for choosing where to collect (see
+[Map pages](#map-pages)).
 
 Every tool is also a plain data service at its own address, `/mcp/tools/<name>` (GET with query parameters,
 or POST with the arguments as JSON), with its own OpenAPI document and its own DCAT record in the Lean FDP
@@ -52,7 +54,8 @@ the FLAIR-GG repository to build and run the VP:
 | `collection_timing` | When to collect a species in Spanish areas: bank collecting dates, GBIF and iNaturalist by month, with a chart; saves the records, the answer and a nanopub in the LDP | `germplasm_bank_utilities/` (the banks, `gbif/`, `inaturalist/`) |
 
 `GET /` lists the tools with their one-line summaries. `GET /charts/collection-timing.svg?d=...` and
-`GET /charts/collection-timing/<key>.svg` draw `collection_timing`'s chart.
+`GET /charts/collection-timing/<key>.svg` draw `collection_timing`'s chart. `GET /mcp/maps/<key>` is the map
+page of a saved result (see [Map pages](#map-pages)).
 
 ### Answer size, and what it costs
 
@@ -109,6 +112,33 @@ autonomous communities, against the IEPNB provenance regions:
 
 The coverage was checked independently from the saved CSVs with pandas (same 30 regions, 5 covered).
 Keys name files in this server's own LDP folder only; a key from another server cannot be read.
+
+### Map pages
+
+`unit_coverage`, `assign_units` and `elc_map` answer with `files.map`, a web page at `/mcp/maps/<key>`
+(Mark, 2026-12-25: the biologists choose which gaps to sample by how easy the sites are to reach, past local
+laws and private or public land, so they need to see the gaps on a map and zoom in). The page is drawn from
+the files the result saved; nothing new is stored, and the model only passes on the link. It shows:
+
+- the units coloured by status (gap, in three shades by number of occurrences; covered; banked only; no
+  points), the wild occurrences and the bank accessions on top, and the ten largest gaps numbered, each on a
+  real occurrence (the one nearest the middle of the gap's occurrences);
+- the area where the occurrences were searched, outlined from GADM's own file, with the rest faded: a unit's
+  status says nothing about places nobody searched;
+- background maps loaded by the browser from their publishers: IGN's map and PNOA aerial photos (CC BY 4.0)
+  with IGN's place names, and OpenStreetMap;
+- for a click on any cell of an ELC map: its category, status, counts, and what it is like (each variable's
+  mean and range); for any point: GBIF's record (with its coordinate uncertainty drawn) or the bank's
+  accession (with its coordinates as the bank wrote them); everywhere: the coordinates, and links for
+  directions, OpenStreetMap or a phone's maps app;
+- every file each step saved, nanopublications included, and the gaps, accessions and occurrences in gaps
+  as GPX and KML waypoints for the field; "Where am I?" on a phone.
+
+The ELC categories are sent as a PNG in Web Mercator rows whose pixels carry the category numbers (red × 256
++ green); the page colours it and reads clicks from it. For layers of outlines (provinces, Natura 2000...)
+the points are coloured by their unit, but the outlines are not drawn yet. The page uses Leaflet 1.9.4,
+served from this server (`maps/assets/leaflet/`, with its licence and checksum), under a strict Content
+Security Policy. Like the charts, map pages need no token: they show files that are already public.
 
 ## Running it
 

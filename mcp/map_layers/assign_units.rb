@@ -4,6 +4,7 @@ require_relative 'catalog'
 require_relative 'point_set'
 require_relative 'publication'
 require_relative '../elc/saved_map'
+require_relative '../maps/link'
 
 module MapLayers
   module Tools
@@ -31,7 +32,7 @@ module MapLayers
         - points: each point with its units (and value, for such a layer), when there are at most #{POINTS_SHOWN} points; otherwise only in the saved files.
         - source: the map used (layer, title, publisher, license, the distribution and the file's address, when it was retrieved; layer_requested when an alternative was used; points: the key the points came from). Tell the user which map was used and acknowledge its publisher and licence.
         - notes: things to tell the user, e.g. that a source was down and another, or an older copy, was used.
-        - files: key, assignments_csv (one row per point and unit; for a layer that gives values, a value column), answer_json and nanopub (where the results came from). Write the key out in full as "Notebook key". files is null when this server keeps no files.
+        - files: key, assignments_csv (one row per point and unit; for a layer that gives values, a value column), answer_json and nanopub (where the results came from), and map: a web page showing the points in their units, to give the user. Write the key out in full as "Notebook key". files is null when this server keeps no files.
 
         For a gap analysis, place the wild occurrences and the bank accessions in the same layer, then pass both keys to unit_coverage.
       TEXT
@@ -115,7 +116,7 @@ module MapLayers
         full = { 'summary' => assignment.summary, 'source' => source(assignment, from), 'notes' => notes,
                  'points' => assignment.rows }
         files = save(assignment, full, from)
-        bounded(full).merge('files' => files)
+        bounded(full).merge('files' => Maps.with_link(files))
       end
 
       def self.bounded(full)

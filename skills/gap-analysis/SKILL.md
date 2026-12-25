@@ -82,6 +82,10 @@ be grouped for a gap analysis is the study's choice. Each saved CSV has every po
   occurrence points in covered units. Use the numbers `unit_coverage` gives; never count rows yourself.
 - **The main gaps**: the first gaps, with their numbers of occurrences. Say how many there are in all
   (`summary.gap_units`) and that the full list is in `files.units_csv`.
+- **The map**: give the link `files.map` of `unit_coverage`. It opens a map of the gaps for choosing where
+  to collect: units coloured by status, the occurrences and accessions, the area searched outlined, aerial
+  photos, and waypoints (GPX/KML) for the field. The gap numbers on the map are the order of the gaps list.
+  Do not describe what the map looks like: you have not seen it.
 - **Sources, to acknowledge**: the map (title, publisher, licence, from `layer`), GBIF (cite "GBIF.org
   (date) GBIF Occurrence Search", with the `gbif_portal` link), and the banks that answered.
 - **Caveats** that apply: GBIF points capped; banks that failed; an alternative map used; occurrences
