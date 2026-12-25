@@ -40,6 +40,12 @@ gnl:unitKind a owl:DatatypeProperty ;
     rdfs:label "unit kind"@en ;
     rdfs:comment "What one unit of the layer is, in a word or two, e.g. \"province\", \"municipality\", \"Natura 2000 site\", \"potential vegetation series\". For a raster: what the value is, e.g. \"mean annual precipitation (mm)\"."@en .
 
+gnl:alternativeLayer a owl:ObjectProperty ;
+    rdfs:domain gnl:MapLayer ;
+    rdfs:range gnl:MapLayer ;
+    rdfs:label "alternative layer"@en ;
+    rdfs:comment "Another map layer with the same kind of units for the same area, usually from another publisher, to use when none of this layer's distributions can be read. Its unit identifiers and names are its own, so results made with it are not mixed with results made with this layer."@en .
+
 gnl:unitAttribute a owl:DatatypeProperty ;
     rdfs:domain dcat:Distribution ;
     rdfs:range xsd:string ;

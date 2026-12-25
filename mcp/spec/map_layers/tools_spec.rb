@@ -47,7 +47,7 @@ RSpec.describe 'map layer tools' do
   describe 'map_layers' do
     it 'lists every registered layer, with what an agent needs to choose one' do
       answer = data('map_layers')
-      expect(answer['count']).to eq(6) # the two vegetation parts are listed as their parent
+      expect(answer['count']).to eq(8) # the two vegetation parts are listed as their parent
       provinces_entry = answer['layers'].find { |l| l['unit_kind'] == 'province' }
       expect(provinces_entry).to include('layer' => provinces, 'publisher' => 'GADM',
                                          'license' => 'https://gadm.org/license.html',

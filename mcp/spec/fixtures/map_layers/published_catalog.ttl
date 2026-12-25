@@ -1,5 +1,5 @@
 # TEST COPY of fdp/catalogs/catalog.ttl from https://github.com/Germplasm-NET/germplasm-net-map-layers
-# (commit 0f46a8e, 2026-12-24), so the specs run offline against the records as published.
+# (commit 5ec1426, 2026-12-25), so the specs run offline against the records as published.
 # Refresh it when the records change: copy the file again and update this line.
 
 # The map layers of Alberto Cámara's gap-analysis notebook, described for the Germplasm.NET
@@ -43,7 +43,8 @@ this:catalog a dcat:Catalog ;
     dcat:keyword "map layers", "gap analysis", "germplasm", "DCAT" ;
     dcat:themeTaxonomy <http://inspire.ec.europa.eu/theme> ;
     dcat:theme inspire:au, inspire:br, inspire:mf, inspire:ps ;
-    dcat:dataset this:gadm-esp-2, this:gadm-esp-4, this:natura2000-es, this:vegetation-series-peninsula,
+    dcat:dataset this:gadm-esp-2, this:gadm-esp-4, this:geoboundaries-esp-adm2, this:geoboundaries-esp-adm3,
+        this:natura2000-es, this:vegetation-series-peninsula,
         this:vegetation-series-canarias, this:provenance-regions-es, this:precipitation-es ;
     # A dataset series is listed with dcat:resource (DCAT 3's general property; dcat:dataset is for
     # datasets, and every dataset here must have a distribution of its own).
@@ -56,8 +57,12 @@ this:access-open a dct:RightsStatement ; dct:description "This resource has no a
 
 this:germplasm-net a foaf:Organization ; foaf:name "Germplasm.NET" ; foaf:homepage <https://github.com/wilkinsonlab/germplasm.net> .
 <https://gadm.org/> a foaf:Organization ; foaf:name "GADM" .
+<https://www.geoboundaries.org/> a foaf:Organization ; foaf:name "geoBoundaries (William & Mary geoLab)" .
 <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> a foaf:Organization ;
     foaf:name "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO)"@es .
+
+<https://www.ine.es/ss/Satellite?L=0&c=Page&cid=1254735849170&p=1254735849170&pagename=Ayuda%2FINELayout> a dct:LicenseDocument ;
+    dct:description "The data licence of Spain's Instituto Nacional de Estadística (INE), as geoBoundaries states it for this layer: INE data may be reused, citing INE as the source."@en .
 
 <https://gadm.org/license.html> a dct:LicenseDocument ;
     dct:description "Free for academic and other non-commercial use; redistribution or commercial use not allowed without prior permission. Maps made from it may be published in academic articles."@en .
@@ -108,6 +113,8 @@ this:gadm-esp-2 a dcat:Dataset, gnl:MapLayer ;
     dct:publisher <https://gadm.org/> ;
     dct:license <https://gadm.org/license.html> ;
     dcat:landingPage <https://gadm.org/download_country.html> ;
+    # Used when GADM's file server cannot be reached (it was down on 2026-12-25).
+    gnl:alternativeLayer this:geoboundaries-esp-adm2 ;
     dcat:distribution this:gadm-esp-2-shp, this:gadm-esp-2-geojson .
 
 this:gadm-esp-2-shp a dcat:Distribution ;
@@ -156,6 +163,7 @@ this:gadm-esp-4 a dcat:Dataset, gnl:MapLayer ;
     dct:publisher <https://gadm.org/> ;
     dct:license <https://gadm.org/license.html> ;
     dcat:landingPage <https://gadm.org/download_country.html> ;
+    gnl:alternativeLayer this:geoboundaries-esp-adm3 ;
     dcat:distribution this:gadm-esp-4-shp, this:gadm-esp-4-geojson .
 
 this:gadm-esp-4-shp a dcat:Distribution ;
@@ -192,6 +200,75 @@ this:gadm-esp-4-geojson a dcat:Distribution ;
     gnl:unitAttribute "GID_4" ;
     gnl:labelAttribute "NAME_4" ;
     dct:license <https://gadm.org/license.html> .
+
+# ---- Provinces and municipalities (geoBoundaries): the alternatives to GADM --------------------
+# Added 2026-12-25, with Mark's agreement, as the layers assign_units uses when GADM cannot be read.
+# Checked that day on 9,110 GBIF points of Papaver rhoeas: the provinces agree with GBIF's own GADM
+# provinces for 99.89% of points (the rest lie on borders, with coordinates to about 1 km); the
+# simplified municipalities agree with geoBoundaries' full ones for 99.36%. The files are a fixed
+# geoBoundaries snapshot (its address names the build), so results can be repeated.
+
+this:geoboundaries-esp-adm2 a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dct:title "Spain: provinces (geoBoundaries, from INE)"@en ;
+    dct:description "The 52 provinces of Spain (including Ceuta and Melilla), from geoBoundaries (gbOpen ESP ADM2, build of 2026-11-02), which took them from Spain's Instituto Nacional de Estadística (INE), as of 2018. Names are written without accents (\"Leon\", \"Coruna\"). The alternative to GADM's provinces."@en ;
+    gnl:unitKind "province" ;
+    dcat:theme inspire:au ;
+    dct:spatial this:spain ;
+    dct:publisher <https://www.geoboundaries.org/> ;
+    dct:license <https://www.ine.es/ss/Satellite?L=0&c=Page&cid=1254735849170&p=1254735849170&pagename=Ayuda%2FINELayout> ;
+    dct:source <https://opendata.esri.es/datasets/inmigraci%C3%B3n-por-provincias-> ;
+    dct:bibliographicCitation "Runfola, D. et al. (2020) geoBoundaries: A global database of political administrative boundaries. PLoS ONE 15(4): e0231866. https://doi.org/10.1371/journal.pone.0231866"@en ;
+    dcat:landingPage <https://www.geoboundaries.org/countryDownloads.html> ;
+    dcat:distribution this:geoboundaries-esp-adm2-geojson .
+
+this:geoboundaries-esp-adm2-geojson a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:au ;
+    dct:publisher <https://www.geoboundaries.org/> ;
+    dct:type am:bulk-download ;
+    dct:description "How to get it: download the file (GeoJSON, WGS 84 longitude/latitude, full detail, about 43 MB). Units: shapeID, names: shapeName."@en ;
+    dct:title "GeoJSON (full detail)"@en ;
+    dcat:accessURL <https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ESP/ADM2/geoBoundaries-ESP-ADM2.geojson> ;
+    dcat:downloadURL <https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ESP/ADM2/geoBoundaries-ESP-ADM2.geojson> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/application/geo+json> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/OGC/1.3/CRS84> ;
+    gnl:unitAttribute "shapeID" ;
+    gnl:labelAttribute "shapeName" ;
+    dct:license <https://www.ine.es/ss/Satellite?L=0&c=Page&cid=1254735849170&p=1254735849170&pagename=Ayuda%2FINELayout> .
+
+this:geoboundaries-esp-adm3 a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dct:title "Spain: municipalities (geoBoundaries, from IGN)"@en ;
+    dct:description "The municipalities (municipios) of Spain, from geoBoundaries (gbOpen ESP ADM3, build of 2026-11-02), which took them from the Instituto Geográfico Nacional (IGN) via ESRI Spain's open data, as of 2018: 8,205 units, which include some shared territories besides the municipalities. Simplified outlines. The alternative to GADM's municipalities."@en ;
+    gnl:unitKind "municipality" ;
+    dcat:theme inspire:au ;
+    dct:spatial this:spain ;
+    dct:publisher <https://www.geoboundaries.org/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:source <https://opendata.esri.es/datasets/53229f5912e04f1ba6dddb70a5abeb72_0> ;
+    dct:bibliographicCitation "Runfola, D. et al. (2020) geoBoundaries: A global database of political administrative boundaries. PLoS ONE 15(4): e0231866. https://doi.org/10.1371/journal.pone.0231866"@en ;
+    dcat:landingPage <https://www.geoboundaries.org/countryDownloads.html> ;
+    dcat:distribution this:geoboundaries-esp-adm3-geojson .
+
+this:geoboundaries-esp-adm3-geojson a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:au ;
+    dct:publisher <https://www.geoboundaries.org/> ;
+    dct:type am:bulk-download ;
+    dct:description "How to get it: download the file (GeoJSON, WGS 84 longitude/latitude, simplified outlines, about 19 MB; the full-detail file, https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ESP/ADM3/geoBoundaries-ESP-ADM3.geojson, is 149 MB). Units: shapeID, names: shapeName."@en ;
+    dct:title "GeoJSON (simplified outlines)"@en ;
+    dcat:accessURL <https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ESP/ADM3/geoBoundaries-ESP-ADM3_simplified.geojson> ;
+    dcat:downloadURL <https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ESP/ADM3/geoBoundaries-ESP-ADM3_simplified.geojson> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/application/geo+json> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/OGC/1.3/CRS84> ;
+    gnl:unitAttribute "shapeID" ;
+    gnl:labelAttribute "shapeName" ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
 
 # ---- Natura 2000 sites (MITECO) -----------------------------------------------------------------
 

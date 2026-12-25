@@ -79,7 +79,7 @@ module MapLayers
                 unit_kind: first.call("#{GNL}unitKind"), themes: values(rows, "#{DCAT}theme"),
                 license: first.call("#{DCT}license"), **publisher(rows), source: first.call("#{DCT}source"),
                 landing_page: first.call("#{DCAT}landingPage"), bbox: area(rows), distributions: distributions,
-                parts: [])
+                parts: [], alternatives: values(rows, "#{GNL}alternativeLayer"))
     end
 
     # Every value of one property, from the one-row-per-value answer.

@@ -4,6 +4,42 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-25
+
+### Added
+- **`occurrence_points`**: saves every GBIF occurrence of a species in one or more areas (a country code, a
+  GADM id, or a place name GADM knows; several areas are joined) and answers with a summary and the key: no
+  points. Records without coordinates, with geospatial issues, or marked absent are left out; all kinds of
+  record are kept and counted. Up to 20,000 points, fetched four pages at a time (9,110 in 24 s); beyond
+  that, `capped` and a note say so. The nanopub credits GBIF and every contributing dataset.
+- **`unit_coverage`**: the comparison at the heart of a gap analysis. It takes two `assign_units` keys (wild
+  occurrences, bank accessions) made with the same layer and counts on every point: coverage as Alberto
+  Cámara's notebook defines it (units with both / units with occurrences), the gaps (most occurrences
+  first, each with the centre of its occurrences, ready for `collection_timing`), the covered units and
+  the units only the banks have. Lists are capped at 50, with the full list saved.
+- `assign_units` takes **`points_key`**: the key of a saved set of points (from `occurrence_points` or
+  `species_location`, whose converted decimal coordinates are used), up to 50,000 points, instead of
+  points written out. The nanopub cites the points file it read.
+- **Alternative layers** (`gnl:alternativeLayer`, new in the map-layers vocabulary): when none of a layer's
+  sources can be read, `assign_units` uses the alternative and says why in `notes`; `source.layer` names
+  the layer used and `source.layer_requested` the one asked for. GADM's provinces and municipalities now
+  have geoBoundaries' (from INE and IGN) as alternatives: GADM's file server has not answered since the
+  morning of 25 December. `unit_coverage` refuses to compare results made with different layers.
+- `skills/gap-analysis/SKILL.md` (repository root): the gap analysis as a Skill composed of these tools.
+- Two rules in the server's instructions to the model: never count or compute from the rows of a
+  shortened answer (use its summary, or pass its key), and pass keys between tools, never copied points.
+
+### Changed
+- A shortened bank answer's note reads "at most N rows a bank are shown" instead of "each bank shows its
+  first N".
+
+### Credits
+- Mark chose to build the end-to-end tools before the shapefile reader, after asking whether a gap
+  analysis could be done accurately from a chat window at all when tool answers are cut short; that
+  question is what keys between tools answer. He accepted geoBoundaries as GADM's backup on the condition
+  that it was accurate and fully credited, which is why it was checked point by point first, and asked
+  for the server to tell the model never to compute from shortened answers.
+
 ## [0.2.6] - 2026-12-25
 
 ### Changed

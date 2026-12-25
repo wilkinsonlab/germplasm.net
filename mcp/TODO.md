@@ -1,9 +1,9 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-25: 0.2.6 is LIVE on vps80 (deployed by Mark on 2026-12-25; tag `mcp-v0.2.6`):
-answers under about 12,000 tokens; species_location and iucn_endangerment_status save their results; a
-10 s open timeout. `https://vp.linkeddata.systems/mcp`
-serves eight tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
+State on 2026-12-25: 0.2.6 is LIVE on vps80 (deployed by Mark on 2026-12-25; tag `mcp-v0.2.6`). 0.3.0
+(the end-to-end gap analysis: `occurrence_points`, `unit_coverage`, keys between tools, geoBoundaries as
+GADM's alternative) is released, not yet deployed. `https://vp.linkeddata.systems/mcp`
+serves eight tools (ten from 0.3.0): `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
 `sparql_query`, `collection_timing`, `map_layers` and `assign_units`. A Claude.ai connector ("Germplasm
 MCPs") uses it. The VP still serves its own copies of the first six. The notebook copy ran against the live
 server the same day with the same results as Alberto's geopandas join.
@@ -65,7 +65,7 @@ server the same day with the same results as Alberto's geopandas join.
 - [x] **Keep MCP answers small** (Mark, 2026-12-25): done in 0.2.6. Every answer stays under about 12,000
       tokens (`core/answer_budget.rb`; README, "Answer size, and what it costs"); the bank tools save their
       complete results and answer with a summary and the first rows; the search tools cap their lists.
-      Still to do: slice 2's point sets (GBIF: 1,629 points for Papaver rhoeas) pass between tools as keys.
+      Slice 2's point sets now pass between tools as keys (0.3.0).
 - [x] **A publisher that never answers costs 2 minutes** (found 2026-12-25): fixed in 0.2.6, a 10 s open
       timeout.
 - [x] **The live map-layer cache was empty after each deploy** (2026-12-25): the compose file on vps80 (kept by
@@ -129,9 +129,18 @@ server the same day with the same results as Alberto's geopandas join.
 - **Declare UTF-8 when saving to the LDP** (`text/csv; charset=utf-8`, and the same for JSON and TriG),
   if Virtuoso's DAV keeps the parameter: check on a test folder, not the production one. Without it,
   clients guess, and Python's `requests` guesses Latin-1 (found 2026-12-24 in the gap-analysis notebook).
-- **Cherry on top of the gap analysis** (Mark, 2026-12-24): the released `collection_timing` tool answers
-  the question that follows a gap analysis, *when* to collect in each uncovered unit. Point to it in the
-  Skill's final step and in its documentation, once the gap-analysis tools give named gaps.
+- [x] **Cherry on top of the gap analysis** (Mark, 2026-12-24): done in 0.3.0. `unit_coverage` gives each
+  gap the centre of its occurrences, and the Skill's last step passes it to `collection_timing`.
+- [ ] **Try the Skill in Claude** (claude.ai: upload `skills/gap-analysis/` as a Skill) once 0.3.0 is
+  live; then in Hermes.
+- [ ] **GBIF citation for publications**: `occurrence_points` cites the search (GBIF.org, date, query). A
+  paper needs a GBIF download DOI, which needs a GBIF account; perhaps a tool that requests the download
+  with an account of Germplasm.NET's (Mark to decide).
+- [ ] **Which GBIF records count as "wild"?** `occurrence_points` keeps every kind, as Alberto's notebook
+  does, and counts them by kind (Papaver rhoeas: 4 living specimens and 2 material samples of 9,110). Ask
+  Alberto whether living specimens (botanic gardens, banks) should be left out.
+- [ ] **Move the older savers onto `core/saved_result.rb`** (`FlairGg::Publication`,
+  `MapLayers::Publication`, `GermplasmBankUtilities::Publication`), which repeat its work.
 - Nanopublications for the other tools (today only `collection_timing` writes one).
 - **Uptime monitoring, as a service of its own** (Mark, 2026-12-25): for every Germplasm.NET data service
   (bank services, map-layer publishers, the tools), not only the MCPs. Separately: one tool per registered

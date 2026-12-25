@@ -11,7 +11,8 @@ RSpec.describe MapLayers::Catalog do
 
   it 'finds every layer in the draft catalogue' do
     expect(described_class.all.map(&:unit_kind))
-      .to contain_exactly('province', 'municipality', 'Natura 2000 site', 'potential vegetation series',
+      .to contain_exactly('province', 'province', 'municipality', 'municipality', 'Natura 2000 site',
+                          'potential vegetation series',
                           'potential vegetation series', 'potential vegetation series', 'provenance region',
                           'mean annual precipitation (mm)')
   end
@@ -21,7 +22,8 @@ RSpec.describe MapLayers::Catalog do
     expect(provinces.to_h).to include(title: 'Spain: provinces (GADM 4.1, level 2)', unit_kind: 'province',
                                       license: 'https://gadm.org/license.html', publisher_name: 'GADM',
                                       bbox: [-18.2, 27.6, 4.4, 43.8],
-                                      themes: ['http://inspire.ec.europa.eu/theme/au'])
+                                      themes: ['http://inspire.ec.europa.eu/theme/au'],
+                                      alternatives: ["#{DraftIndex::BASE}geoboundaries-esp-adm2"])
   end
 
   it 'reads each distribution and works out its kind from standard DCAT terms' do
@@ -60,13 +62,15 @@ RSpec.describe MapLayers::Catalog do
 
   it 'narrows down by area' do
     canaries = [-16.5, 28.2, -16.3, 28.5]
-    expect(described_class.layers(covering: canaries, text: 'province').map(&:unit_kind)).to eq(['province'])
+    expect(described_class.layers(covering: canaries, text: 'province').map(&:title))
+      .to eq(['Spain: provinces (GADM 4.1, level 2)', 'Spain: provinces (geoBoundaries, from INE)'])
     expect(described_class.layers(covering: [100, 10, 101, 11])).to be_empty
   end
 
   it 'narrows down by theme and by words' do
     expect(described_class.layers(theme: 'ps').map(&:unit_kind)).to eq(['Natura 2000 site'])
-    expect(described_class.layers(text: 'Provinces GADM').map(&:unit_kind)).to eq(['province'])
+    expect(described_class.layers(text: 'provinces geoBoundaries').map(&:title))
+      .to eq(['Spain: provinces (geoBoundaries, from INE)'])
   end
 
   it 'asks the index at most once per cache period' do

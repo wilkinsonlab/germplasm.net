@@ -1,0 +1,67 @@
+---
+name: gap-analysis
+description: Ex situ conservation gap analysis of a plant species with the Germplasm.NET MCP tools - which areas (provinces, municipalities, protected sites, provenance regions...) where the species grows wild hold no germplasm bank accession. Use when someone asks where a species' gaps are, how well the banks cover it, or where to collect it next.
+---
+
+# Gap analysis with the Germplasm.NET tools
+
+A gap analysis compares where a species grows wild (GBIF occurrences) with where the germplasm banks
+collected it (accessions), area by area. **Coverage** is the share of areas with wild occurrences that also
+hold at least one accession; the **gaps** are the areas with occurrences and no accession: the
+collecting priorities.
+
+The tools do the counting on the server. You pass **keys** from one tool to the next, never points or rows:
+the answers are kept short, so the rows you see are often only the first ones.
+
+## Ask first (only what is missing)
+
+1. **The species**: a scientific name, e.g. "Papaver rhoeas".
+2. **The area** to analyse: one or more countries, regions or provinces, e.g. "Comunidad de Madrid".
+3. **The kind of area** to count in: province, municipality, protected site, provenance region... If the
+   user has no preference, start with provinces, then offer the others.
+
+## Steps
+
+1. `occurrence_points` with the species and `areas` → keep `files.key` (call it OCC). Read the summary:
+   how many GBIF records, and `capped` (then say the analysis covers only part of them).
+2. `species_location` with the species → keep `files.key` (call it ACC). Note which banks answered and
+   which failed.
+3. `map_layers` with words for the kind of area (e.g. "province") and a bounding box around the area →
+   choose one layer; keep its `layer` identifier.
+4. `assign_units` with that layer and `points_key` = OCC → keep `files.key` (call it A_OCC).
+5. `assign_units` with the **same** layer and `points_key` = ACC → keep `files.key` (A_ACC). If its notes
+   say an alternative layer was used, step 4 must have used it too: check that both answers name the same
+   `source.layer`, and if not, run step 4 again with the layer step 5 used.
+6. `unit_coverage` with `occurrences_key` = A_OCC and `accessions_key` = A_ACC.
+7. Report (below). To compare another kind of area, repeat steps 3 to 6 with another layer: steps 1 and 2
+   need not be repeated.
+
+## The report
+
+- **Coverage**: `summary.coverage_percent` (covered units of occurrence units), and the share of
+  occurrence points in covered units. Use the numbers `unit_coverage` gives; never count rows yourself.
+- **The main gaps**: the first gaps, with their numbers of occurrences. Say how many there are in all
+  (`summary.gap_units`) and that the full list is in `files.units_csv`.
+- **Sources, to acknowledge**: the map (title, publisher, licence, from `layer`), GBIF (cite "GBIF.org
+  (date) GBIF Occurrence Search", with the `gbif_portal` link), and the banks that answered.
+- **Caveats** that apply: GBIF points capped; banks that failed; an alternative map used; occurrences
+  are records, not a census (well-visited places have more); accessions without coordinates are left out.
+- **Keys**: the `unit_coverage` key, written out in full as "Notebook key", so the analysis can be opened
+  in a notebook or cited. Its nanopublication links back to every source.
+
+## Then: when to collect
+
+For the main gaps, offer `collection_timing`: the species, and the gap's `centre` as latitude and longitude
+with a `radius_km` that fits the unit (about 30 km for a province, 10 km for a municipality), or, for a
+province or community, its name in `places`. It says in which months the species has been found,
+flowering or in seed, there: a list of gaps becomes a collecting plan. (It covers Spain only.)
+
+## Example
+
+"Where are the gaps for Papaver rhoeas in Madrid and Castilla-La Mancha, by provenance region?"
+→ occurrence_points(species_name "Papaver rhoeas", areas ["Comunidad de Madrid", "Castilla-La Mancha"])
+→ species_location(species_name "Papaver rhoeas")
+→ map_layers(words "provenance") → the provenance-regions layer
+→ assign_units(layer, points_key OCC) and assign_units(layer, points_key ACC)
+→ unit_coverage(occurrences_key A_OCC, accessions_key A_ACC)
+→ coverage, the main gaps, sources and keys; then offer collection_timing for the first gaps.

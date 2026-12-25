@@ -8,10 +8,13 @@ The FLAIR-GG Virtual Platform is one of its data sources, alongside public servi
 Online, GBIF and iNaturalist, with Spanish sources (IEPNB, MITECO) to come. It talks to each of them
 over its public API, so it can be deployed separately from any of them.
 
-Status: **0.2.6, released 2026-12-25** (tag `mcp-v0.2.6`, image `markw/germplasm-net-mcp:0.2.6`), live at
-https://vp.linkeddata.systems/mcp. All of the FLAIR-GG VP's MCP tools have been moved here, with the same
+Status: **0.3.0, released 2026-12-25** (tag `mcp-v0.3.0`, image `markw/germplasm-net-mcp:0.3.0`), to be
+deployed at https://vp.linkeddata.systems/mcp. All of the FLAIR-GG VP's MCP tools have been moved here, with the same
 names and wording; the VP still serves its own copies until the agents are moved over. 0.2.0 added the first
-gap-analysis tools, `map_layers` and `assign_units`; shapefile and WMS layers come next (see `TODO.md`).
+gap-analysis tools, `map_layers` and `assign_units`; 0.3.0 completes the chain with `occurrence_points` and
+`unit_coverage`, so a whole gap analysis runs through the tools (the Skill:
+[`skills/gap-analysis/SKILL.md`](../skills/gap-analysis/SKILL.md)). Shapefile and WMS layers come next (see
+`TODO.md`).
 
 Every tool is also a plain data service at its own address, `/mcp/tools/<name>` (GET with query parameters,
 or POST with the arguments as JSON), with its own OpenAPI document and its own DCAT record in the Lean FDP
@@ -39,7 +42,9 @@ the FLAIR-GG repository to build and run the VP:
 | `iucn_endangerment_status` | The IUCN categories every FLAIR-GG bank lists for its species, with counts per category; saves every row, the answer and a nanopub in the LDP | `flair_gg/` (the banks) |
 | `sparql_query` | Read-only SPARQL over the FDP Index (the Lean FDP Index; no token needed) | `flair_gg/` (FDP Index) |
 | `map_layers` | Lists the maps (layers) points can be placed in, e.g. provinces or protected sites, from DCAT records in the FDP Index | `map_layers/` (FDP Index) |
-| `assign_units` | Places points in a layer's units, reading the map from its publisher's own files or web service; saves a CSV, the answer and a nanopub acknowledging the map | `map_layers/` (the publishers) |
+| `assign_units` | Places points in a layer's units, reading the map from its publisher's own files or web service (or an alternative publisher's, when the first cannot be read); takes the points by key or written out; saves a CSV, the answer and a nanopub acknowledging the map | `map_layers/` (the publishers) |
+| `occurrence_points` | Saves every GBIF occurrence of a species in one or more areas (country, GADM area or place name) and returns the key, for `assign_units` | `gbif/` (GBIF) |
+| `unit_coverage` | Gap analysis: compares two `assign_units` results (wild occurrences, bank accessions) unit by unit: coverage, the gaps with their centres, units only the banks have | `map_layers/` (saved results) |
 | `collection_timing` | When to collect a species in Spanish areas: bank collecting dates, GBIF and iNaturalist by month, with a chart; saves the records, the answer and a nanopub in the LDP | `germplasm_bank_utilities/` (the banks, `gbif/`, `inaturalist/`) |
 
 `GET /` lists the tools with their one-line summaries. `GET /charts/collection-timing.svg?d=...` and
@@ -74,6 +79,32 @@ were left out:
 
 The same answer comes back through MCP and through each tool's own web address. The server logs each
 answer's size, with a warning if one is ever over the limit.
+
+### Passing results between tools: keys
+
+A model never needs to copy data from one answer into the next call. Tools that save their results return
+`files.key`, and the tools that build on them take that key:
+
+```
+occurrence_points ─┐ points_key                     occurrences_key
+species_location ──┴──────────> assign_units (layer) ──────────────> unit_coverage
+                                                    accessions_key
+```
+
+So a gap analysis is complete even when every answer the model sees is shortened: the counting happens on
+the server, on every point. Measured on 25 December 2026, Papaver rhoeas in Alberto Cámara's five
+autonomous communities, against the IEPNB provenance regions:
+
+| Step | Answer | Time |
+|---|---|---|
+| `occurrence_points` (9,110 GBIF points) | 1,755 characters | 24 s |
+| `species_location` (5 accessions) | 2,547 characters | 5 s |
+| `assign_units`, the 9,110 points | 4,369 characters | 22 s |
+| `assign_units`, the 5 accessions | 2,863 characters | 2 s |
+| `unit_coverage` (30 regions with occurrences, 5 covered: 16.7%) | 5,861 characters | under 1 s |
+
+The coverage was checked independently from the saved CSVs with pandas (same 30 regions, 5 covered).
+Keys name files in this server's own LDP folder only; a key from another server cannot be read.
 
 ## Running it
 

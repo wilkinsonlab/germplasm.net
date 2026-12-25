@@ -17,7 +17,7 @@ module MapLayers
       #{PREFIXES}SELECT DISTINCT ?layer ?p ?o ?name ?bbox WHERE {
         ?layer a gnl:MapLayer .
         VALUES ?p { dct:title dct:description gnl:unitKind dcat:theme dct:license dct:publisher dct:source
-                    dcat:landingPage dct:spatial }
+                    dcat:landingPage dct:spatial gnl:alternativeLayer }
         ?layer ?p ?o .
         OPTIONAL { ?o foaf:name ?name }
         OPTIONAL { ?o dcat:bbox ?bbox }

@@ -59,15 +59,21 @@ Mark Wilkinson's direction (2026-12-24):
 ```
  Skill (SKILL.md)  "where are the gaps for species X in region R?"
    |
-   |-- occurrence_points   GBIF records of X in R            -> point-set key      (slice 2)
-   |-- accession_points    bank accessions of X              -> point-set key      (slice 2)
-   |-- map_layers          which layers cover R? (DCAT)      -> layer list         (slice 1, now)
-   |-- assign_units        points + layer -> unit per point  -> saved key          (slice 1, now)
-   |-- unit_coverage       covered units, and the GAPS       -> table              (slice 2)
+   |-- occurrence_points   GBIF records of X in R            -> point-set key      (0.3.0)
+   |-- species_location    bank accessions of X              -> point-set key      (0.2.6; its saved CSV
+   |                                                                                is read as points)
+   |-- map_layers          which layers cover R? (DCAT)      -> layer list         (0.2.0)
+   |-- assign_units        point-set key + layer             -> saved key          (0.2.0; keys 0.3.0)
+   |-- unit_coverage       two assign_units keys: coverage,  -> summary + key      (0.3.0)
+   |                       the GAPS (with centres)
+   |-- collection_timing   when to collect in a gap          -> summary + key      (released earlier)
    `-- points_within / similar_accessions                     (slice 3: recuperation)
 ```
 
-Tools pass **keys** to each other (files saved in the LDP), not long lists, because agents garble long data.
+Tools pass **keys** to each other (files saved in the LDP), not long lists, because agents garble long data
+and answers are shortened to stay within about 12,000 tokens. The Skill is
+[`../skills/gap-analysis/SKILL.md`](../skills/gap-analysis/SKILL.md). An `accession_points` tool turned out
+to be unnecessary: `species_location` already saves the banks' points, with decimal coordinates.
 
 ## Where things are
 
@@ -81,14 +87,19 @@ Tools pass **keys** to each other (files saved in the LDP), not long lists, beca
 | `map_layers/fetcher.rb` | Brings publishers' files to a disk cache: streamed download, size cap, reuse for 24 h, then a cheap "changed since?" check; falls back to the cached copy (flagged `stale`) when the publisher is down; extracts zip members once. Its `Download` record (URL, retrieved, Last-Modified, ETag) is what the nanopub will cite |
 | `map_layers/layer.rb` | `Layer` and `Distribution`, built from DCAT records. A distribution works out its kind (`:wfs`, `:wms`, `:shapefile`, `:geojson`, zipped or not) from standard DCAT terms: the access service's OGC service type, or the IANA media type. A layer published in pieces is a parent with `parts` (a DCAT 3 dataset series: members say `dcat:inSeries`, or the parent says `dct:hasPart`) |
 | `map_layers/catalog.rb`, `map_layers/catalog_queries.rb` | Finds layers in the FDP Index with three SPARQL queries (layers; their distributions; which layers are parts of another), one row per value, regrouped in Ruby. Filters by area covered, words and INSPIRE theme, and lists a parent instead of its parts. Cached 10 minutes |
-| `../vocab/map-layers.ttl` | Our small vocabulary (`gnl:`), only for what DCAT lacks: `MapLayer`, `unitKind`, `unitAttribute`, `labelAttribute`, `filterAttribute`/`filterValue`, `packagedFile`, `featureType` |
+| `../vocab/map-layers.ttl` | Our small vocabulary (`gnl:`), only for what DCAT lacks: `MapLayer`, `unitKind`, `unitAttribute`, `labelAttribute`, `filterAttribute`/`filterValue`, `packagedFile`, `featureType`, `alternativeLayer` (0.3.0) |
 | `spec/fixtures/map_layers/published_catalog.ttl` | A test copy of the published layer records (`fdp/catalogs/catalog.ttl` of `Germplasm-NET/germplasm-net-map-layers`), so the specs run offline against exactly what is published. Refresh it when the records change. In that repository the vegetation parent is a `dcat:DatasetSeries` listed with `dcat:resource`, because the template's shapes require a distribution on every `dcat:Dataset`; every distribution has the template's access method and a "How to get it:" recipe |
 | `spec/map_layers/catalog_spec.rb` | Runs the catalogue's real queries against the draft records with an in-memory SPARQL engine (the `sparql` gem, test-only) |
 | `map_layers/wfs.rb` | Asks a WFS for the units in the points' box only. Uses WFS 1.0.0 (always longitude first) and swaps coordinates back, with a note, if a server answers latitude first anyway |
 | `map_layers/reader.rb` | Reads one distribution near the points, whatever its kind; returns the units, every download used, and notes. Kinds not supported yet raise `Unsupported` |
 | `map_layers/assignment.rb` | The worker behind `assign_units`: tries the layer's distributions in order (WFS, shapefile, GeoJSON) until one can be read, and places every point in every unit containing it. For a parent, does each part that covers the points and merges the units |
 | `map_layers/publication.rb` | Saves a result in the LDP: CSV (one row per point and unit), JSON answer, and a nanopub whose provenance names the exact copy of the publisher's map used (address, retrieved, Last-Modified, ETag, stale or not), the distribution it is a copy of, and the layer's (or part's) licence and publisher |
-| `map_layers/map_layers_tool.rb`, `map_layers/assign_units.rb` | The two MCP tools: `map_layers` (list layers covering an area, by words or INSPIRE theme) and `assign_units` (a layer + up to 5,000 points) |
+| `map_layers/map_layers_tool.rb`, `map_layers/assign_units.rb` | The two MCP tools: `map_layers` (list layers covering an area, by words or INSPIRE theme) and `assign_units` (a layer + a saved point set's key, up to 50,000 points, or up to 5,000 points written out). When no source of a layer can be read, `Assignment.run_with_alternatives` tries its `gnl:alternativeLayer`s (GADM's provinces and municipalities have geoBoundaries') |
+| `map_layers/point_set.rb` | Reads a saved set of points by key: any saved CSV with coordinates (`decimal_latitude`/`decimal_longitude` first, as `species_location` saves them; else `latitude`/`longitude`) |
+| `map_layers/unit_coverage.rb` | The gap-analysis comparison: two `assign_units` keys made with the same layer; coverage as the notebook defines it, gaps with the centre of their occurrences, covered and bank-only units; lists capped at 50, everything saved |
+| `gbif/occurrence_points.rb` | GBIF occurrences of a species in areas (country code, GADM id, or a place name resolved by GBIF's GADM search), fetched four pages at a time, up to 20,000; saved, never returned |
+| `core/saved_result.rb` | The shared saver of the new tools (CSV, JSON, nanopub under one key) and `SavedResult.load(key)`, which reads a result back from this server's own LDP folder only. The older savers could move onto it |
+| `spec/map_layers/gap_analysis_spec.rb`, `spec/gbif/occurrence_points_spec.rb` | The key chain end to end with an in-memory LDP: points by key, the geoBoundaries fallback, coverage counts, the nanopubs' links; GBIF paging, capping, area names |
 | `spec/map_layers/tools_spec.rb` | Both tools end to end through the MCP handler: GADM GeoJSON (after the shapefile is skipped), the IEPNB WFS (normal, latitude-first, down), saving and the nanopub |
 | `core/http_download.rb` | The streaming, conditional, redirect-following download behind the fetcher |
 | `core/query_arguments.rb`, `core/tool_routes.rb` | Every tool as a plain web service at `/mcp/tools/<name>`: query parameters typed by the tool's schema, and the route helpers |
@@ -158,6 +169,24 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.3.0, released, not yet deployed): **slice 2, the end-to-end gap analysis**, built before
+  slice 1b (shapefiles) at Mark's choice, after he asked whether an accurate gap analysis could be done from
+  a chat window at all when answers are shortened. The answer is keys: `occurrence_points` (new),
+  `species_location` → `assign_units` (`points_key`, new) → `unit_coverage` (new), with the Skill in
+  `../skills/gap-analysis/SKILL.md`, and two new rules in the server's instructions (never compute from a
+  shortened answer's rows; pass keys, never copied points). Run locally against the real banks, GBIF and
+  IEPNB, with a stand-in LDP: Papaver rhoeas in Alberto's five communities, 9,110 GBIF points (24 s), 5
+  accessions; provenance regions: 30 with occurrences, 5 covered, **16.7%** (checked independently from the
+  saved CSVs with pandas). Alberto's notebook reports 14.3% for provenance regions, from at most 500 GBIF
+  records per community (2,500 at most): the difference is the sample, not the method; the notebook copy
+  now has a cell that runs the tools on his own GBIF points, for a like-for-like comparison. The first gap's
+  centre went straight into `collection_timing` (flowering April to May, peak May). geoBoundaries' provinces
+  and municipalities were added as GADM's alternatives (`gnl:alternativeLayer`), after checking them: on
+  the 9,110 points, its provinces agree with GBIF's own GADM provinces for 99.89% of points (the 10 others
+  lie on borders, with coordinates to about 1 km); its simplified municipalities agree with its full ones
+  for 99.36%. Reading them takes about 150 MB and 100 MB at peak. New records: the two layers (map-layers
+  FDP), the two tools (tools FDP; classes `MCP_occurrence_points` and `MCP_unit_coverage` in the FLAIR-GG
+  Application Ontology).
 - 2026-12-25 (0.2.6, deployed by Mark the same day; checked live: iucn 35,616 characters, shortened, its saved
   CSV complete with 447 rows and the same counts; Narcissus 86 records, saved): answer sizes, as Mark decided: under about 12,000 tokens
   each (his figure, from about $4 per million input tokens: at most about $0.05 an answer), documented in

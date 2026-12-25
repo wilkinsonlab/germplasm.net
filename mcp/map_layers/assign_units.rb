@@ -1,6 +1,7 @@
 require_relative '../core/tool'
 require_relative 'assignment'
 require_relative 'catalog'
+require_relative 'point_set'
 require_relative 'publication'
 
 module MapLayers
@@ -21,14 +22,16 @@ module MapLayers
               'or protected site each point is in.'
 
       description <<~TEXT
-        Use map_layers first to choose the layer, then pass its identifier here with your points (decimal latitude and longitude). The map is read from its publisher's own files or web service.
+        Use map_layers first to choose the layer, then pass its identifier here with the points: either points_key, the key of a saved set of points (from occurrence_points or species_location: the usual way, since every point is used however many there are), or points, a short list written out (decimal latitude and longitude). Never copy points out of another answer into points: pass its key. The map is read from its publisher's own files or web service. If none of them can be read and the layer has an alternative (another publisher's map of the same units), the alternative is used and notes say so.
 
         The answer:
         - summary: how many points, how many fell in at least one unit, how many in none (at sea, outside the map), and units: each unit with its label and number of points, most first, at most #{UNITS_SHOWN} (units_total and units_not_shown say how many there are beyond that; all are in the saved files). A point can be in several units when units overlap (Natura 2000 sites do).
         - points: each point with its units, when there are at most #{POINTS_SHOWN} points; otherwise only in the saved files.
-        - source: the map used (layer, title, publisher, license, the distribution and the file's address, when it was retrieved). Tell the user which map was used and acknowledge its publisher and licence.
+        - source: the map used (layer, title, publisher, license, the distribution and the file's address, when it was retrieved; layer_requested when an alternative was used; points: the key the points came from). Tell the user which map was used and acknowledge its publisher and licence.
         - notes: things to tell the user, e.g. that a source was down and another, or an older copy, was used.
         - files: key, assignments_csv (one row per point and unit), answer_json and nanopub (where the results came from). Write the key out in full as "Notebook key". files is null when this server keeps no files.
+
+        For a gap analysis, place the wild occurrences and the bank accessions in the same layer, then pass both keys to unit_coverage.
       TEXT
 
       # Saves three public files per call (CSV, answer, nanopub).
@@ -36,24 +39,34 @@ module MapLayers
 
       param :layer, required: true, type: 'string',
                     description: 'The layer identifier, exactly as map_layers gives it.'
-      param :points, required: true, type: 'array', minItems: 1, maxItems: Assignment::MAX_POINTS,
+      param :points_key, type: 'string',
+                         description: 'The key of a saved set of points, exactly as occurrence_points or ' \
+                                      "species_location gave it. Up to #{PointSet::MAX_POINTS} points. Give this " \
+                                      'or points, not both.'
+      param :points, type: 'array', minItems: 1, maxItems: Assignment::MAX_POINTS,
                      items: { type: 'object', required: %w[latitude longitude],
                               properties: { id: { type: 'string' }, latitude: { type: 'number' },
                                             longitude: { type: 'number' } } },
                      description: 'The points: [{"id": "BGV001", "latitude": 40.41, "longitude": -3.70}, ...]. ' \
-                                  'id is optional (your own label, e.g. an accession number).'
+                                  'id is optional (your own label, e.g. an accession number). Only for a few ' \
+                                  'points typed in; for another tool\'s points, give points_key.'
 
       example 'Two points to provinces',
               layer: 'https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#gadm-esp-2',
               points: [{ id: 'BGV001', latitude: 40.41, longitude: -3.70 },
                        { id: 'BGV002', latitude: 41.65, longitude: -0.88 }]
+      example 'Points saved by occurrence_points, to provinces',
+              layer: 'https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#gadm-esp-2',
+              points_key: '00000000-0000-4000-8000-000000000001'
 
       def self.run(args)
         layer = Catalog.find(args['layer'].to_s.strip)
         raise Mcp::ToolError, "Unknown layer #{args['layer']}. Call map_layers and use a layer it lists." unless layer
 
-        assignment = Assignment.new(layer, args['points']).run
-        answer(assignment)
+        points, from = points(args)
+        assignment = Assignment.run_with_alternatives(layer, points, find: ->(iri) { Catalog.find(iri) },
+                                                                     max: [points.size, 1].max)
+        answer(assignment, from)
       rescue ArgumentError => e
         raise Mcp::ToolError, e.message
       rescue NoSource => e
@@ -63,12 +76,34 @@ module MapLayers
                                 'Try again later.'
       end
 
+      # [points, where they came from (nil when given in the call)]
+      def self.points(args)
+        key = args['points_key'].to_s.strip
+        given = !Mcp::Tool.blank?(args['points'])
+        raise Mcp::ToolError, 'Give points_key or points, not both.' if given && !key.empty?
+        raise Mcp::ToolError, 'Give points_key (a saved set of points) or points.' if !given && key.empty?
+        return [Assignment.points(args['points']).map(&:to_h), nil] if given
+
+        saved_points(key)
+      end
+
+      def self.saved_points(key)
+        set = PointSet.load(key)
+        raise Mcp::ToolError, "The points saved under #{key} have no usable coordinates." if set[:points].empty?
+
+        [set[:points], set]
+      end
+
       # The saved answer is complete; the one returned is bounded (see
       # POINTS_SHOWN, UNITS_SHOWN).
-      def self.answer(assignment)
-        full = { 'summary' => assignment.summary, 'source' => source(assignment), 'notes' => assignment.notes,
+      def self.answer(assignment, from = nil)
+        notes = assignment.notes.dup
+        if from && from[:without_coordinates].positive?
+          notes << "#{from[:without_coordinates]} rows of the saved set had no usable coordinates and were left out."
+        end
+        full = { 'summary' => assignment.summary, 'source' => source(assignment, from), 'notes' => notes,
                  'points' => assignment.rows }
-        files = save(assignment, full)
+        files = save(assignment, full, from)
         bounded(full).merge('files' => files)
       end
 
@@ -83,12 +118,15 @@ module MapLayers
                                                         'units_not_shown' => units.size - UNITS_SHOWN))
       end
 
-      def self.source(assignment)
+      def self.source(assignment, from = nil)
         layer = assignment.layer
         { 'layer' => layer.iri, 'title' => layer.title, 'unit_kind' => layer.unit_kind,
+          'layer_requested' => assignment.requested&.iri,
           'publisher' => layer.publisher_name || layer.publisher, 'license' => layer.license,
           'distribution' => distributions(assignment), 'files' => assignment.downloads.map(&:url),
-          'retrieved' => assignment.downloads.map(&:retrieved).compact.min }.compact
+          'retrieved' => assignment.downloads.map(&:retrieved).compact.min,
+          'points' => from && { 'key' => from[:key], 'csv' => from[:url], 'made_by' => from[:source_tool] }.compact }
+          .compact
       end
 
       # What was read; for a parent layer, each part's name first.
@@ -100,10 +138,10 @@ module MapLayers
       end
 
       # The three public files, or nil when this server has no LDP.
-      def self.save(assignment, answer)
+      def self.save(assignment, answer, from = nil)
         return unless LdpStore.configured?
 
-        Publication.new(assignment).publish(answer).transform_keys(&:to_s)
+        Publication.new(assignment, points_url: from && from[:url]).publish(answer).transform_keys(&:to_s)
       rescue Http::Error => e
         { 'error' => "The results could not be saved (#{e.message}); the answer above is still valid." }
       end

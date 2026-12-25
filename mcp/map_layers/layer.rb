@@ -62,8 +62,12 @@ module MapLayers
   # Balearics, and the Canaries) is a parent with +parts+ instead: a DCAT
   # dataset series, whose members say dcat:inSeries (or dct:hasPart from the
   # parent). Each part is a layer in its own right.
+  # +alternatives+: IRIs of layers with the same kind of units for the same
+  # area from another publisher (gnl:alternativeLayer), used when none of
+  # this layer's sources can be read (Assignment.run_with_alternatives).
   Layer = Struct.new(:iri, :title, :description, :unit_kind, :themes, :license, :publisher, :publisher_name,
-                     :source, :landing_page, :bbox, :distributions, :parts, keyword_init: true) do
+                     :source, :landing_page, :bbox, :distributions, :parts, :alternatives,
+                     keyword_init: true) do
     # Does the layer cover this bounding box (at least in part)? Yes when
     # either is unknown.
     def covers?(box)
@@ -90,7 +94,8 @@ module MapLayers
     def summary
       { 'layer' => iri, 'title' => title, 'unit_kind' => unit_kind, 'publisher' => publisher_name || publisher,
         'license' => license, 'source' => source, 'themes' => themes, 'covers' => bbox,
-        'parts' => (parts.map(&:title) if parts.any?), 'formats' => formats }.compact
+        'parts' => (parts.map(&:title) if parts.any?), 'formats' => formats,
+        'alternatives' => (alternatives if Array(alternatives).any?) }.compact
     end
 
     # The kinds of source it can be read from (its parts', for a parent).

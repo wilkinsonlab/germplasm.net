@@ -28,9 +28,12 @@ module MapLayers
 
     attr_reader :key
 
-    def initialize(assignment, key: SecureRandom.uuid)
+    # @param points_url [String, nil] the saved CSV the points came from
+    #   (PointSet), cited as used and as a source of the results
+    def initialize(assignment, key: SecureRandom.uuid, points_url: nil)
       @assignment = assignment
       @key = key
+      @points_url = points_url
     end
 
     # @param answer [Hash] the tool's answer (without these links)
@@ -83,6 +86,7 @@ module MapLayers
       pub.assertion(url, dct(:identifier), "sha256:#{Digest::SHA256.hexdigest(body)}")
       pub.assertion(url, dct(:title), title)
       pub.assertion(url, prov(:wasDerivedFrom), Nanopub.iri(@assignment.layer.iri))
+      pub.assertion(url, prov(:wasDerivedFrom), Nanopub.iri(@points_url)) if @points_url
     end
 
     def provenance(pub, layer)
@@ -93,6 +97,7 @@ module MapLayers
       pub.provenance(activity, prov(:endedAtTime), Nanopub.date_time(@assignment.finished))
       pub.provenance(activity, prov(:wasAssociatedWith), Nanopub::AGENT)
       pub.provenance(activity, dct(:description), METHOD)
+      pub.provenance(activity, prov(:used), Nanopub.iri(@points_url)) if @points_url
       describe_layer(pub, layer, @assignment.layer)
       copies = 0
       @assignment.sources.each do |source|

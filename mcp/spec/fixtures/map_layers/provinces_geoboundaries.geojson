@@ -1,0 +1,6 @@
+{"type": "FeatureCollection", "features": [
+ {"type": "Feature", "properties": {"shapeID": "GB-ALPHA", "shapeName": "Alpha (gB)"},
+  "geometry": {"type": "Polygon", "coordinates": [[[-4, 40], [-3, 40], [-3, 41], [-4, 41], [-4, 40]]]}},
+ {"type": "Feature", "properties": {"shapeID": "GB-BETA", "shapeName": "Beta (gB)"},
+  "geometry": {"type": "Polygon", "coordinates": [[[-3, 40], [-2, 40], [-2, 41], [-3, 41], [-3, 40]]]}}
+]}

@@ -56,4 +56,14 @@ module LdpStore
   def get_json(name)
     Http.get_json(url_for(name))
   end
+
+  # @return [String] a saved text file (CSV), decoded as the UTF-8 it was
+  #   written in, whatever charset the LDP declares (or not)
+  # @raise [Http::Error] status 404 if there is none
+  def get_text(name)
+    text = Http.get_text(url_for(name)).dup.force_encoding(Encoding::UTF_8)
+    raise Http::Error, "#{name} is not UTF-8 text" unless text.valid_encoding?
+
+    text.delete_prefix("\uFEFF")
+  end
 end

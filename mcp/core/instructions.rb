@@ -18,5 +18,9 @@ module Mcp
     4. If a tool returns an error, read it: it says what was wrong. Fix the call and retry once. If it says a
        source is down, tell the user; do not guess the answer.
     5. Call ONE tool at a time.
+    6. When an answer says it was shortened, never count, total or compute anything from the rows it shows: use its
+       summary, or pass its key to a tool that takes keys.
+    7. To give one tool's results to another, pass the key (files.key), e.g. occurrence_points' key to assign_units
+       as points_key. Never copy points or rows from one answer into another call.
   TEXT
 end

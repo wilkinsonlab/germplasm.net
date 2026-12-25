@@ -31,7 +31,8 @@ module FlairGg
     def shortened(answer, banks, shown, where)
       left = banks.values.sum { |result| [rows(result).size - shown, 0].max }
       answer.merge('banks' => first_rows(banks, shown),
-                   'notes' => [Mcp::AnswerBudget.note("#{left} rows (each bank shows its first #{shown})", where)])
+                   'notes' => [Mcp::AnswerBudget.note("#{left} rows (at most #{shown} rows a bank are shown)",
+                                                      where)])
     end
 
     def where(files)

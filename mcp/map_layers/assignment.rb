@@ -20,6 +20,7 @@ module MapLayers
   # part: every part covering the points is read, and each point gets the
   # units of all of them.
   class Assignment
+    # Points given in the call itself; a saved set (PointSet) may have more.
     MAX_POINTS = 5_000
     PREFERENCE = { wfs: 0, shapefile: 1, geojson: 2 }.freeze
     # Degrees added around the points' box, so units whose edge is just
@@ -31,13 +32,47 @@ module MapLayers
     # the downloads (files, or WFS answers) that the nanopub cites.
     Source = Struct.new(:layer, :distribution, :downloads)
 
-    attr_reader :layer, :points, :sources, :notes, :rows, :started, :finished
+    attr_reader :layer, :points, :sources, :notes, :rows, :started, :finished, :requested
 
     # @param points [Array<Hash>] {"id", "latitude", "longitude"} each
+    # @param max [Integer] the most points accepted
     # @raise [ArgumentError] for points that cannot be used
-    def initialize(layer, points)
+    def initialize(layer, points, max: MAX_POINTS)
       @layer = layer
-      @points = Assignment.points(points)
+      @points = Assignment.points(points, max: max)
+    end
+
+    # Like #run, but when none of the layer's sources can be read, its
+    # alternative layers (gnl:alternativeLayer: the same kind of units for
+    # the same area, from another publisher) are tried in turn. The answer
+    # then says which layer was used instead, and why: its units and names
+    # are the alternative's own.
+    # @param find [Proc] layer IRI => Layer (Catalog.find)
+    # @return [Assignment] the one that worked; +requested+ is set when it
+    #   is an alternative's
+    # @raise [NoSource] with every reason, if none could be read
+    def self.run_with_alternatives(layer, points, find:, max: MAX_POINTS, now: Time.now)
+      new(layer, points, max: max).run(now: now)
+    rescue NoSource => e
+      reasons = [e.message]
+      Array(layer.alternatives).each do |iri|
+        alternative = find.call(iri) or next
+        begin
+          return new(alternative, points, max: max).run(now: now).instead_of(layer, e.message)
+        rescue NoSource => alt_error
+          reasons << alt_error.message
+        end
+      end
+      raise NoSource, reasons.join(' ')
+    end
+
+    # Marks this as standing in for the layer asked for.
+    def instead_of(asked, reason)
+      @requested = asked
+      by = layer.publisher_name || layer.publisher
+      @notes.unshift("#{reason} So the alternative layer \"#{layer.title}\"#{" (#{by})" if by} was used " \
+                     "instead: its units and names are its own, not those of \"#{asked.title}\".")
+      self
     end
 
     # @return [Assignment] self, with rows, sources and notes
@@ -81,10 +116,10 @@ module MapLayers
 
     # Checks and converts the points given to the tool.
     # @raise [ArgumentError]
-    def self.points(list)
+    def self.points(list, max: MAX_POINTS)
       list = Array(list)
       raise ArgumentError, 'Give at least one point.' if list.empty?
-      raise ArgumentError, "Give at most #{MAX_POINTS} points in one call." if list.size > MAX_POINTS
+      raise ArgumentError, "Give at most #{max} points in one call." if list.size > max
 
       list.each_with_index.map { |point, i| point(point, i + 1) }
     end
@@ -142,7 +177,9 @@ module MapLayers
     # Each part covering the points, as an assignment of its own; then each
     # point gets the units of every part.
     def run_parts(now)
-      done = covering_parts.map { |part| Assignment.new(part, points.map(&:to_h)).run(now: now) }
+      done = covering_parts.map do |part|
+        Assignment.new(part, points.map(&:to_h), max: points.size).run(now: now)
+      end
       @sources = done.flat_map(&:sources)
       @notes = done.flat_map { |part| part.notes.map { |note| "#{part.layer.title}: #{note}" } }
       @rows = merged_rows(done)
