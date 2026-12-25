@@ -1,8 +1,8 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-25: 0.2.3 is LIVE on vps80 (deployed by Mark on 2026-12-25, with VP 0.4.12; tag
-`mcp-v0.2.3`), from the VP's docker-compose file: every VP form field pre-filled, places and a circle
-together in collection_timing, OpenAPI documents describe only the GET. `https://vp.linkeddata.systems/mcp`
+State on 2026-12-25: 0.2.4 is LIVE on vps80 (deployed by Mark on 2026-12-25, with VP 0.4.12; tag
+`mcp-v0.2.4`), from the VP's docker-compose file: the map-layer vocabulary on its w3id namespace, every VP
+form field pre-filled. `https://vp.linkeddata.systems/mcp`
 serves eight tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
 `sparql_query`, `collection_timing`, `map_layers` and `assign_units`. A Claude.ai connector ("Germplasm
 MCPs") uses it. The VP still serves its own copies of the first six. The notebook copy ran against the live
@@ -62,6 +62,15 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
+- [ ] **Errors from a tool's REST address are hidden by Cloudflare** (found 2026-12-25). When a source
+      fails, `/mcp/tools/<name>` answers HTTP 502 with the tool's message, but Cloudflare replaces a 502
+      body with its own "error code: 502", so the VP form shows nothing useful (MCP clients get the
+      message, over HTTP 200). Pick a status Cloudflare passes through (e.g. 503 or 424; check which).
+      Seen with `assign_units` on the IEPNB provenance regions while geoserver.iepnb.es answered 503.
+- [ ] **Trivy scan of the final released image** (Mark, 2026-12-25): skipped on the short-lived releases of
+      development ("images that last only an hour"); scan the version that settles, with the VP and Lean
+      FDP Index images (FLAIR-GG `TODO.md`). At 0.2.4: gems clean; 52 high/critical Debian findings, none
+      with a fix yet.
 - [ ] **Every tool a data service of its own** (Mark, 2026-12-24: "the objective is MODULARITY").
       Records in `Germplasm-NET/germplasm-net-tools` (<https://germplasm-net.github.io/germplasm-net-tools/>),
       registered 2026-12-24 (all accepted, no warnings): one `dcat:DataService` per tool, its own
@@ -82,8 +91,8 @@ server the same day with the same results as Alberto's geopandas join.
       (2026-12-25); `https://w3id.org/germplasm-net/vocab/<name>` redirects (303) to
       `https://wilkinsonlab.github.io/germplasm.net/vocab/<name>.ttl`. The `gnl:` namespace switched to
       `https://w3id.org/germplasm-net/vocab/map-layers#` in 0.2.4.
-  - [ ] After deploying 0.2.4: push the layer records (Germplasm-NET/germplasm-net-map-layers) and
-        re-register them with the index.
+  - [x] After deploying 0.2.4 (2026-12-25): layer records pushed and re-registered; the index holds all
+        8 under the new namespace and none under the old one.
   - [ ] The FLAIR-GG Application Ontology's PR (<https://github.com/perma-id/w3id.org/pull/7658>): README
         added 2026-12-25 as asked; waiting for the merge.
 - New sources: IEPNB, and MITECO maps and data. (Map layers: under way since 2026-12-24, see

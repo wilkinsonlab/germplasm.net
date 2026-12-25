@@ -158,7 +158,13 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-25 (0.2.4, released, not yet deployed): w3id.org PR 7657 was merged, and
+- 2026-12-25 (0.2.4 live): Mark deployed it; the layer records were then pushed and re-registered. The
+  index refreshed every layer graph within about a minute (one graph per dataset): 8 layers under the new
+  namespace, none under the old. Live: `map_layers` lists 6 (the vegetation parent stands for its two
+  parts); `assign_units` places the form's example points in Madrid and Zaragoza. The IEPNB provenance
+  regions could not be read because geoserver.iepnb.es was down (HTTP 503), but the error shows the record
+  was read (its WFS feature type). That error reaches MCP clients but not the VP form (see TODO.md).
+- 2026-12-25 (0.2.4, released): w3id.org PR 7657 was merged, and
   `https://w3id.org/germplasm-net/vocab/map-layers` redirects (303) to the Turtle file. The `gnl:` namespace
   is now `https://w3id.org/germplasm-net/vocab/map-layers#` everywhere: `../vocab/map-layers.ttl`,
   `map_layers/catalog_queries.rb`, the spec fixtures, and the layer records in
