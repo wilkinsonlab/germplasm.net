@@ -4,6 +4,76 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - unreleased
+
+### Added
+- **`elc_map`**, a new tool: an **ecogeographic land characterization (ELC) map** of an area, made as
+  CAPFITOGEN3's ELCmapas tool makes it by default (method "kmeansbic"). The area's cells are clustered three
+  times: on climate, on terrain and on soil. Each cell's category is its combination of the three clusters, so
+  a gap analysis can ask which *environments* a species grows in but no bank has sampled, not only which
+  provinces. Nobody publishes an ELC map of Spain as a file (searched 2026-12-25), so the tool makes one from
+  the publishers' own maps, read at run time:
+  - climate: CHELSA V2.1 bio1, bio12 and bio18 (1981-2010, CC0), read in byte ranges from CHELSA's global
+    files;
+  - soil: SoilGrids 2.0 silt, sand and available water (0-5 cm, CC BY 4.0), through ISRIC's WCS;
+  - terrain: elevation from IGN's 1 km MDT (CC BY 4.0, through its WCS), slope (worked out from it, by Horn's
+    method), latitude and longitude.
+  These are CAPFITOGEN's default variables. Any other built-in name, or any measurement layer from
+  `map_layers`, can be given per component instead.
+- The clustering follows `adegenet::find.clusters` as ELCmapas calls it: standardised variables, principal
+  components keeping 75% of the variance, k-means for k = 2 to 8 (10 starts each), BIC, and goodfit's
+  choice of k (including its "less one"). Unlike CAPFITOGEN, each k-means is fitted on a random sample of
+  50,000 cells, and then every cell goes to its nearest centre. Checked against adegenet on the Spanish map
+  at 30" (761,741 cells): the same numbers of clusters (6, 6 and 6), with adjusted Rand indices of 0.95 to
+  0.99 against R on all cells. The check is in `elc/parity/` (a README, the R script and the export).
+- The area is the units of any layer of outlines; by default, Spain's provinces from geoBoundaries, without
+  the Canaries, Ceuta and Melilla (that is, the Peninsula and the Balearics). Resolutions: 30", 150", 300"
+  and 600" (about 1, 5, 10 and 20 km), on a grid lined up with CHELSA's.
+- The map is **saved as a GeoTIFF** of category numbers (`files.map_geotiff`), with the legend (each
+  category's clusters, cells, and the mean, minimum and maximum of each variable) as CSV, the answer as
+  JSON, and a nanopub that cites every map read. **Its key works as a layer in `assign_units`**: each point
+  gets its ELC category as its unit, labelled by its clusters ("climate 2, terrain 3, soil 1"). So
+  `unit_coverage` compares wild occurrences and accessions by ELC category, as it does for any layer.
+- Maps take minutes (about 4 for Spain at 1 km), longer than Cloudflare waits for an answer (100 s). So
+  `elc_map` makes each map in the background, one at a time (`elc/jobs.rb`), and answers within 50 s: a
+  call that finds its map still being made gets status "running", and the same call again gets the map
+  when it is done. The map is then reused for 30 days, like any snapshot.
+- WCS: a record can ask for a coverage in longitude/latitude (`dct:conformsTo` EPSG:4326 or 4258) when the
+  coverage is kept in a system this server does not project into (SoilGrids' Homolosine). The service then
+  reprojects and resamples it (subsettingCrs, outputCrs, scaleSize). The endpoint's own query parameters
+  (MapServer's `map=`) are kept.
+- `gnl:noDataValue` in the vocabulary: a raster's no-data value, for files that do not say it (SoilGrids'
+  WCS answers use 0).
+- `geotiff` 0.2.0 (our gem): `Geotiff.write`, a GeoTIFF writer (Deflate, nodata, EPSG codes), which the ELC
+  maps are written with.
+- New gems: `numo-narray-alt` (numeric arrays in C; no system libraries) and `rumale-decomposition` (PCA,
+  pure Ruby). Rumale's own k-means was too slow on 700,000 cells (203 s for a single fit), so
+  `elc/kmeans.rb` is ours, on numo.
+
+### Changed
+- `assign_units` takes an ELC map's key as `layer`. A category raster's units can carry labels
+  (`Distribution#unit_labels`).
+- The DescribeCoverage parsing moved from `wcs_coverage.rb` to `wcs_description.rb`.
+
+### Checked
+- Live, through the tool itself (`ElcMap.make`, no LDP), with the defaults: the Peninsula and the Balearics at
+  30" (a 1,636 × 936 grid, 761,741 cells in the area), every source read from its publisher, in 146 s with a
+  peak of 448 MB of memory. 6 clusters in each component (1, 3 and 2 principal components kept), 170
+  categories. The answer to the model is 20 KB (about 5,000 tokens). A drawing of the same map shows
+  the Duero and Guadalquivir basins, the Ebro valley and the Sistema Central, with a clean Portuguese border.
+- Against adegenet (R) on the same tables: see `elc/parity/README.md`.
+- 390 specs (35 new: the engine's parts on data small enough to check by hand, and the tool end to end with
+  stand-in publishers, through `assign_units` by key); rubocop clean.
+
+### Credits
+- Mark Wilkinson asked for an ELC map tool once it was clear none could be downloaded ("Is it something that
+  we can generate dynamically, as an MCP tool?"). He made the design calls: rumale's gems for the statistics;
+  CAPFITOGEN's default variables until Elena Torres gives her view; the map saved as a file *and* usable as
+  a layer; the Peninsula and the Balearics by default. He asked whether R or Python would be faster, and
+  heard that they probably would be (roughly 10 times, an estimate), at the cost of a second language in the
+  image to scan and patch. He chose to stay in Ruby, provided our clustering was checked against R's. That
+  check is `elc/parity/`.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

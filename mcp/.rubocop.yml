@@ -28,5 +28,8 @@ AllCops:
   SuggestExtensions: false
 
 # x and y are the clearest names for coordinates; a and b for two boxes.
+# The ELC maths (elc/) uses the textbooks' names: x0/y0 a grid's corner,
+# x1..y2 an edge's ends, k clusters, n rows, xs and xy rows of points, dr
+# and dc a neighbour's row and column offsets.
 Naming/MethodParameterName:
-  AllowedNames: [x, y, a, b, at, by, id, in, io, to]
+  AllowedNames: [x, y, a, b, at, by, id, in, io, to, x0, y0, x1, y1, x2, y2, k, n, xs, xy, dr, dc]

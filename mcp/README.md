@@ -47,6 +47,7 @@ the FLAIR-GG repository to build and run the VP:
 | `assign_units` | Places points in a layer's units, reading the map from its publisher's own files or web service (or an alternative publisher's, when the first cannot be read); takes the points by key or written out; saves a CSV, the answer and a nanopub acknowledging the map | `map_layers/` (the publishers) |
 | `occurrence_points` | Saves every GBIF occurrence of a species in one or more areas (country, GADM area or place name) and returns the key, for `assign_units` | `gbif/` (GBIF) |
 | `unit_coverage` | Gap analysis: compares two `assign_units` results (wild occurrences, bank accessions) unit by unit: coverage, the gaps with their centres, units only the banks have | `map_layers/` (saved results) |
+| `elc_map` | Makes an ecogeographic land characterization (ELC) map of an area, as CAPFITOGEN does: cells clustered on climate, terrain and soil, each category a combination. Saves it as a GeoTIFF whose key `assign_units` takes as a layer. Takes minutes, so it runs in the background and answers "running" until done | `elc/` (CHELSA, SoilGrids, IGN) |
 | `collection_timing` | When to collect a species in Spanish areas: bank collecting dates, GBIF and iNaturalist by month, with a chart; saves the records, the answer and a nanopub in the LDP | `germplasm_bank_utilities/` (the banks, `gbif/`, `inaturalist/`) |
 
 `GET /` lists the tools with their one-line summaries. `GET /charts/collection-timing.svg?d=...` and

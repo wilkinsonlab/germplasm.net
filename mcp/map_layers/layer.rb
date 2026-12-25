@@ -10,10 +10,14 @@ module MapLayers
 
   # One way to get a layer's data: a file to download, or a web service
   # (dcat:Distribution). Built from the layer's DCAT record by {Catalog}.
+  # +no_data+: for a raster whose files do not say it, the cell value that
+  # means no data (gnl:noDataValue), as a Float; nil otherwise.
+  # +unit_labels+: for a category raster, a label per cell value ("12" =>
+  # "climate 1, terrain 2, soil 3"; an ELC map's legend); nil otherwise.
   Distribution = Struct.new(
     :iri, :title, :download_url, :access_url, :media_type, :package_format, :crs, :license,
     :packaged_files, :unit_attribute, :label_attribute, :filter_attribute, :filter_values,
-    :feature_type, :coverage, :service_type, :service_endpoint,
+    :feature_type, :coverage, :service_type, :service_endpoint, :no_data, :unit_labels,
     keyword_init: true
   ) do
     # What kind of source this is, worked out from standard DCAT terms:

@@ -107,3 +107,9 @@ gnl:coverage a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:label "coverage"@en ;
     rdfs:comment "For a distribution served by a Web Coverage Service (WCS) access service: the identifier of the coverage that holds the layer, e.g. \"agua__rechid_precipitacion\"."@en .
+
+gnl:noDataValue a owl:DatatypeProperty ;
+    rdfs:domain dcat:Distribution ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "no-data value"@en ;
+    rdfs:comment "For a raster distribution whose files do not say which cell value means \"no data\": the value that does, e.g. 0 for SoilGrids grids fetched through its WCS, which fills the sea and built-up areas with 0. A file that names its own nodata value (GDAL's tag) needs no gnl:noDataValue."@en .

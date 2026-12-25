@@ -14,7 +14,22 @@ RSpec.describe MapLayers::Catalog do
       .to contain_exactly('province', 'province', 'municipality', 'municipality', 'Natura 2000 site',
                           'potential vegetation series',
                           'potential vegetation series', 'potential vegetation series', 'provenance region',
-                          'mean annual precipitation (mm)')
+                          'mean annual precipitation (mm)',
+                          # The sources of elc_map's default variables (0.6.0): CHELSA, SoilGrids, IGN.
+                          'mean annual air temperature (degrees C)', 'annual precipitation (mm)',
+                          'precipitation of the warmest quarter (mm)', 'silt content of the topsoil, 0-5 cm (g/kg)',
+                          'sand content of the topsoil, 0-5 cm (g/kg)',
+                          'volumetric water content at 33 kPa, 0-5 cm (10^-3 cm3/cm3)',
+                          'volumetric water content at 1500 kPa, 0-5 cm (10^-3 cm3/cm3)', 'elevation (m)')
+  end
+
+  it 'reads a WCS asked for in longitude/latitude, with the no-data value its answers use' do
+    silt = layer('soilgrids-silt-0-5cm').distributions.first
+    expect([silt.kind, silt.coverage, silt.no_data, silt.crs])
+      .to eq([:wcs, 'silt_0-5cm_mean', 0.0, 'http://www.opengis.net/def/crs/EPSG/0/4326'])
+    expect(silt.url).to eq('https://maps.isric.org/mapserv?map=/map/silt.map')
+    expect(layer('chelsa-bio1').distributions.first.kind).to eq(:geotiff)
+    expect(layer('chelsa-bio1')).to be_measurement
   end
 
   it "reads a layer's own record: title, licence, publisher's name, area covered" do
@@ -74,7 +89,9 @@ RSpec.describe MapLayers::Catalog do
     canaries = [-16.5, 28.2, -16.3, 28.5]
     expect(described_class.layers(covering: canaries, text: 'province').map(&:title))
       .to eq(['Spain: provinces (GADM 4.1, level 2)', 'Spain: provinces (geoBoundaries, from INE)'])
-    expect(described_class.layers(covering: [100, 10, 101, 11])).to be_empty
+    # In Asia, only the world layers (CHELSA's climate, SoilGrids' soil).
+    expect(described_class.layers(covering: [100, 10, 101, 11]).map(&:iri))
+      .to all(include('chelsa-').or(include('soilgrids-')))
   end
 
   it 'narrows down by theme and by words' do

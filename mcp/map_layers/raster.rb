@@ -22,26 +22,36 @@ module MapLayers
   #   CHELSA file costs a few MB); a server that refuses ranges gets the
   #   whole file downloaded to the cache instead, like a shapefile.
   module Raster
-    # A raster, ready to be read: +projection+ puts points into its system.
-    Part = Struct.new(:projection, :raster)
+    # A raster, ready to be read: +projection+ puts points into its system;
+    # +no_data+ is the distribution's gnl:noDataValue, for files that do not
+    # say which value means no data (nil when they do).
+    Part = Struct.new(:projection, :raster, :no_data)
+    # What a remote GeoTIFF keeps of what it has fetched. Points and grid
+    # bands are read in order, so this holds what one band needs with room
+    # to spare (vps80 is short of RAM; the gem's default is 256 MB).
+    HTTP_CACHE = 64 * 1024 * 1024
 
     module_function
 
     # @param within [Array<Float>] the points' box, [min_lon, min_lat, max_lon, max_lat]
+    # @param size [Array(Integer, Integer), nil] for a WCS answering in
+    #   longitude/latitude: the grid to ask for, [columns, rows] (see WcsCoverage)
     # @return [Array(Array<Part>, Array<Fetcher::Download>, Array<String>)] parts, downloads, notes
     # @raise [Unsupported, ArgumentError, Http::Error]
-    def read(distribution, within, now: Time.now)
-      case distribution.kind
-      when :wcs then wcs(distribution, within, now)
-      when :geotiff then geotiff(distribution, now)
-      else raise Unsupported, "#{distribution.kind} is not a raster"
-      end
+    def read(distribution, within, now: Time.now, size: nil)
+      parts, downloads, notes = case distribution.kind
+                                when :wcs then wcs(distribution, within, now, size)
+                                when :geotiff then geotiff(distribution, now)
+                                else raise Unsupported, "#{distribution.kind} is not a raster"
+                                end
+      parts.each { |part| part.no_data = distribution.no_data }
+      [parts, downloads, notes]
     end
 
     # ---- WCS 2.0 (see WcsCoverage) ------------------------------------------------------------
 
-    def wcs(distribution, within, now)
-      projection, downloads = WcsCoverage.fetch(distribution, within, now: now)
+    def wcs(distribution, within, now, size = nil)
+      projection, downloads = WcsCoverage.fetch(distribution, within, now: now, size: size)
       return [[], downloads, ['The points lie outside the area the coverage covers.']] if downloads.size == 1
 
       raster = open_file(downloads.last.path, from: distribution.url.to_s)
@@ -57,16 +67,26 @@ module MapLayers
     def values(part, points)
       xy = points.map { |point| part.projection.forward(point.longitude, point.latitude) }
       known = xy.each_index.select { |i| xy[i] }
-      read = part.raster.values(known.map { |i| xy[i] })
+      read = read_values(part, known.map { |i| xy[i] })
       Array.new(points.size).tap { |out| known.each_with_index { |i, k| out[i] = read[k] } }
+    ensure
+      part.raster.close
+    end
+
+    # The values at points already in the raster's system ([[x, y], ...]),
+    # nil where there is no data; the raster stays open (for reading a grid
+    # in bands, see Elc::GridReader).
+    # @raise [Unsupported, ArgumentError, Http::Error]
+    def read_values(part, xy)
+      read = part.raster.values(xy)
+      read.map! { |v| v == part.no_data ? nil : v } if part.no_data
+      read
     rescue Geotiff::Unsupported => e
       raise Unsupported, e.message
     rescue Geotiff::Malformed => e
       raise ArgumentError, "the raster is not readable (#{e.message})"
     rescue Geotiff::Error => e
       raise Http::Error.new(e.message, status: e.message[/HTTP (\d{3})/, 1]&.to_i)
-    ensure
-      part.raster.close
     end
 
     # ---- GeoTIFF files ------------------------------------------------------------------------
@@ -88,7 +108,7 @@ module MapLayers
 
     def remote(url, now)
       source = Geotiff::Source::Http.new(url, headers: { 'User-Agent' => Http::USER_AGENT },
-                                              timeout: Fetcher::TIMEOUT)
+                                              timeout: Fetcher::TIMEOUT, max_bytes: HTTP_CACHE)
       raster = Geotiff::Raster.new(source)
       download = Fetcher::Download.new(url: url, path: nil, retrieved: now.utc.iso8601,
                                        last_modified: source.last_modified, etag: source.etag, stale: false)

@@ -239,7 +239,7 @@ module MapLayers
       units = Array.new(points.size) { [] }
       values = Array.new(points.size)
       parts.each do |part|
-        next place_on_grid(part, units, values) if part.respond_to?(:raster)
+        next place_on_grid(part, units, values, distribution) if part.respond_to?(:raster)
 
         index = PointIndex.new(points, part.projection)
         part.features.each do |feature|
@@ -249,9 +249,10 @@ module MapLayers
       [units, values]
     end
 
-    # A grid: a category's cell is the point's unit (its code as the label);
-    # a measurement's cell is the point's value.
-    def place_on_grid(part, units, values)
+    # A grid: a category's cell is the point's unit (labelled by the
+    # distribution's unit_labels, or its code); a measurement's cell is the
+    # point's value.
+    def place_on_grid(part, units, values, distribution)
       Raster.values(part, points).each_with_index do |cell, i|
         next if cell.nil?
 
@@ -259,7 +260,7 @@ module MapLayers
         if layer.measurement?
           values[i] ||= cell
         else
-          units[i] << { 'unit' => cell.to_s, 'label' => cell.to_s }
+          units[i] << { 'unit' => cell.to_s, 'label' => distribution.unit_labels&.[](cell.to_s) || cell.to_s }
         end
       end
     end

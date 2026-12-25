@@ -1,6 +1,6 @@
 ---
 name: gap-analysis
-description: Ex situ conservation gap analysis of a plant species with the Germplasm.NET MCP tools - which areas (provinces, municipalities, protected sites, provenance regions...) where the species grows wild hold no germplasm bank accession. Use when someone asks where a species' gaps are, how well the banks cover it, or where to collect it next.
+description: Ex situ conservation gap analysis of a plant species with the Germplasm.NET MCP tools - which areas (provinces, municipalities, protected sites, provenance regions, ecogeographic (ELC) categories...) where the species grows wild hold no germplasm bank accession. Use when someone asks where a species' gaps are, how well the banks cover it, or where to collect it next.
 ---
 
 # Gap analysis with the Germplasm.NET tools
@@ -17,8 +17,9 @@ the answers are kept short, so the rows you see are often only the first ones.
 
 1. **The species**: a scientific name, e.g. "Papaver rhoeas".
 2. **The area** to analyse: one or more countries, regions or provinces, e.g. "Comunidad de Madrid".
-3. **The kind of area** to count in: province, municipality, protected site, provenance region... If the
-   user has no preference, start with provinces, then offer the others.
+3. **The kind of area** to count in: province, municipality, protected site, provenance region, or
+   ecogeographic category (an ELC map: environments rather than places; see below)... If the user has no
+   preference, start with provinces, then offer the others.
 
 ## Steps
 
@@ -38,6 +39,26 @@ the answers are kept short, so the rows you see are often only the first ones.
 6. `unit_coverage` with `occurrences_key` = A_OCC and `accessions_key` = A_ACC.
 7. Report (below). To compare another kind of area, repeat steps 3 to 6 with another layer: steps 1 and 2
    need not be repeated.
+
+## Ecogeographic (ELC) categories
+
+An ELC map divides an area into categories of similar environment (climate, terrain and soil), as
+CAPFITOGEN does. Counting by ELC category asks which *environments* the species grows in but the banks have
+not sampled. Instead of step 3:
+
+3. `elc_map`. With no arguments it maps the Peninsula and the Balearics at about 1 km with CAPFITOGEN's
+   default variables. For a smaller study area give `include_units` (province names, e.g. ["Madrid",
+   "Toledo"]); change the variables only if the user asks. A map takes minutes. If the answer's `status`
+   is "running", tell the user it is being made, wait a minute or two, and call `elc_map` again with
+   **exactly the same arguments**. "busy" means another map is being made: try again in a few minutes.
+   When `status` is "done", keep `files.key` (call it ELC). It is the layer for steps 4 and 5.
+
+Then do steps 4 to 6 with `layer` = ELC. Each unit is a category, labelled by its clusters, e.g. "climate 2,
+terrain 3, soil 1". To say what a gap's environment is like, use the `legend` of the `elc_map` answer: each
+category's mean of each variable (e.g. 14.6 °C mean temperature, 410 mm of rain). Report those numbers; do
+not invent names such as "dry lowland" beyond what they show. The map has many categories (about 170 for
+Spain at 1 km), so report the gaps with the most occurrences first. Acknowledge the map's `sources` (CHELSA,
+SoilGrids, IGN, and the area's map) as well as GBIF and the banks.
 
 ## Value layers (e.g. precipitation)
 

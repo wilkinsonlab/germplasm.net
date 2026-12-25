@@ -1,6 +1,6 @@
 # TEST COPY of fdp/catalogs/catalog.ttl from https://github.com/Germplasm-NET/germplasm-net-map-layers
-# (commit b2c64ba, 2026-12-25), so the specs run offline against the records as published.
-# Refresh it when the records change: copy the file again and update this line.
+# (local, after commit b2c64ba: the ELC layers of 2026-12-25, to be pushed with MCP 0.6.0), so the specs run
+# offline against the records as published. Refresh it when the records change: copy the file again and update this line.
 
 # The map layers of Alberto Cámara's gap-analysis notebook, described for the Germplasm.NET
 # map_layers and assign_units tools (https://github.com/wilkinsonlab/germplasm.net, mcp/map_layers/).
@@ -32,7 +32,7 @@
 
 this:catalog a dcat:Catalog ;
     dct:title "Germplasm.NET map layers"@en ;
-    dct:description "Maps that germplasm gap and loss analyses can place collecting sites and wild occurrences in: administrative units, protected sites, vegetation series, genetic provenance regions, climate. Each record points at the publisher's own file or service."@en ;
+    dct:description "Maps that germplasm gap and loss analyses can place collecting sites and wild occurrences in: administrative units, protected sites, vegetation series, genetic provenance regions, climate, soil and elevation. Each record points at the publisher's own file or service."@en ;
     dct:publisher this:germplasm-net ;
     dct:license <http://creativecommons.org/publicdomain/zero/1.0/> ;
     dct:issued "2026-12-24"^^xsd:date ;
@@ -42,10 +42,12 @@ this:catalog a dcat:Catalog ;
     dcat:contactPoint this:contact ;
     dcat:keyword "map layers", "gap analysis", "germplasm", "DCAT" ;
     dcat:themeTaxonomy <http://inspire.ec.europa.eu/theme> ;
-    dcat:theme inspire:au, inspire:br, inspire:mf, inspire:ps ;
+    dcat:theme inspire:au, inspire:br, inspire:el, inspire:mf, inspire:ps, inspire:so ;
     dcat:dataset this:gadm-esp-2, this:gadm-esp-4, this:geoboundaries-esp-adm2, this:geoboundaries-esp-adm3,
         this:natura2000-es, this:vegetation-series-peninsula,
-        this:vegetation-series-canarias, this:provenance-regions-es, this:precipitation-es ;
+        this:vegetation-series-canarias, this:provenance-regions-es, this:precipitation-es,
+        this:chelsa-bio1, this:chelsa-bio12, this:chelsa-bio18, this:soilgrids-silt-0-5cm, this:soilgrids-sand-0-5cm,
+        this:soilgrids-wv0033-0-5cm, this:soilgrids-wv1500-0-5cm, this:ign-elevation-es ;
     # A dataset series is listed with dcat:resource (DCAT 3's general property; dcat:dataset is for
     # datasets, and every dataset here must have a distribution of its own).
     dcat:resource this:vegetation-series-es .
@@ -60,6 +62,9 @@ this:germplasm-net a foaf:Organization ; foaf:name "Germplasm.NET" ; foaf:homepa
 <https://www.geoboundaries.org/> a foaf:Organization ; foaf:name "geoBoundaries (William & Mary geoLab)" .
 <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> a foaf:Organization ;
     foaf:name "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO)"@es .
+<https://www.wsl.ch/> a foaf:Organization ; foaf:name "Swiss Federal Institute for Forest, Snow and Landscape Research (WSL)" .
+<https://www.isric.org/> a foaf:Organization ; foaf:name "ISRIC - World Soil Information" .
+<https://www.ign.es/> a foaf:Organization ; foaf:name "Instituto Geográfico Nacional (IGN)"@es .
 
 <https://www.ine.es/ss/Satellite?L=0&c=Page&cid=1254735849170&p=1254735849170&pagename=Ayuda%2FINELayout> a dct:LicenseDocument ;
     dct:description "The data licence of Spain's Instituto Nacional de Estadística (INE), as geoBoundaries states it for this layer: INE data may be reused, citing INE as the source."@en .
@@ -71,6 +76,8 @@ this:spain a dct:Location ;
     dcat:bbox "POLYGON((-18.2 27.6, 4.4 27.6, 4.4 43.8, -18.2 43.8, -18.2 27.6))"^^geo:wktLiteral .
 this:spain-peninsula-baleares a dct:Location ;
     dcat:bbox "POLYGON((-9.4 35.1, 4.4 35.1, 4.4 43.8, -9.4 43.8, -9.4 35.1))"^^geo:wktLiteral .
+this:world a dct:Location ;
+    dcat:bbox "POLYGON((-180 -90, 180 -90, 180 90, -180 90, -180 -90))"^^geo:wktLiteral .
 this:canarias a dct:Location ;
     dcat:bbox "POLYGON((-18.2 27.6, -13.4 27.6, -13.4 29.5, -18.2 29.5, -18.2 27.6))"^^geo:wktLiteral .
 
@@ -479,6 +486,316 @@ this:precipitation-es-wms a dcat:Distribution ;
     dcat:accessService this:miteco-agua-wms ;
     gnl:featureType "rechid_precipitacion" ;
     dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
+
+# ---- ELC map inputs (2026-12-25): climate, soil and terrain layers for Germplasm.NET's elc_map tool ----
+# The variables of CAPFITOGEN3's ELCmapas defaults, each from its publisher. Checked on 2026-12-25: the
+# CHELSA files answer HTTP Range requests; the SoilGrids WCS answers GetCoverage in EPSG:4326 at a chosen
+# size (outputCrs, scaleSize); the IGN WCS answers GetCoverage of its 1 km grid.
+
+this:chelsa-bio1 a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dct:title "World: mean annual air temperature, 1981-2010 (CHELSA V2.1 bio1)"@en ;
+    dct:description "Mean annual daily mean air temperature, 1981-2010, at 30 arc-seconds (about 1 km), from CHELSA V2.1 (Climatologies at High resolution for the Earth's Land Surface Areas, WSL). Degrees Celsius: the file stores tenths of a kelvin and says so (scale 0.1, offset -273.15), which readers apply."@en ;
+    gnl:unitKind "mean annual air temperature (degrees C)" ;
+    gnl:cellValue gnl:Measurement ;
+    dcat:theme inspire:mf ;
+    dct:spatial this:world ;
+    dct:publisher <https://www.wsl.ch/> ;
+    dct:license <http://creativecommons.org/publicdomain/zero/1.0/> ;
+    dct:source <https://doi.org/10.16904/envidat.228> ;
+    dct:bibliographicCitation "Karger, D.N. et al. (2017) Climatologies at high resolution for the earth's land surface areas. Scientific Data 4: 170122. https://doi.org/10.1038/sdata.2017.122"@en ;
+    dcat:landingPage <https://www.chelsa-climate.org/> ;
+    dcat:distribution this:chelsa-bio1-geotiff .
+
+this:chelsa-bio1-geotiff a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:mf ;
+    dct:publisher <https://www.wsl.ch/> ;
+    dct:type am:cloud-object-storage ;
+    dct:description "How to get it: read the GeoTIFF (global, 43200 x 20880 cells, EPSG:4326, about 115 MB) from WSL's object storage; it answers HTTP Range requests, so a reader can fetch only the part it needs."@en ;
+    dct:title "GeoTIFF (global, 30 arc-seconds)"@en ;
+    dcat:accessURL <https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/bio/CHELSA_bio1_1981-2010_V.2.1.tif> ;
+    dcat:downloadURL <https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/bio/CHELSA_bio1_1981-2010_V.2.1.tif> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/4326> ;
+    dct:license <http://creativecommons.org/publicdomain/zero/1.0/> .
+
+this:chelsa-bio12 a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dct:title "World: annual precipitation, 1981-2010 (CHELSA V2.1 bio12)"@en ;
+    dct:description "Annual precipitation amount, 1981-2010, at 30 arc-seconds (about 1 km), from CHELSA V2.1 (WSL). Millimetres (kg per square metre a year): the file stores tenths and says so (scale 0.1)."@en ;
+    gnl:unitKind "annual precipitation (mm)" ;
+    gnl:cellValue gnl:Measurement ;
+    dcat:theme inspire:mf ;
+    dct:spatial this:world ;
+    dct:publisher <https://www.wsl.ch/> ;
+    dct:license <http://creativecommons.org/publicdomain/zero/1.0/> ;
+    dct:source <https://doi.org/10.16904/envidat.228> ;
+    dct:bibliographicCitation "Karger, D.N. et al. (2017) Climatologies at high resolution for the earth's land surface areas. Scientific Data 4: 170122. https://doi.org/10.1038/sdata.2017.122"@en ;
+    dcat:landingPage <https://www.chelsa-climate.org/> ;
+    dcat:distribution this:chelsa-bio12-geotiff .
+
+this:chelsa-bio12-geotiff a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:mf ;
+    dct:publisher <https://www.wsl.ch/> ;
+    dct:type am:cloud-object-storage ;
+    dct:description "How to get it: read the GeoTIFF (global, 43200 x 20880 cells, EPSG:4326, about 655 MB) from WSL's object storage; it answers HTTP Range requests, so a reader can fetch only the part it needs."@en ;
+    dct:title "GeoTIFF (global, 30 arc-seconds)"@en ;
+    dcat:accessURL <https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/bio/CHELSA_bio12_1981-2010_V.2.1.tif> ;
+    dcat:downloadURL <https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/bio/CHELSA_bio12_1981-2010_V.2.1.tif> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/4326> ;
+    dct:license <http://creativecommons.org/publicdomain/zero/1.0/> .
+
+this:chelsa-bio18 a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dct:title "World: precipitation of the warmest quarter, 1981-2010 (CHELSA V2.1 bio18)"@en ;
+    dct:description "Mean monthly precipitation amount of the warmest quarter, 1981-2010, at 30 arc-seconds (about 1 km), from CHELSA V2.1 (WSL). Millimetres: the file stores tenths and says so (scale 0.1)."@en ;
+    gnl:unitKind "precipitation of the warmest quarter (mm)" ;
+    gnl:cellValue gnl:Measurement ;
+    dcat:theme inspire:mf ;
+    dct:spatial this:world ;
+    dct:publisher <https://www.wsl.ch/> ;
+    dct:license <http://creativecommons.org/publicdomain/zero/1.0/> ;
+    dct:source <https://doi.org/10.16904/envidat.228> ;
+    dct:bibliographicCitation "Karger, D.N. et al. (2017) Climatologies at high resolution for the earth's land surface areas. Scientific Data 4: 170122. https://doi.org/10.1038/sdata.2017.122"@en ;
+    dcat:landingPage <https://www.chelsa-climate.org/> ;
+    dcat:distribution this:chelsa-bio18-geotiff .
+
+this:chelsa-bio18-geotiff a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:mf ;
+    dct:publisher <https://www.wsl.ch/> ;
+    dct:type am:cloud-object-storage ;
+    dct:description "How to get it: read the GeoTIFF (global, 43200 x 20880 cells, EPSG:4326, about 440 MB) from WSL's object storage; it answers HTTP Range requests, so a reader can fetch only the part it needs."@en ;
+    dct:title "GeoTIFF (global, 30 arc-seconds)"@en ;
+    dcat:accessURL <https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/bio/CHELSA_bio18_1981-2010_V.2.1.tif> ;
+    dcat:downloadURL <https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/bio/CHELSA_bio18_1981-2010_V.2.1.tif> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/4326> ;
+    dct:license <http://creativecommons.org/publicdomain/zero/1.0/> .
+
+this:soilgrids-silt-0-5cm a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dct:title "World: silt content of the topsoil, 0-5 cm (SoilGrids 2.0)"@en ;
+    dct:description "Proportion of silt particles (0.002-0.05 mm) in the fine earth, 0-5 cm depth, mean prediction, in g/kg, at 250 m, from SoilGrids 2.0 (ISRIC - World Soil Information). No value (0 in the WCS answers) over water and built-up land."@en ;
+    gnl:unitKind "silt content of the topsoil, 0-5 cm (g/kg)" ;
+    gnl:cellValue gnl:Measurement ;
+    dcat:theme inspire:so ;
+    dct:spatial this:world ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:bibliographicCitation "Poggio, L. et al. (2021) SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. SOIL 7: 217-240. https://doi.org/10.5194/soil-7-217-2021"@en ;
+    dcat:landingPage <https://www.isric.org/explore/soilgrids> ;
+    dcat:distribution this:soilgrids-silt-0-5cm-wcs .
+
+this:soilgrids-silt-0-5cm-wcs a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:so ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:type am:rest-api ;
+    dct:description "How to get it: send a WCS 2.0.1 GetCoverage request for coverageId=silt_0-5cm_mean to https://maps.isric.org/mapserv?map=/map/silt.map, with subset=long(min,max), subset=lat(min,max), subsettingCrs and outputCrs http://www.opengis.net/def/crs/EPSG/0/4326, scaleSize=long(columns),lat(rows) and format=image/tiff. The answer is a GeoTIFF of that area in longitude/latitude (the coverage itself is kept in Homolosine, 250 m), with 0 where there is no value."@en ;
+    dct:title "WCS coverage silt_0-5cm_mean (the grid, as GeoTIFF, in longitude/latitude)"@en ;
+    dcat:accessURL <https://maps.isric.org/mapserv?map=/map/silt.map> ;
+    dcat:accessService this:isric-silt-wcs ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/4326> ;
+    gnl:coverage "silt_0-5cm_mean" ;
+    gnl:noDataValue 0 ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
+
+this:isric-silt-wcs a dcat:DataService ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:so ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:title "SoilGrids WCS: silt"@en ;
+    dct:description "ISRIC's OGC Web Coverage Service (2.0) for SoilGrids' silt maps (every depth, mean and quantiles), as GeoTIFF for any area."@en ;
+    dcat:endpointURL <https://maps.isric.org/mapserv?map=/map/silt.map> ;
+    dcat:endpointDescription <https://maps.isric.org/mapserv?map=/map/silt.map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities> ;
+    dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wcs> .
+
+this:soilgrids-sand-0-5cm a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dct:title "World: sand content of the topsoil, 0-5 cm (SoilGrids 2.0)"@en ;
+    dct:description "Proportion of sand particles (> 0.05 mm) in the fine earth, 0-5 cm depth, mean prediction, in g/kg, at 250 m, from SoilGrids 2.0 (ISRIC - World Soil Information). No value (0 in the WCS answers) over water and built-up land."@en ;
+    gnl:unitKind "sand content of the topsoil, 0-5 cm (g/kg)" ;
+    gnl:cellValue gnl:Measurement ;
+    dcat:theme inspire:so ;
+    dct:spatial this:world ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:bibliographicCitation "Poggio, L. et al. (2021) SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. SOIL 7: 217-240. https://doi.org/10.5194/soil-7-217-2021"@en ;
+    dcat:landingPage <https://www.isric.org/explore/soilgrids> ;
+    dcat:distribution this:soilgrids-sand-0-5cm-wcs .
+
+this:soilgrids-sand-0-5cm-wcs a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:so ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:type am:rest-api ;
+    dct:description "How to get it: send a WCS 2.0.1 GetCoverage request for coverageId=sand_0-5cm_mean to https://maps.isric.org/mapserv?map=/map/sand.map, with subset=long(min,max), subset=lat(min,max), subsettingCrs and outputCrs http://www.opengis.net/def/crs/EPSG/0/4326, scaleSize=long(columns),lat(rows) and format=image/tiff. The answer is a GeoTIFF of that area in longitude/latitude (the coverage itself is kept in Homolosine, 250 m), with 0 where there is no value."@en ;
+    dct:title "WCS coverage sand_0-5cm_mean (the grid, as GeoTIFF, in longitude/latitude)"@en ;
+    dcat:accessURL <https://maps.isric.org/mapserv?map=/map/sand.map> ;
+    dcat:accessService this:isric-sand-wcs ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/4326> ;
+    gnl:coverage "sand_0-5cm_mean" ;
+    gnl:noDataValue 0 ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
+
+this:isric-sand-wcs a dcat:DataService ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:so ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:title "SoilGrids WCS: sand"@en ;
+    dct:description "ISRIC's OGC Web Coverage Service (2.0) for SoilGrids' sand maps (every depth, mean and quantiles), as GeoTIFF for any area."@en ;
+    dcat:endpointURL <https://maps.isric.org/mapserv?map=/map/sand.map> ;
+    dcat:endpointDescription <https://maps.isric.org/mapserv?map=/map/sand.map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities> ;
+    dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wcs> .
+
+this:soilgrids-wv0033-0-5cm a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dct:title "World: water content at field capacity (33 kPa) of the topsoil, 0-5 cm (SoilGrids 2.0)"@en ;
+    dct:description "Volumetric water content at 33 kPa suction (field capacity), 0-5 cm depth, mean prediction, in 10^-3 cm3/cm3 (divide by 10 for percent), at 250 m, from SoilGrids 2.0 (ISRIC - World Soil Information). No value (0 in the WCS answers) over water and built-up land."@en ;
+    gnl:unitKind "volumetric water content at 33 kPa, 0-5 cm (10^-3 cm3/cm3)" ;
+    gnl:cellValue gnl:Measurement ;
+    dcat:theme inspire:so ;
+    dct:spatial this:world ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:bibliographicCitation "Turek, M.E. et al. (2023) Global mapping of volumetric water retention at 100, 330 and 15 000 cm suction using the WoSIS database. International Soil and Water Conservation Research 11(2): 225-239. https://doi.org/10.1016/j.iswcr.2022.08.001"@en ;
+    dcat:landingPage <https://www.isric.org/explore/soilgrids> ;
+    dcat:distribution this:soilgrids-wv0033-0-5cm-wcs .
+
+this:soilgrids-wv0033-0-5cm-wcs a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:so ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:type am:rest-api ;
+    dct:description "How to get it: send a WCS 2.0.1 GetCoverage request for coverageId=wv0033_0-5cm_mean to https://maps.isric.org/mapserv?map=/map/wv0033.map, with subset=long(min,max), subset=lat(min,max), subsettingCrs and outputCrs http://www.opengis.net/def/crs/EPSG/0/4326, scaleSize=long(columns),lat(rows) and format=image/tiff. The answer is a GeoTIFF of that area in longitude/latitude (the coverage itself is kept in Homolosine, 250 m), with 0 where there is no value."@en ;
+    dct:title "WCS coverage wv0033_0-5cm_mean (the grid, as GeoTIFF, in longitude/latitude)"@en ;
+    dcat:accessURL <https://maps.isric.org/mapserv?map=/map/wv0033.map> ;
+    dcat:accessService this:isric-wv0033-wcs ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/4326> ;
+    gnl:coverage "wv0033_0-5cm_mean" ;
+    gnl:noDataValue 0 ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
+
+this:isric-wv0033-wcs a dcat:DataService ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:so ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:title "SoilGrids WCS: wv0033"@en ;
+    dct:description "ISRIC's OGC Web Coverage Service (2.0) for SoilGrids' wv0033 maps (every depth, mean and quantiles), as GeoTIFF for any area."@en ;
+    dcat:endpointURL <https://maps.isric.org/mapserv?map=/map/wv0033.map> ;
+    dcat:endpointDescription <https://maps.isric.org/mapserv?map=/map/wv0033.map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities> ;
+    dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wcs> .
+
+this:soilgrids-wv1500-0-5cm a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dct:title "World: water content at wilting point (1500 kPa) of the topsoil, 0-5 cm (SoilGrids 2.0)"@en ;
+    dct:description "Volumetric water content at 1500 kPa suction (permanent wilting point), 0-5 cm depth, mean prediction, in 10^-3 cm3/cm3 (divide by 10 for percent), at 250 m, from SoilGrids 2.0 (ISRIC - World Soil Information). No value (0 in the WCS answers) over water and built-up land."@en ;
+    gnl:unitKind "volumetric water content at 1500 kPa, 0-5 cm (10^-3 cm3/cm3)" ;
+    gnl:cellValue gnl:Measurement ;
+    dcat:theme inspire:so ;
+    dct:spatial this:world ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:bibliographicCitation "Turek, M.E. et al. (2023) Global mapping of volumetric water retention at 100, 330 and 15 000 cm suction using the WoSIS database. International Soil and Water Conservation Research 11(2): 225-239. https://doi.org/10.1016/j.iswcr.2022.08.001"@en ;
+    dcat:landingPage <https://www.isric.org/explore/soilgrids> ;
+    dcat:distribution this:soilgrids-wv1500-0-5cm-wcs .
+
+this:soilgrids-wv1500-0-5cm-wcs a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:so ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:type am:rest-api ;
+    dct:description "How to get it: send a WCS 2.0.1 GetCoverage request for coverageId=wv1500_0-5cm_mean to https://maps.isric.org/mapserv?map=/map/wv1500.map, with subset=long(min,max), subset=lat(min,max), subsettingCrs and outputCrs http://www.opengis.net/def/crs/EPSG/0/4326, scaleSize=long(columns),lat(rows) and format=image/tiff. The answer is a GeoTIFF of that area in longitude/latitude (the coverage itself is kept in Homolosine, 250 m), with 0 where there is no value."@en ;
+    dct:title "WCS coverage wv1500_0-5cm_mean (the grid, as GeoTIFF, in longitude/latitude)"@en ;
+    dcat:accessURL <https://maps.isric.org/mapserv?map=/map/wv1500.map> ;
+    dcat:accessService this:isric-wv1500-wcs ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/4326> ;
+    gnl:coverage "wv1500_0-5cm_mean" ;
+    gnl:noDataValue 0 ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
+
+this:isric-wv1500-wcs a dcat:DataService ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/en> ;
+    dcat:theme inspire:so ;
+    dct:publisher <https://www.isric.org/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:title "SoilGrids WCS: wv1500"@en ;
+    dct:description "ISRIC's OGC Web Coverage Service (2.0) for SoilGrids' wv1500 maps (every depth, mean and quantiles), as GeoTIFF for any area."@en ;
+    dcat:endpointURL <https://maps.isric.org/mapserv?map=/map/wv1500.map> ;
+    dcat:endpointDescription <https://maps.isric.org/mapserv?map=/map/wv1500.map&SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities> ;
+    dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wcs> .
+
+this:ign-elevation-es a dcat:Dataset, gnl:MapLayer ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dct:title "Spain: elevation, 1 km (IGN digital terrain model)"@en ;
+    dct:description "Elevation above sea level in metres, on a grid of about 1 km (0.009 degrees, ETRS89 longitude/latitude), from the Instituto Geográfico Nacional's digital terrain models (MDT). Covers Spain, including the Canaries; elsewhere (the sea, Portugal, France) the grid holds 0, the same value as land at sea level."@en ;
+    gnl:unitKind "elevation (m)" ;
+    gnl:cellValue gnl:Measurement ;
+    dcat:theme inspire:el ;
+    dct:spatial this:spain ;
+    dct:publisher <https://www.ign.es/> ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:bibliographicCitation "Modelos Digitales del Terreno de España, CC BY 4.0 scne.es (Instituto Geográfico Nacional)"@es ;
+    dcat:landingPage <https://centrodedescargas.cnig.es/CentroDescargas/modelos-digitales-elevaciones> ;
+    dcat:distribution this:ign-elevation-es-wcs .
+
+this:ign-elevation-es-wcs a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:el ;
+    dct:publisher <https://www.ign.es/> ;
+    dct:type am:rest-api ;
+    dct:description "How to get it: send a WCS 2.0.1 GetCoverage request for coverageId=Elevacion4258_1000 to https://servicios.idee.es/wcs-inspire/mdt, with subset=Lat(min,max) and subset=Long(min,max) in degrees (EPSG:4258) and format=image/tiff. The answer is a GeoTIFF of the 1 km elevation grid for that area, in metres."@en ;
+    dct:title "WCS coverage Elevacion4258_1000 (the 1 km grid, as GeoTIFF)"@en ;
+    dcat:accessURL <https://servicios.idee.es/wcs-inspire/mdt> ;
+    dcat:accessService this:ign-mdt-wcs ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/4258> ;
+    gnl:coverage "Elevacion4258_1000" ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
+
+this:ign-mdt-wcs a dcat:DataService ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:el ;
+    dct:publisher <https://www.ign.es/> ;
+    # Licence as the service's own GetCapabilities states it: "CC BY 4.0 scne.es" (checked 2026-12-25).
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:title "Modelos Digitales del Terreno de España (WCS INSPIRE)"@es ;
+    dct:description "The Instituto Geográfico Nacional's OGC Web Coverage Service (2.0) of Spain's digital terrain models, at 1 km to 5 m, as GeoTIFF for any area."@en ;
+    dcat:endpointURL <https://servicios.idee.es/wcs-inspire/mdt> ;
+    dcat:endpointDescription <https://servicios.idee.es/wcs-inspire/mdt?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1> ;
+    dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wcs> .
 
 # Identifiers that FAIR tests look for: the canonical IRI and the address on the website.
 this:catalog dct:identifier "https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#catalog" , "https://germplasm-net.github.io/germplasm-net-map-layers/fdp/catalogs/catalog.ttl#catalog" .

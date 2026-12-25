@@ -1,7 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-25: 0.3.1 is LIVE on vps80 with VP 0.4.14 (deployed by Mark on 2026-12-25; tag
-`mcp-v0.3.1`). 0.3.0 added the
+State on 2026-12-25: 0.5.0 is LIVE on vps80; 0.6.0 (`elc_map`) is built and tested, not yet released
+(it needs `geotiff` 0.2.0 on RubyGems first). 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
 end-to-end gap analysis (`occurrence_points`, `unit_coverage`, keys between tools, geoBoundaries as GADM's
 alternative). `https://vp.linkeddata.systems/mcp` serves ten tools: `wfo_name_match`, `keyword_search`,
 `species_location`, `iucn_endangerment_status`, `sparql_query`, `collection_timing`, `map_layers`,
@@ -70,8 +70,20 @@ server the same day with the same results as Alberto's geopandas join.
       ask the authors for the file (Iriondo and Rubio Teso are at URJC, a FLAIR-GG bank; Torres and
       Parra-Quijano co-authored the 2012 map), or make one with CAPFITOGEN's method from its 1 km layers
       (Google Drive), which can now be read with the raster reader of slice 1c (0.5.0, the `geotiff` gem)
-      and is an analysis choice for Elena and Alberto, not a publisher's layer. Next tool: `elc_map`. Mark is asking Elena Torres for the file (2026-12-25): she is the
+      and is an analysis choice for Elena and Alberto, not a publisher's layer. Mark is asking Elena Torres for the file (2026-12-25): she is the
       2012 map's co-author and the conservation biologist driving this study.
+      **Built 2026-12-25 (0.6.0): `elc_map`** makes one with CAPFITOGEN's default method from CHELSA,
+      SoilGrids and IGN, checked against adegenet (`elc/parity/`). Questions for Elena, still open:
+  - [ ] **The variables.** We use CAPFITOGEN's defaults (Mark, until Elena gives her view). The 2012 map
+        and Rubio Teso & Iriondo 2019 used others; which does the study want?
+  - [ ] **170 categories.** CAPFITOGEN's default method on these inputs gives 6 clusters per component and
+        170 categories for the Peninsula and the Balearics at 1 km; the published maps had 27 and 49. Is
+        that a problem for the analysis (many small categories, few points in each), and should
+        `max_clusters` or the variables change?
+  - [ ] **The Canaries.** Left out by default, as the 2012 map did. CHELSA-CanaryClim (EnviDat,
+        doi:10.16904/envidat.692) could give the islands their own climate layers later.
+  - [ ] **The licence of a generated map.** The map is ours, made from CC0 and CC BY 4.0 maps. The nanopub
+        lists every source; should the map itself say CC BY 4.0?
 
 ## Later
 

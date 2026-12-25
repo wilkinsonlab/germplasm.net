@@ -29,7 +29,7 @@ module MapLayers
         ?layer a gnl:MapLayer ; dcat:distribution ?dist .
         VALUES ?p { dct:title dcat:downloadURL dcat:accessURL dcat:mediaType dcat:packageFormat dct:conformsTo
                     dct:license gnl:packagedFile gnl:unitAttribute gnl:labelAttribute gnl:filterAttribute
-                    gnl:filterValue gnl:featureType gnl:coverage dcat:accessService }
+                    gnl:filterValue gnl:featureType gnl:coverage gnl:noDataValue dcat:accessService }
         ?dist ?p ?o .
         OPTIONAL { ?o dcat:endpointURL ?endpoint ; dct:conformsTo ?servicetype }
       }

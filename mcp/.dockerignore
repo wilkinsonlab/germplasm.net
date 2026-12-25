@@ -9,3 +9,5 @@ spec
 .rspec_status
 # The geotiff gem is installed from RubyGems; its source here is not needed.
 gems
+# The R check of the ELC clustering (README there) is run by hand, not by the server.
+elc/parity

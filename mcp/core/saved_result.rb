@@ -14,7 +14,9 @@ module Mcp
   # - <key>.json: the complete answer;
   # - <key>.trig: a nanopublication. Its assertion describes the two files
   #   (with their SHA-256) and says what they were derived from; its
-  #   provenance says when, by which tool and from what (+used+).
+  #   provenance says when, by which tool and from what (+used+);
+  # - any extra files a tool makes (elc_map: the map, <key>.tif), described
+  #   in the nanopub like the other two.
   #
   # The tools of slice 2 (occurrence_points, unit_coverage) use this. The
   # older savers (FlairGg::Publication, MapLayers::Publication,
@@ -50,8 +52,9 @@ module Mcp
     def self.save(**kwargs, &)
       return unless LdpStore.configured?
 
-      new(**kwargs.except(:csv_name, :header, :rows, :answer))
-        .publish(kwargs.fetch(:csv_name), kwargs.fetch(:header), kwargs.fetch(:rows), kwargs.fetch(:answer))
+      new(**kwargs.except(:csv_name, :header, :rows, :answer, :extra_files))
+        .publish(kwargs.fetch(:csv_name), kwargs.fetch(:header), kwargs.fetch(:rows), kwargs.fetch(:answer),
+                 extra_files: kwargs.fetch(:extra_files, []))
     rescue Http::Error => e
       { 'error' => "The results could not be saved (#{e.message}); the answer above is still valid." }
     end
@@ -60,21 +63,31 @@ module Mcp
     # @param header [Array<String>] the CSV's columns
     # @param rows [Array<Array>] its rows
     # @param answer [Hash] the complete answer (without these links)
-    # @return [Hash] {'key', csv_name, 'answer_json', 'nanopub'}
-    def publish(csv_name, header, rows, answer)
+    # @param extra_files [Array<Hash>] more files: {link:, extension:, body:, content_type:, title:};
+    #   each is saved as <key>.<extension>, its link named +link+ in the result
+    # @return [Hash] {'key', csv_name, 'answer_json', each extra link, 'nanopub'}
+    def publish(csv_name, header, rows, answer, extra_files: [])
       csv = CSV.generate { |out| ([header] + rows).each { |row| out << row } }
       json = JSON.pretty_generate(answer)
       urls = { 'key' => @key, csv_name => LdpStore.put("#{@key}.csv", csv, 'text/csv'),
                'answer_json' => LdpStore.put("#{@key}.json", json, 'application/json') }
-      trig = nanopub(urls[csv_name], csv, urls['answer_json'], json).to_trig
+      extra = extra_files.map do |file|
+        url = LdpStore.put("#{@key}.#{file[:extension]}", file[:body], file[:content_type])
+        urls[file[:link]] = url
+        file.merge(url: url)
+      end
+      trig = nanopub(urls[csv_name], csv, urls['answer_json'], json, extra).to_trig
       urls.merge('nanopub' => LdpStore.put("#{@key}.trig", trig, 'application/trig'))
     end
 
     # @return [Nanopub]
-    def nanopub(csv_url, csv, json_url, json)
+    def nanopub(csv_url, csv, json_url, json, extra = [])
       pub = Nanopub.new(LdpStore.url_for("#{@key}.trig"))
       describe_file(pub, csv_url, csv, 'text/csv', "#{@title}: the rows")
       describe_file(pub, json_url, json, 'application/json', "#{@title}: the complete answer")
+      extra.each do |file|
+        describe_file(pub, file[:url], file[:body], file[:content_type], "#{@title}: #{file[:title]}")
+      end
       activity = pub.sub('activity')
       pub.provenance(pub.sub('assertion'), prov(:wasGeneratedBy), activity)
       pub.provenance(activity, rdf(:type), prov(:Activity))

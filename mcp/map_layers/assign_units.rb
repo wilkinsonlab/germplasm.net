@@ -3,6 +3,7 @@ require_relative 'assignment'
 require_relative 'catalog'
 require_relative 'point_set'
 require_relative 'publication'
+require_relative '../elc/saved_map'
 
 module MapLayers
   module Tools
@@ -22,7 +23,7 @@ module MapLayers
               'or protected site each point is in.'
 
       description <<~TEXT
-        Use map_layers first to choose the layer, then pass its identifier here with the points: either points_key, the key of a saved set of points (from occurrence_points or species_location: the usual way, since every point is used however many there are), or points, a short list written out (decimal latitude and longitude). Never copy points out of another answer into points: pass its key. The map is read from its publisher's own files or web service. If none of them can be read and the layer has an alternative (another publisher's map of the same units), the alternative is used and notes say so.
+        Use map_layers first to choose the layer (or elc_map to make an ecogeographic one), then pass its identifier (or the ELC map's key) here with the points: either points_key, the key of a saved set of points (from occurrence_points or species_location: the usual way, since every point is used however many there are), or points, a short list written out (decimal latitude and longitude). Never copy points out of another answer into points: pass its key. The map is read from its publisher's own files or web service. If none of them can be read and the layer has an alternative (another publisher's map of the same units), the alternative is used and notes say so.
 
         The answer:
         - summary: how many points, how many fell in at least one unit, how many in none (at sea, outside the map), and units: each unit with its label and number of points, most first, at most #{UNITS_SHOWN} (units_total and units_not_shown say how many there are beyond that; all are in the saved files). A point can be in several units when units overlap (Natura 2000 sites do).
@@ -39,7 +40,8 @@ module MapLayers
       annotations readOnlyHint: false, idempotentHint: false
 
       param :layer, required: true, type: 'string',
-                    description: 'The layer identifier, exactly as map_layers gives it.'
+                    description: 'The layer identifier, exactly as map_layers gives it; or the key of an ELC map, ' \
+                                 'exactly as elc_map gave it (each point then gets its ELC category).'
       param :points_key, type: 'string',
                          description: 'The key of a saved set of points, exactly as occurrence_points or ' \
                                       "species_location gave it. Up to #{PointSet::MAX_POINTS} points. Give this " \
@@ -61,8 +63,7 @@ module MapLayers
               points_key: '00000000-0000-4000-8000-000000000001'
 
       def self.run(args)
-        layer = Catalog.find(args['layer'].to_s.strip)
-        raise Mcp::ToolError, "Unknown layer #{args['layer']}. Call map_layers and use a layer it lists." unless layer
+        layer = layer(args['layer'].to_s.strip)
 
         points, from = points(args)
         assignment = Assignment.run_with_alternatives(layer, points, find: ->(iri) { Catalog.find(iri) },
@@ -75,6 +76,15 @@ module MapLayers
       rescue Http::Error => e
         raise Mcp::SourceError, "The Germplasm.NET FDP Index, which lists the maps, failed (#{e.message}). " \
                                 'Try again later.'
+      end
+
+      # A layer of the catalogue, or an ELC map that elc_map saved (its key).
+      def self.layer(given)
+        return Elc::SavedMap.layer(given) if Elc::SavedMap.key?(given)
+
+        Catalog.find(given) or
+          raise Mcp::ToolError, "Unknown layer #{given}. Call map_layers and use a layer it lists (or give the " \
+                                'key of an ELC map from elc_map).'
       end
 
       # [points, where they came from (nil when given in the call)]

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.0] - 2026-12-25
+
+### Added
+- Writing GeoTIFFs (`Geotiff.write`): one band of 8- to 64-bit integer or 32- or 64-bit float cells,
+  deflate-compressed strips, the grid (tiepoint and pixel scale), the EPSG code as a geographic or projected
+  system, and GDAL's nodata tag. For maps a program makes, such as Germplasm.NET's ELC maps.
+
+### Checked
+- Every cell type writes and reads back unchanged; rasterio (GDAL) reads written files with the same grid,
+  coordinate system, nodata value and cells (a 1705 x 973 byte grid in EPSG:4326 and a float grid in UTM).
+
+### Credits
+- Mark Wilkinson chose to save ELC maps as GeoTIFF files that other tools can read as map layers, which
+  needed the writer.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added

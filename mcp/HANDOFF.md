@@ -89,7 +89,10 @@ to be unnecessary: `species_location` already saves the banks' points, with deci
 | `map_layers/fetcher.rb` | Brings publishers' files to a disk cache: streamed download, size cap, reuse for 24 h, then a cheap "changed since?" check; falls back to the cached copy (flagged `stale`) when the publisher is down; extracts zip members once. Its `Download` record (URL, retrieved, Last-Modified, ETag) is what the nanopub will cite |
 | `map_layers/raster.rb` | Raster layers (grids), read with our `geotiff` gem (0.5.0): from a WCS (below), or a GeoTIFF on the publisher's server read in parts with HTTP Range requests (the whole file is downloaded to the cache when the server refuses ranges). Points are put into the grid's system (`Projection.from_epsg`) and each reads its cell; the gem's errors become ours, so a publisher failing mid-read is reported like any other |
 | `map_layers/wcs_coverage.rb` | Asks an OGC WCS 2.0 for the points' area only: DescribeCoverage (system, axis names, extent, cell size), then GetCoverage of the points' box plus a cell, as GeoTIFF. Subsets use the coverage's own axis names, so axis order cannot go wrong. Refuses windows over 25 million cells |
-| `gems/geotiff/` | Our pure-Ruby GeoTIFF reader, published on RubyGems as `geotiff` (0.1.0, MIT); the MCP installs it from RubyGems, so this folder is left out of the image. Its specs compare every cell of 14 kinds of GeoTIFF with rasterio. Releases: see its CHANGELOG |
+| `map_layers/wcs_description.rb` | Reads a WCS DescribeCoverage answer: coordinate system, axis names, extent, cell size (moved out of `wcs_coverage.rb` in 0.6.0). `wcs_coverage.rb` can also ask for a coverage in longitude/latitude, reprojected and resampled by the service, when the record says EPSG:4326/4258 and the coverage is kept in another system (SoilGrids' Homolosine) |
+| `elc/` | The `elc_map` tool (0.6.0): an ecogeographic land characterization map, made as CAPFITOGEN3's ELCmapas does by default. `elc_map_tool.rb` (the tool), `map_maker.rb` (the steps, in order), `area.rb` (the area's units and a scanline mask of their cells), `grid.rb` (a grid lined up with CHELSA's), `grid_reader.rb` (a raster layer read at every cell centre, band by band), `variables.rb` (CAPFITOGEN's default variables and the layers they come from), `terrain.rb` (slope by Horn's method), `clustering.rb` (standardise, PCA to 75%, k-means for k = 2..8, BIC, goodfit) and `kmeans.rb` (ours, on numo: k-means++ starts, Lloyd's iterations, fitted on a 50,000-cell sample), `categories.rb` (the combinations of clusters, numbered, and the legend), `publication.rb` (the answer, and the saved GeoTIFF, legend CSV, JSON and nanopub), `saved_map.rb` (a saved map as a layer for `assign_units`, by its key), `jobs.rb` (one map at a time in the background; a call waits at most 50 s) |
+| `elc/parity/` | The check of our clustering against adegenet's `find.clusters` (R), with its results: same k in all three components, adjusted Rand index 0.95-0.99. Run by hand; left out of the image |
+| `gems/geotiff/` | Our pure-Ruby GeoTIFF reader and (from 0.2.0) writer, published on RubyGems as `geotiff` (MIT); the MCP installs it from RubyGems, so this folder is left out of the image. Its specs compare every cell of 14 kinds of GeoTIFF with rasterio. Releases: see its CHANGELOG |
 | `map_layers/layer.rb` | `Layer` and `Distribution`, built from DCAT records. A distribution works out its kind (`:wfs`, `:wms`, `:wcs`, `:shapefile`, `:geojson`, `:geotiff`, zipped or not) from standard DCAT terms: the access service's OGC service type, or the IANA media type. A layer published in pieces is a parent with `parts` (a DCAT 3 dataset series: members say `dcat:inSeries`, or the parent says `dct:hasPart`). A grid layer says what its cells are (`gnl:cellValue`): `gnl:Measurement` (a value per point, e.g. rainfall) or `gnl:Category` (units) |
 | `map_layers/catalog.rb`, `map_layers/catalog_queries.rb` | Finds layers in the FDP Index with three SPARQL queries (layers; their distributions; which layers are parts of another), one row per value, regrouped in Ruby. Filters by area covered, words and INSPIRE theme, and lists a parent instead of its parts. Cached 10 minutes |
 | `../vocab/map-layers.ttl` | Our small vocabulary (`gnl:`), only for what DCAT lacks: `MapLayer`, `unitKind`, `unitAttribute`, `labelAttribute`, `filterAttribute`/`filterValue`, `packagedFile`, `featureType`, `alternativeLayer` (0.3.0), `cellValue` with `Category`/`Measurement`, and `coverage` (0.5.0) |
@@ -133,7 +136,10 @@ Scanned on RubyGems on 2026-12-24, before writing more format code:
 | `georuby` | Not used: last released in 2015 |
 | `pura-tiff` | Not used (checked 2026-12-25): 8-bit images only, no Deflate and no tiles, so it cannot read elevation, climate or rainfall grids |
 | `geoloader` 0.1.0 | Not used (checked 2026-12-25, at Mark's suggestion): it loads GeoTIFFs and shapefiles into GeoServer, GeoNetwork and Solr, and has no way to read a cell's value. Last released in 2014; it pins old `rubyzip` (~> 1.1), `jekyll`, `resque` and `rest-client` |
-| `geotiff` 0.1.0 (ours) | **In use** (0.5.0). No pure-Ruby gem reads GeoTIFF cell values (the others need GDAL, a native library to scan and patch), so we wrote one and published it for everyone: strips and tiles, none/LZW/Deflate, both predictors, integer and float cells, BigTIFF, nodata, scale and offset, and HTTP Range reading |
+| `numo-narray-alt` 0.12 (C extension, no system libraries; maintained fork of `numo-narray`) | **In use** (0.6.0) for the ELC map's arrays: 760,000 cells by up to 4 variables, which plain Ruby arrays make too slow and too big. Compiled in the image's build stage, which already has `build-essential` |
+| `rumale-decomposition` 2.3 (pure Ruby, on numo) | **In use** (0.6.0): PCA for the ELC clustering. Mark's choice of rumale for the statistics |
+| `rumale-clustering` 2.3 | **Not used**: its k-means took 203 s and 524 MB for a single 8-cluster fit on 700,000 cells, and goodfit needs 70 fits. `elc/kmeans.rb` is our own, on numo (k-means++, scikit-learn's stopping rule, fitted on a 50,000-cell sample): all 70 fits for one component in about 40 s |
+| `geotiff` 0.2.0 (ours) | **In use** (0.5.0; 0.2.0 adds the writer, for the ELC maps). No pure-Ruby gem reads GeoTIFF cell values (the others need GDAL, a native library to scan and patch), so we wrote one and published it for everyone: strips and tiles, none/LZW/Deflate, both predictors, integer and float cells, BigTIFF, nodata, scale and offset, and HTTP Range reading |
 
 ## How to run the tests
 
@@ -181,6 +187,18 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.6.0, built and tested; not released: it needs `geotiff` 0.2.0, with the writer, on RubyGems
+  first, and the ELC layer records pushed to germplasm-net-map-layers): **`elc_map`**, an ecogeographic land
+  characterization map, made as CAPFITOGEN3's ELCmapas does by default, from CHELSA (climate), SoilGrids
+  (soil) and IGN (elevation), read from the publishers at run time. Its saved GeoTIFF's key works as a layer
+  in `assign_units`, so `unit_coverage` compares occurrences and accessions by ELC category. Live, with the
+  defaults (the Peninsula and the Balearics at 30"): 146 s, peak 448 MB, 6/6/6 clusters, 170 categories.
+  Checked against adegenet on all 761,741 cells: the same k in each component, adjusted Rand index
+  0.95-0.99 (`elc/parity/`). Maps run in the background, one at a time; a call waits at most 50 s
+  (Cloudflare cuts at 100 s) and otherwise answers "running". Mark's calls: rumale for the statistics,
+  CAPFITOGEN's default variables until Elena's view, the map as a file and a layer, the Peninsula and the
+  Balearics by default, and Ruby with an R check rather than R or Python in the image. Open questions for
+  Elena: in `TODO.md`. 390 specs; rubocop clean.
 - 2026-12-25 (0.5.0 live; checked: 10 tools, `map_layers` 8 of 8 usable, precipitation "a value per point").
   On the live server, precipitation for the 9,110 GBIF points saved by `occurrence_points` gave the same values as
   the local rasterio check (9,071 with a value), in 3.9 s; the 5 FLAIR-GG accessions 293-881 mm, one with none

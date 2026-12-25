@@ -124,9 +124,15 @@ module MapLayers
         unit_attribute: one.call("#{GNL}unitAttribute"), label_attribute: one.call("#{GNL}labelAttribute"),
         filter_attribute: one.call("#{GNL}filterAttribute"), filter_values: values(rows, "#{GNL}filterValue").sort,
         feature_type: one.call("#{GNL}featureType"), coverage: one.call("#{GNL}coverage"),
-        service_type: service['servicetype'],
-        service_endpoint: service['endpoint']
+        service_type: service['servicetype'], service_endpoint: service['endpoint'],
+        no_data: number(one.call("#{GNL}noDataValue"))
       )
+    end
+
+    def number(text)
+      Float(text) unless text.nil?
+    rescue ArgumentError
+      nil
     end
   end
 end

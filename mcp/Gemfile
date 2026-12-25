@@ -4,10 +4,17 @@ source 'https://rubygems.org'
 # its vulnerability scans. HTTP calls use Ruby's own Net::HTTP (lib/http.rb).
 gem 'csv', '~> 3.3' # not bundled with Ruby from 3.4
 gem 'dbf', '~> 5.6' # shapefiles' attribute tables (map_layers/shapefile.rb); pure Ruby, needs only csv
-gem 'geotiff', '~> 0.1' # raster layers (map_layers/raster.rb); ours, pure Ruby, no dependencies (gems/geotiff)
+# TEMPORARY until geotiff 0.2.0 is on RubyGems: then '~> 0.2' without path (the image leaves gems/ out).
+# Rasters: reading (map_layers/raster.rb), writing ELC maps (elc/); ours, pure Ruby.
+gem 'geotiff', '~> 0.2', path: 'gems/geotiff'
+# ELC maps (elc/): numeric arrays and PCA. numo-narray-alt is a C extension with no system libraries,
+# compiled in the image's build stage; rumale-decomposition is pure Ruby on it. Rumale's k-means was too slow
+# for ~700,000 cells (203 s for one run), so elc/kmeans.rb is our own, on numo.
+gem 'numo-narray-alt', '~> 0.12'
 gem 'puma', '~> 7.2', '>= 7.2.1'
 gem 'rackup', '~> 2.1'
 gem 'rubyzip', '~> 3.2' # publishers' zipped maps (map_layers/unzip.rb); pure Ruby, no dependencies
+gem 'rumale-decomposition', '~> 2.3' # PCA for ELC maps (elc/clustering.rb); pure Ruby, on numo-narray-alt
 gem 'sinatra', '~> 4.1'
 
 group :test do

@@ -3,6 +3,7 @@ require_relative 'geotiff/source'
 require_relative 'geotiff/directory'
 require_relative 'geotiff/image'
 require_relative 'geotiff/raster'
+require_relative 'geotiff/writer'
 
 # Reads values from GeoTIFF files, in pure Ruby (only the standard library's
 # zlib). It reads just the parts of a file it needs, so it also works on
