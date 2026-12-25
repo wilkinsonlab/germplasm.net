@@ -95,9 +95,13 @@ server the same day with the same results as Alberto's geopandas join.
       reach the same function. Remaining:
   - [x] 0.2.1 deployed 2026-12-24 (by Mark); records and OpenAPI documents pushed and re-registered: all
         accepted, no warnings. The live VP builds one form field per argument (checked on collection_timing).
-  - [ ] Ask crawlers to stay out of `/mcp/tools/`: the domain's robots.txt is Cloudflare's managed one, so
-        a `Disallow: /mcp/tools/` needs a Cloudflare setting (Mark). The answers already send
-        `X-Robots-Tag: noindex, nofollow`, which stops indexing but not fetching.
+  - Put aside (Mark, 2026-12-25: "very complicated, and maybe not worth the effort"): asking crawlers to
+    stay out of `/mcp/tools/`. The answers already send `X-Robots-Tag: noindex, nofollow` (no indexing),
+    and a GET without arguments only gets a 400. What we found: the VP host has no robots.txt of its own
+    (Cloudflare's managed one is served, and it would prepend to one from the origin); a WAF rule on
+    `cf.client.bot` appears to need Enterprise Bot Management. Also put aside the same day: "moved"
+    redirects from the shut-down FDP hosts (`index.` and the five banks answer 503). A redirect there must
+    spare `/api-local/` and `/repositories/`, which the VP still uses on each bank host.
   - [ ] Perhaps serve each tool's OpenAPI document from its own address (`/mcp/tools/<name>/openapi.json`),
         so it can never drift from the server; the record would point there.
   - [ ] At every release that changes a tool: regenerate the OpenAPI documents there; a new tool needs a
