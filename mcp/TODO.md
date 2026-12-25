@@ -1,7 +1,8 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-25: 0.6.1 is LIVE on vps80 and checked (0.6.0 added `elc_map`; 0.6.1 made an ELC map's key usable in
-`assign_units` on the live LDP). 0.7.0 (map pages, `files.map`) is released (tag `mcp-v0.7.0`), to be deployed. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
+State on 2026-12-25: 0.7.0 (map pages, `files.map`) is LIVE on vps80 and checked end to end from Claude.ai. This server
+is the only home of the MCP tools (the VP drops its old copies in 0.4.15). 0.6.0 added `elc_map`; 0.6.1 made an ELC
+map's key usable in `assign_units` on the live LDP. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
 end-to-end gap analysis (`occurrence_points`, `unit_coverage`, keys between tools, geoBoundaries as GADM's
 alternative). `https://vp.linkeddata.systems/mcp` serves ten tools: `wfo_name_match`, `keyword_search`,
 `species_location`, `iucn_endangerment_status`, `sparql_query`, `collection_timing`, `map_layers`,
@@ -101,6 +102,19 @@ server the same day with the same results as Alberto's geopandas join.
 - [ ] **Map pages in the field** (Mark: "probably a field representation is going to be important"). 0.7.0
       has GPX/KML waypoints, "Where am I?" and a phone layout; where there is no signal, the page itself
       would need to work offline (cached tiles), or a printable sheet of the chosen gaps.
+      **Decision deferred by Mark (2026-12-25).** Today the page needs internet the whole time: the IGN/OSM
+      tiles load live, and so do data.json and units.png. "Save page" keeps none of it. Pre-fetching tiles
+      for a whole study area is gigabytes, and OSM's tile policy forbids bulk downloads. The GPX/KML work
+      offline in apps that keep maps (IGN "Mapas de España", OsmAnd, Organic Maps, Locus), but they hold
+      **points only, not the coloured units** ("Unit with points is very important!").
+      Candidate: a **field pack** of the gap units, laid over an offline background the app has already
+      downloaded. Possible formats: KMZ with the units as a GroundOverlay image (Locus, Google Earth),
+      GeoTIFF/GeoPDF (Avenza), GeoPackage (QField).
+      Ask the biologists first:
+      (1) What do they carry (Android, iPhone, tablet, handheld GPS)?
+      (2) Do they already use a mapping app, perhaps one the institute or region asks for?
+      (3) At the sites, is there no signal at all, or only patchy signal? With patchy signal, caching the
+      page the night before may be enough; with none, the field pack is needed.
 - [ ] **A DCAT record for the map pages**, as every function is a data service (own address, description,
       DCAT record and `dct:type`): `/mcp/maps/<key>` is a web page, not a tool; decide with Mark how it is
       described in `Germplasm-NET/germplasm-net-tools`.
