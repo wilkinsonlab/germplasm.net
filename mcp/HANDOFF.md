@@ -187,6 +187,12 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.6.1 live; checked): `assign_units` reads the live ELC map of Spain by its key (2 s; Toledo,
+  Mulhacén, Mallorca in categories 135, 84, 34, as rasterio reads it). The whole gap analysis by ELC category
+  ran on the live server for Papaver rhoeas in Madrid and Castilla-La Mancha: 2,727 GBIF occurrences in 55
+  categories, 5 accessions in 4; 3 categories covered (5.5%), 52 gaps (the largest: 251 occurrences, centred
+  at 40.74, -3.675); unit_coverage's answer 8,094 characters. 345 occurrences (12.7%) fell in no category,
+  mostly in cities (SoilGrids maps no soil there): a question for Elena in `TODO.md`.
 - 2026-12-25 (0.6.1, released: tag `mcp-v0.6.1`): 0.6.0 went live and its check found that `assign_units`
   could not read an ELC map by key from the live LDP. Net::HTTP asks for gzip by default, and the LDP then
   applies a byte range to the compressed stream; range requests now ask for `identity` (fixed in `geotiff`

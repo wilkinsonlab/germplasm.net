@@ -82,6 +82,10 @@ server the same day with the same results as Alberto's geopandas join.
         `max_clusters` or the variables change?
   - [ ] **The Canaries.** Left out by default, as the 2012 map did. CHELSA-CanaryClim (EnviDat,
         doi:10.16904/envidat.692) could give the islands their own climate layers later.
+  - [ ] **Points in cities.** A cell missing any variable has no category, and SoilGrids maps no soil under
+        cities. In the live check (Papaver rhoeas, Madrid and Castilla-La Mancha, 2026-12-25) 345 of 2,727 GBIF
+        occurrences (12.7%) fell in no category. Accept it (as CAPFITOGEN's method would), or fill the soil
+        variables in cities from the nearest cells?
   - [ ] **The licence of a generated map.** The map is ours, made from CC0 and CC BY 4.0 maps. The nanopub
         lists every source; should the map itself say CC BY 4.0?
 
