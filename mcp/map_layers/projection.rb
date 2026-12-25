@@ -149,7 +149,39 @@ module MapLayers
       end
     end
 
+    # Ellipsoids by EPSG datum: [semi-major axis, inverse flattening].
+    WGS84 = [6_378_137.0, 298.257223563].freeze
+    GRS80 = [6_378_137.0, 298.257222101].freeze # ETRS89's
+
     module_function
+
+    # A coordinate system named by its EPSG code, as GeoTIFF files and OGC
+    # services name them: longitude/latitude on WGS 84 (4326) or ETRS89
+    # (4258), or UTM on WGS 84 (326zz north, 327zz south) or ETRS89 (258zz).
+    # @param code [Integer]
+    # @return [LonLat, TransverseMercator]
+    # @raise [Unsupported] for any other code
+    def from_epsg(code)
+      code = Integer(code)
+      return LonLat if [4326, 4258].include?(code)
+
+      zone, ellipsoid, south = utm_zone(code)
+      raise Unsupported, "the coordinate system EPSG:#{code} is not supported yet" unless zone
+
+      semi_major, inverse_flattening = ellipsoid
+      TransverseMercator.new(semi_major: semi_major, flattening: 1 / inverse_flattening, scale: 0.9996,
+                             lon0: (zone * 6) - 183.0, false_easting: 500_000.0,
+                             false_northing: south ? 10_000_000.0 : 0.0, name: "EPSG:#{code}")
+    end
+
+    # [zone, ellipsoid, south?] for a UTM code, or nil.
+    def utm_zone(code)
+      case code
+      when 32_601..32_660 then [code - 32_600, WGS84, false]
+      when 32_701..32_760 then [code - 32_700, WGS84, true]
+      when 25_828..25_838 then [code - 25_800, GRS80, false]
+      end
+    end
 
     # @param wkt [String] the contents of a .prj file (ESRI or OGC WKT 1)
     # @return [LonLat, TransverseMercator]

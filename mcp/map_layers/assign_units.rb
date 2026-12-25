@@ -26,10 +26,11 @@ module MapLayers
 
         The answer:
         - summary: how many points, how many fell in at least one unit, how many in none (at sea, outside the map), and units: each unit with its label and number of points, most first, at most #{UNITS_SHOWN} (units_total and units_not_shown say how many there are beyond that; all are in the saved files). A point can be in several units when units overlap (Natura 2000 sites do).
-        - points: each point with its units, when there are at most #{POINTS_SHOWN} points; otherwise only in the saved files.
+          A layer that gives a value per point (map_layers says gives: "a value per point", e.g. rainfall) has instead: points, with_value, without_value (outside the grid, or no data there) and values: min, p25, median, p75, max and mean of the points' values; units is empty.
+        - points: each point with its units (and value, for such a layer), when there are at most #{POINTS_SHOWN} points; otherwise only in the saved files.
         - source: the map used (layer, title, publisher, license, the distribution and the file's address, when it was retrieved; layer_requested when an alternative was used; points: the key the points came from). Tell the user which map was used and acknowledge its publisher and licence.
         - notes: things to tell the user, e.g. that a source was down and another, or an older copy, was used.
-        - files: key, assignments_csv (one row per point and unit), answer_json and nanopub (where the results came from). Write the key out in full as "Notebook key". files is null when this server keeps no files.
+        - files: key, assignments_csv (one row per point and unit; for a layer that gives values, a value column), answer_json and nanopub (where the results came from). Write the key out in full as "Notebook key". files is null when this server keeps no files.
 
         For a gap analysis, place the wild occurrences and the bank accessions in the same layer, then pass both keys to unit_coverage.
       TEXT

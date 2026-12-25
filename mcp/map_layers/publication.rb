@@ -25,6 +25,9 @@ module MapLayers
     METHOD = 'Each point was placed in every unit whose outline contains it (even-odd point-in-polygon test, ' \
              'over all the rings of a unit), using the publisher\'s own map data, by the Germplasm.NET MCP ' \
              'server\'s assign_units tool.'.freeze
+    GRID_METHOD = 'Each point was given the value of the grid cell that contains it, read from the publisher\'s ' \
+                  'own grid (GeoTIFF, directly or through its WCS) after converting the point into the grid\'s ' \
+                  'coordinate system, by the Germplasm.NET MCP server\'s assign_units tool.'.freeze
 
     attr_reader :key
 
@@ -49,11 +52,15 @@ module MapLayers
     end
 
     def to_csv
+      values = @assignment.layer.measurement?
       CSV.generate do |csv|
-        csv << CSV_COLUMNS
+        csv << (values ? CSV_COLUMNS + ['value'] : CSV_COLUMNS)
         @assignment.rows.each do |row|
           units = row['units'].empty? ? [{ 'unit' => nil, 'label' => nil }] : row['units']
-          units.each { |u| csv << [row['id'], row['latitude'], row['longitude'], u['unit'], u['label']] }
+          units.each do |u|
+            line = [row['id'], row['latitude'], row['longitude'], u['unit'], u['label']]
+            csv << (values ? line << row['value'] : line)
+          end
         end
       end
     end
@@ -96,7 +103,7 @@ module MapLayers
       pub.provenance(activity, prov(:startedAtTime), Nanopub.date_time(@assignment.started))
       pub.provenance(activity, prov(:endedAtTime), Nanopub.date_time(@assignment.finished))
       pub.provenance(activity, prov(:wasAssociatedWith), Nanopub::AGENT)
-      pub.provenance(activity, dct(:description), METHOD)
+      pub.provenance(activity, dct(:description), grid? ? GRID_METHOD : METHOD)
       pub.provenance(activity, prov(:used), Nanopub.iri(@points_url)) if @points_url
       describe_layer(pub, layer, @assignment.layer)
       copies = 0
@@ -144,10 +151,16 @@ module MapLayers
                                            "retrieved #{download.retrieved}, was used.")
     end
 
+    # Read from a grid (a raster distribution) rather than outlines?
+    def grid?
+      @assignment.sources.any? { |source| source.distribution.raster? }
+    end
+
     def rights
       found = @assignment.layer
       by = found.publisher_name || found.publisher || 'its publisher'
-      "The units come from \"#{found.title}\" by #{by}#{", licence #{found.license}" if found.license}. " \
+      what = found.measurement? ? 'values' : 'units'
+      "The #{what} come from \"#{found.title}\" by #{by}#{", licence #{found.license}" if found.license}. " \
         'Acknowledge them when you use these results.'
     end
   end

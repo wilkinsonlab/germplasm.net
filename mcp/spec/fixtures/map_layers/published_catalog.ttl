@@ -1,5 +1,5 @@
 # TEST COPY of fdp/catalogs/catalog.ttl from https://github.com/Germplasm-NET/germplasm-net-map-layers
-# (commit 5ec1426, 2026-12-25), so the specs run offline against the records as published.
+# (commit b2c64ba, 2026-12-25), so the specs run offline against the records as published.
 # Refresh it when the records change: copy the file again and update this line.
 
 # The map layers of Alberto Cámara's gap-analysis notebook, described for the Germplasm.NET
@@ -99,6 +99,19 @@ this:miteco-agua-wms a dcat:DataService ;
     dcat:endpointURL <https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms> ;
     dcat:endpointDescription <https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wms?service=WMS&request=GetCapabilities> ;
     dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wms> .
+
+this:miteco-agua-wcs a dcat:DataService ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:mf ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
+    # Licence as in MITECO's catalogue record and its WMS GetCapabilities; the WCS's own says only Fees NONE (checked 2026-12-25).
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
+    dct:title "MITECO WCS: precipitación media anual"@es ;
+    dct:description "OGC Web Coverage Service (2.0) of MITECO for the evaluation of water resources: the precipitation grid itself, as GeoTIFF, for any area."@en ;
+    dcat:endpointURL <https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wcs> ;
+    dcat:endpointDescription <https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wcs?service=WCS&version=2.0.1&request=GetCapabilities> ;
+    dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wcs> .
 
 # ---- Provinces (GADM level 2) ------------------------------------------------------------------
 
@@ -431,12 +444,28 @@ this:precipitation-es a dcat:Dataset, gnl:MapLayer ;
     dct:title "Spain: mean annual precipitation, 1940/41-2005/06"@en ;
     dct:description "Mean annual precipitation in natural regime (mm), from MITECO's water resources evaluation (SIMPA)."@en ;
     gnl:unitKind "mean annual precipitation (mm)" ;
+    gnl:cellValue gnl:Measurement ;
     dcat:theme inspire:mf ;
     dct:spatial this:spain ;
     dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
     dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> ;
     dct:source <https://catalogo.datosabiertos.miteco.gob.es/catalogo/dataset/8564e924-122d-43a2-96e7-aef26f238d7d> ;
-    dcat:distribution this:precipitation-es-wms .
+    dcat:distribution this:precipitation-es-wcs , this:precipitation-es-wms .
+
+this:precipitation-es-wcs a dcat:Distribution ;
+    dcat:contactPoint this:contact ;
+    dct:language <http://id.loc.gov/vocabulary/iso639-1/es> ;
+    dcat:theme inspire:mf ;
+    dct:publisher <http://datos.gob.es/recurso/sector-publico/org/Organismo/E05068001> ;
+    dct:type am:rest-api ;
+    dct:description "How to get it: send a WCS 2.0.1 GetCoverage request for coverageId=agua__rechid_precipitacion to https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wcs, with subset=E(min,max) and subset=N(min,max) in metres (EPSG:25830) and format=image/tiff. The answer is a GeoTIFF of the grid for that area: 1 km cells, mean annual precipitation in mm, -9999 where there is no value."@en ;
+    dct:title "WCS coverage agua__rechid_precipitacion (the grid, as GeoTIFF)"@en ;
+    dcat:accessURL <https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wcs> ;
+    dcat:accessService this:miteco-agua-wcs ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> ;
+    dct:conformsTo <http://www.opengis.net/def/crs/EPSG/0/25830> ;
+    gnl:coverage "agua__rechid_precipitacion" ;
+    dct:license <http://publications.europa.eu/resource/authority/licence/CC_BY_4_0> .
 
 this:precipitation-es-wms a dcat:Distribution ;
     dcat:contactPoint this:contact ;

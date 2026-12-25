@@ -79,7 +79,16 @@ module MapLayers
                 unit_kind: first.call("#{GNL}unitKind"), themes: values(rows, "#{DCAT}theme"),
                 license: first.call("#{DCT}license"), **publisher(rows), source: first.call("#{DCT}source"),
                 landing_page: first.call("#{DCAT}landingPage"), bbox: area(rows), distributions: distributions,
-                parts: [], alternatives: values(rows, "#{GNL}alternativeLayer"))
+                parts: [], alternatives: values(rows, "#{GNL}alternativeLayer"),
+                cell_value: cell_value(first.call("#{GNL}cellValue")))
+    end
+
+    # :category or :measurement for a raster layer (gnl:cellValue), else nil.
+    def cell_value(iri)
+      case iri
+      when "#{GNL}Category" then :category
+      when "#{GNL}Measurement" then :measurement
+      end
     end
 
     # Every value of one property, from the one-row-per-value answer.
@@ -114,7 +123,8 @@ module MapLayers
         license: one.call("#{DCT}license"), packaged_files: values(rows, "#{GNL}packagedFile").sort,
         unit_attribute: one.call("#{GNL}unitAttribute"), label_attribute: one.call("#{GNL}labelAttribute"),
         filter_attribute: one.call("#{GNL}filterAttribute"), filter_values: values(rows, "#{GNL}filterValue").sort,
-        feature_type: one.call("#{GNL}featureType"), service_type: service['servicetype'],
+        feature_type: one.call("#{GNL}featureType"), coverage: one.call("#{GNL}coverage"),
+        service_type: service['servicetype'],
         service_endpoint: service['endpoint']
       )
     end

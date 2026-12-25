@@ -59,17 +59,19 @@ RSpec.describe 'map layer tools' do
 
     # Claude, on claude.ai (2026-12-25), listed Natura 2000 and vegetation series among the maps it could
     # use: map_layers gave no sign that their only sources (shapefiles, a WMS) could not be read. Shapefiles
-    # can be read since 0.4.0; precipitation (a WMS) cannot yet.
+    # can be read since 0.4.0, and precipitation (through MITECO's WCS) since 0.5.0, so every published
+    # layer is usable now: a WMS-only test record keeps the not-usable path checked.
     it 'marks the layers assign_units cannot read yet, says why, and lists the usable ones first' do
+      DraftIndex.stub(self, extra: [File.join(fixtures, 'wms_only.ttl')])
       answer = data('map_layers')
       usable = answer['layers'].map { |l| l['usable'] }
       expect(answer['usable']).to eq(usable.count(true))
       expect(usable).to eq(usable.sort_by { |u| u ? 0 : 1 })
       vegetation = answer['layers'].find { |l| l['title'] == 'Spain: potential vegetation series' }
       expect(vegetation).to include('usable' => true, 'formats' => ['shapefile'])
-      rain = answer['layers'].find { |l| l['unit_kind'].to_s.include?('precipitation') }
-      expect(rain).to include('usable' => false, 'formats' => ['wms'])
-      expect(rain['not_usable_because']).to include('cannot read wms maps yet')
+      picture = answer['layers'].find { |l| l['title'] == 'Test: a picture only' }
+      expect(picture).to include('usable' => false, 'formats' => ['wms'])
+      expect(picture['not_usable_because']).to include('cannot read wms maps yet')
       expect(answer['layers'].select { |l| l['usable'] }).to all(satisfy { |l| !l.key?('not_usable_because') })
     end
 

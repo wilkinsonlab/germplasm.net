@@ -81,3 +81,29 @@ gnl:featureType a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:label "feature type"@en ;
     rdfs:comment "For a distribution served by a WFS (or OGC API - Features) access service: the feature type (collection) that holds the layer, e.g. \"recursos_geneticos:region_procedencia\"."@en .
+
+# ---- Raster layers (2026-12-25) ----------------------------------------------------------------
+
+gnl:cellValue a owl:ObjectProperty ;
+    rdfs:domain gnl:MapLayer ;
+    rdfs:range gnl:CellValueKind ;
+    rdfs:label "cell value"@en ;
+    rdfs:comment "For a raster layer: what its cell values are. gnl:Category when each value names a class that points can share (an ecogeographic land characterization category, a land cover class), so the classes act as units; gnl:Measurement when each value is a quantity (mean annual precipitation in mm), so each point gets a number rather than a unit."@en .
+
+gnl:CellValueKind a owl:Class ;
+    rdfs:label "kind of cell value"@en ;
+    rdfs:comment "What the values of a raster layer's cells are: gnl:Category or gnl:Measurement."@en .
+
+gnl:Category a gnl:CellValueKind ;
+    rdfs:label "category"@en ;
+    rdfs:comment "Each cell value names a class; points with the same value are in the same unit."@en .
+
+gnl:Measurement a gnl:CellValueKind ;
+    rdfs:label "measurement"@en ;
+    rdfs:comment "Each cell value is a quantity, in the unit gnl:unitKind gives (e.g. \"mean annual precipitation (mm)\")."@en .
+
+gnl:coverage a owl:DatatypeProperty ;
+    rdfs:domain dcat:Distribution ;
+    rdfs:range xsd:string ;
+    rdfs:label "coverage"@en ;
+    rdfs:comment "For a distribution served by a Web Coverage Service (WCS) access service: the identifier of the coverage that holds the layer, e.g. \"agua__rechid_precipitacion\"."@en .

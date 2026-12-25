@@ -64,6 +64,8 @@ module MapLayers
           raise Mcp::ToolError, "#{what} is not an assign_units result. Give the key assign_units returned."
         end
 
+        refuse_values(answer, what)
+
         points = Hash.new { |h, k| h[k] = [] }
         labels = {}
         CSV.parse(text, headers: true).each do |row|
@@ -73,6 +75,15 @@ module MapLayers
           labels[row['unit']] = row['label'] unless row['unit'].to_s.empty?
         end
         { key: key.to_s.strip, answer: answer, labels: labels, points: points }
+      end
+
+      # A layer that gives a value per point (rainfall) has no units to compare.
+      def self.refuse_values(answer, what)
+        return unless answer['summary'].is_a?(Hash) && answer['summary'].key?('with_value')
+
+        raise Mcp::ToolError, "#{what} is from \"#{answer.dig('source', 'title')}\", a map that gives a value per " \
+                              'point (a measurement), not units, so there are no units to compare. Compare the ' \
+                              'values instead (the saved CSV has each point\'s value).'
       end
 
       def self.check_same_layer(wild, banked)

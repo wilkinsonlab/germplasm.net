@@ -1,0 +1,41 @@
+# Test-only layer records: two GeoTIFF grids read over HTTP (byte ranges), copies of the geotiff
+# gem's own fixtures (gems/geotiff/spec/fixtures): categories_lonlat.tif (uint8_lonlat.tif), a
+# category map, and scaled_lonlat.tif (scaled_uint16.tif), a measurement with scale and offset.
+# Both cover a small box around Madrid in longitude/latitude.
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix geo: <http://www.opengis.net/ont/geosparql#> .
+@prefix gnl: <https://w3id.org/germplasm-net/vocab/map-layers#> .
+@prefix t: <https://example.test/layers#> .
+
+t:maker foaf:name "Test maker" .
+
+t:categories a dcat:Dataset, gnl:MapLayer ;
+    dct:title "Test: land categories" ;
+    gnl:unitKind "land category" ;
+    gnl:cellValue gnl:Category ;
+    dct:publisher t:maker ;
+    dct:license <https://example.test/licence> ;
+    dct:spatial [ dcat:bbox "POLYGON((-3.9 40.3, -3.6 40.3, -3.6 40.5, -3.9 40.5, -3.9 40.3))"^^geo:wktLiteral ] ;
+    dcat:distribution t:categories-tif .
+
+t:categories-tif a dcat:Distribution ;
+    dct:title "GeoTIFF (categories)" ;
+    dcat:downloadURL <https://rasters.test/categories.tif> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/image/tiff> .
+
+t:temperature a dcat:Dataset, gnl:MapLayer ;
+    dct:title "Test: temperature" ;
+    gnl:unitKind "temperature (°C)" ;
+    gnl:cellValue gnl:Measurement ;
+    dct:publisher t:maker ;
+    dct:license <https://example.test/licence> ;
+    dct:spatial [ dcat:bbox "POLYGON((-3.9 40.3, -3.6 40.3, -3.6 40.5, -3.9 40.5, -3.9 40.3))"^^geo:wktLiteral ] ;
+    dcat:distribution t:temperature-tif .
+
+t:temperature-tif a dcat:Distribution ;
+    dct:title "GeoTIFF (temperature)" ;
+    dcat:downloadURL <https://rasters.test/scaled.tif> ;
+    dcat:mediaType "image/tiff; application=geotiff" .

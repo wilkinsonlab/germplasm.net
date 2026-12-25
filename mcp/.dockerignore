@@ -7,3 +7,5 @@ coverage
 spec
 .rubocop.yml
 .rspec_status
+# The geotiff gem is installed from RubyGems; its source here is not needed.
+gems

@@ -4,6 +4,47 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-25
+
+### Added
+- **Raster layers** (slice 1c): `assign_units` reads grids as well as outlines, with our own
+  [`geotiff`](https://rubygems.org/gems/geotiff) gem (pure Ruby, no dependencies; source in `gems/geotiff`,
+  published on RubyGems as 0.1.0). Two ways in, both fetching only the area around the points:
+  - an **OGC Web Coverage Service** (`map_layers/wcs_coverage.rb`): DescribeCoverage gives the grid's
+    coordinate system, axis names, extent and cell size; GetCoverage then fetches a GeoTIFF of the points'
+    box, with a cell to spare on each side. Axes are named as the coverage names them, so the EPSG:4326
+    axis-order trap cannot bite. A WCS that answers with an exception report has its message passed on;
+  - a **GeoTIFF on the publisher's server** (`map_layers/raster.rb`), read in parts with HTTP Range requests;
+    a server that refuses ranges gets the whole file downloaded to the cache instead.
+- **Measurement layers**: a layer whose cells are values (`gnl:cellValue gnl:Measurement`, e.g. rainfall in
+  mm) gives each point a `value`, and the summary gives `with_value`, `without_value` and the spread of the
+  values (min, quartiles, max, mean). The saved CSV gains a `value` column for such layers only; the
+  nanopub describes how the values were read. A category grid (`gnl:Category`) gives each point a unit, the
+  cell's code. `map_layers` says which a layer `gives`: units, or a value per point.
+- **MITECO's mean annual precipitation is usable**, through MITECO's own WCS (1 km grid, CC BY 4.0): the
+  record in germplasm-net-map-layers gains the WCS distribution. All 8 listed layers are now usable.
+- `Projection.from_epsg`: longitude/latitude (EPSG:4326, 4258) and UTM on WGS 84 (326zz, 327zz) and ETRS89
+  (258zz), as grids name their systems.
+- Vocabulary (`vocab/map-layers.ttl`): `gnl:cellValue`, `gnl:CellValueKind`, `gnl:Category`,
+  `gnl:Measurement`, and `gnl:coverage` (the WCS coverage a distribution names).
+
+### Changed
+- `unit_coverage` refuses a measurement layer's results, saying why (there are no units to compare).
+
+### Checked
+- On MITECO's live WCS, the precipitation at each of 9,110 GBIF points of *Papaver rhoeas* is exactly what
+  rasterio and pyproj read from the same GetCoverage answer (9,071 with a value, 39 without, none differ).
+  The whole set took 1.4 s and two requests.
+- The `geotiff` gem itself was checked cell by cell against rasterio (14 kinds of GeoTIFF: strips and tiles;
+  none, LZW and Deflate compression; both predictors; integer and float cells; classic and BigTIFF), and over
+  HTTP against CHELSA's 115 MB global file: 9,110 points identical to rasterio, in 3 requests.
+
+### Credits
+- Mark Wilkinson set the direction: a raster reader first, with an ELC map tool as one of its targets; the
+  reader made into a gem for everyone to use; then wired into the MCP. He published the gem on RubyGems,
+  and pointed at the `geoloader` gem to check before writing our own (it loads files into GeoServer and
+  cannot read cell values).
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

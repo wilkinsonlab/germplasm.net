@@ -10,9 +10,14 @@ module MapLayers
   #
   # The layer's distributions are tried in order of preference, and the
   # first one that can be read is used:
-  # 1. a web service (WFS): it sends only the units around the points;
-  # 2. a shapefile: full detail, and names as the publisher wrote them;
+  # 1. a web service (WFS, or WCS for a raster): it sends only the area
+  #    around the points;
+  # 2. a shapefile, or a GeoTIFF: full detail, as the publisher made it;
   # 3. GeoJSON.
+  #
+  # A raster layer (a grid) gives each point a cell: a unit for a category
+  # map (gnl:Category), a value for a measurement (gnl:Measurement, such as
+  # rainfall), in the row's 'value'.
   # If an earlier one failed (publisher down, format not supported yet), the
   # answer says so in +notes+.
   #
@@ -22,7 +27,7 @@ module MapLayers
   class Assignment
     # Points given in the call itself; a saved set (PointSet) may have more.
     MAX_POINTS = 5_000
-    PREFERENCE = { wfs: 0, shapefile: 1, geojson: 2 }.freeze
+    PREFERENCE = { wfs: 0, wcs: 0, shapefile: 1, geotiff: 1, geojson: 2 }.freeze
     # Degrees added around the points' box, so units whose edge is just
     # beside a point are still fetched.
     MARGIN = 0.01
@@ -99,19 +104,10 @@ module MapLayers
     end
 
     # How many points fell in each unit, most first; and how many in none.
+    # For a measurement layer: how many points have a value, and how the
+    # values spread.
     def summary
-      counts = Hash.new(0)
-      labels = {}
-      rows.each do |row|
-        row['units'].each do |unit|
-          counts[unit['unit']] += 1
-          labels[unit['unit']] = unit['label']
-        end
-      end
-      units = counts.sort_by { |unit, n| [-n, labels[unit].to_s] }
-                    .map { |unit, n| { 'unit' => unit, 'label' => labels[unit], 'points' => n } }
-      { 'points' => rows.size, 'placed' => rows.count { |r| r['units'].any? },
-        'in_no_unit' => rows.count { |r| r['units'].empty? }, 'units' => units }
+      layer.measurement? ? value_summary : unit_summary
     end
 
     # Checks and converts the points given to the tool.
@@ -138,6 +134,21 @@ module MapLayers
     end
 
     private
+
+    def unit_summary
+      counts = Hash.new(0)
+      labels = {}
+      rows.each do |row|
+        row['units'].each do |unit|
+          counts[unit['unit']] += 1
+          labels[unit['unit']] = unit['label']
+        end
+      end
+      units = counts.sort_by { |unit, n| [-n, labels[unit].to_s] }
+                    .map { |unit, n| { 'unit' => unit, 'label' => labels[unit], 'points' => n } }
+      { 'points' => rows.size, 'placed' => rows.count { |r| r['units'].any? },
+        'in_no_unit' => rows.count { |r| r['units'].empty? }, 'units' => units }
+    end
 
     # Why one distribution could not be used. When the publisher's server is
     # down or failing, it says so plainly, naming the publisher and the
@@ -196,36 +207,83 @@ module MapLayers
       parts
     end
 
-    # One row per point, with the units every part found for it.
+    # One row per point, with the units every part found for it (and, for a
+    # measurement, the first part's value).
     def merged_rows(done)
       points.each_with_index.map do |point, i|
-        { 'id' => point.id, 'latitude' => point.latitude, 'longitude' => point.longitude,
-          'units' => done.flat_map { |part| part.rows[i]['units'] }.uniq }
+        units = done.flat_map { |part| part.rows[i]['units'] }.uniq
+        value = done.map { |part| part.rows[i]['value'] }.compact.first
+        row(point, units, value)
       end
     end
 
     def finish(distribution, result, failures)
       @sources = [Source.new(layer, distribution, result.downloads)]
       @notes = failures.map { |f| "Not used: #{f}." } + result.notes
-      units = place(distribution, result.parts)
-      @rows = points.each_with_index.map do |point, i|
-        { 'id' => point.id, 'latitude' => point.latitude, 'longitude' => point.longitude, 'units' => units[i].uniq }
-      end
+      units, values = place(distribution, result.parts)
+      @rows = points.each_with_index.map { |point, i| row(point, units[i].uniq, values[i]) }
       @finished = Time.now
       self
     end
 
-    # Each point's units, in layer order: every unit is tested against the
-    # points near it as it is read, then let go (see PointIndex).
+    def row(point, units, value)
+      row = { 'id' => point.id, 'latitude' => point.latitude, 'longitude' => point.longitude, 'units' => units }
+      row['value'] = value if layer.measurement?
+      row
+    end
+
+    # Each point's units, in layer order, and (for a raster) its value. A
+    # vector unit is tested against the points near it as it is read, then
+    # let go (see PointIndex).
     def place(distribution, parts)
       units = Array.new(points.size) { [] }
+      values = Array.new(points.size)
       parts.each do |part|
+        next place_on_grid(part, units, values) if part.respond_to?(:raster)
+
         index = PointIndex.new(points, part.projection)
         part.features.each do |feature|
           index.inside(feature).each { |i| units[i] << distribution.unit_of(feature.properties) }
         end
       end
-      units
+      [units, values]
+    end
+
+    # A grid: a category's cell is the point's unit (its code as the label);
+    # a measurement's cell is the point's value.
+    def place_on_grid(part, units, values)
+      Raster.values(part, points).each_with_index do |cell, i|
+        next if cell.nil?
+
+        cell = tidy(cell)
+        if layer.measurement?
+          values[i] ||= cell
+        else
+          units[i] << { 'unit' => cell.to_s, 'label' => cell.to_s }
+        end
+      end
+    end
+
+    # Cell values without float noise (14.650000000000034 → 14.65), and
+    # whole numbers as integers.
+    def tidy(cell)
+      cell = cell.to_f.round(4)
+      cell == cell.round ? cell.round : cell
+    end
+
+    def value_summary
+      found = rows.filter_map { |row| row['value'] }.sort
+      { 'points' => rows.size, 'with_value' => found.size, 'without_value' => rows.size - found.size,
+        'values' => spread(found), 'units' => [] }
+    end
+
+    # Minimum, quartiles, maximum and mean of sorted values (nil when none).
+    def spread(sorted)
+      return if sorted.empty?
+
+      at = ->(q) { tidy(sorted[((sorted.size - 1) * q).round]) }
+      { 'min' => sorted.first, 'p25' => at.call(0.25), 'median' => at.call(0.5), 'p75' => at.call(0.75),
+        'max' => sorted.last, 'mean' => tidy(sorted.sum / sorted.size.to_f) }
     end
   end
 end

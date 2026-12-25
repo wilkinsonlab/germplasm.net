@@ -37,6 +37,27 @@ RSpec.describe MapLayers::Projection do
     end
   end
 
+  # Grids (GeoTIFF, WCS) name their system by EPSG code, not WKT. References from pyproj.
+  {
+    25_830 => ['Madrid, ETRS89 / UTM 30N', 40.4168, -3.7038, 440_290.4581, 4_474_257.3819],
+    32_630 => ['Madrid, WGS 84 / UTM 30N', 40.4168, -3.7038, 440_290.4581, 4_474_257.382],
+    32_721 => ['Montevideo, WGS 84 / UTM 21S', -34.9011, -56.1645, 576_333.3191, 6_137_606.0273],
+    25_828 => ['Santa Cruz de Tenerife, ETRS89 / UTM 28N', 28.4636, -16.2518, 377_445.2794, 3_149_197.5891]
+  }.each do |code, (place, lat, lon, easting, northing)|
+    it "converts #{place} for EPSG:#{code} to within a millimetre" do
+      x, y = described_class.from_epsg(code).forward(lon, lat)
+      expect(x).to be_within(0.001).of(easting)
+      expect(y).to be_within(0.001).of(northing)
+    end
+  end
+
+  it 'knows longitude/latitude by EPSG code, and refuses codes it cannot convert' do
+    expect(described_class.from_epsg(4326)).to eq(MapLayers::Projection::LonLat)
+    expect(described_class.from_epsg('4258')).to eq(MapLayers::Projection::LonLat)
+    expect { described_class.from_epsg(3035) }
+      .to raise_error(MapLayers::Unsupported, 'the coordinate system EPSG:3035 is not supported yet')
+  end
+
   it 'leaves longitude/latitude layers as they are' do
     projection = described_class.from_wkt(wgs84)
     expect(projection.forward(-3.7, 40.4)).to eq([-3.7, 40.4])

@@ -4,35 +4,44 @@ module MapLayers
   # The kinds of distribution this server can read now (Reader.read). The
   # others are listed by map_layers but marked not usable, so an agent does
   # not plan a step that assign_units will refuse.
-  READABLE = %i[geojson wfs shapefile].freeze
+  READABLE = %i[geojson wfs shapefile wcs geotiff].freeze
+  # Rasters: grids of values rather than areas with outlines.
+  RASTERS = %i[wcs geotiff].freeze
 
   # One way to get a layer's data: a file to download, or a web service
   # (dcat:Distribution). Built from the layer's DCAT record by {Catalog}.
   Distribution = Struct.new(
     :iri, :title, :download_url, :access_url, :media_type, :package_format, :crs, :license,
     :packaged_files, :unit_attribute, :label_attribute, :filter_attribute, :filter_values,
-    :feature_type, :service_type, :service_endpoint,
+    :feature_type, :coverage, :service_type, :service_endpoint,
     keyword_init: true
   ) do
     # What kind of source this is, worked out from standard DCAT terms:
-    # - :wfs, :wms: the access service conforms to the OGC service type;
-    # - :shapefile, :geojson: from the IANA media type (dcat:mediaType);
+    # - :wfs, :wms, :wcs: the access service conforms to the OGC service type;
+    # - :shapefile, :geojson, :geotiff: from the IANA media type (dcat:mediaType);
     # - nil: something this server cannot read (yet).
     def kind
       return :wfs if service_type.to_s.include?('/serviceType/ogc/wfs')
       return :wms if service_type.to_s.include?('/serviceType/ogc/wms')
+      return :wcs if service_type.to_s.include?('/serviceType/ogc/wcs')
 
       case media_type_name
       when 'application/vnd.shp', 'application/x-shapefile' then :shapefile
       when 'application/geo+json', 'application/vnd.geo+json' then :geojson
+      when 'image/tiff', 'image/geotiff', 'application/geotiff' then :geotiff
       end
     end
 
     # "application/geo+json" from an IANA IRI such as
     # https://www.iana.org/assignments/media-types/application/geo+json
-    # (or a plain media type string).
+    # (or a plain media type string, parameters dropped: "image/tiff;
+    # application=geotiff" is image/tiff).
     def media_type_name
-      media_type.to_s.split('/media-types/').last.to_s.downcase
+      media_type.to_s.split('/media-types/').last.to_s.split(';').first.to_s.strip.downcase
+    end
+
+    def raster?
+      RASTERS.include?(kind)
     end
 
     # Is the download a zip, with the layer in gnl:packagedFile?
@@ -70,9 +79,16 @@ module MapLayers
   # +alternatives+: IRIs of layers with the same kind of units for the same
   # area from another publisher (gnl:alternativeLayer), used when none of
   # this layer's sources can be read (Assignment.run_with_alternatives).
+  # +cell_value+: for a raster, :category (each value a unit) or :measurement
+  # (each value a quantity, so points get numbers, not units); nil otherwise.
   Layer = Struct.new(:iri, :title, :description, :unit_kind, :themes, :license, :publisher, :publisher_name,
-                     :source, :landing_page, :bbox, :distributions, :parts, :alternatives,
+                     :source, :landing_page, :bbox, :distributions, :parts, :alternatives, :cell_value,
                      keyword_init: true) do
+    # Does it give each point a number (a measurement raster) rather than units?
+    def measurement?
+      cell_value == :measurement
+    end
+
     # Does the layer cover this bounding box (at least in part)? Yes when
     # either is unknown.
     def covers?(box)
@@ -99,7 +115,8 @@ module MapLayers
     def summary
       { 'layer' => iri, 'title' => title, 'unit_kind' => unit_kind, 'publisher' => publisher_name || publisher,
         'license' => license, 'source' => source, 'themes' => themes, 'covers' => bbox,
-        'parts' => (parts.map(&:title) if parts.any?), 'formats' => formats, 'usable' => usable?,
+        'parts' => (parts.map(&:title) if parts.any?), 'formats' => formats,
+        'gives' => measurement? ? 'a value per point' : 'units', 'usable' => usable?,
         'not_usable_because' => not_usable_because,
         'alternatives' => (alternatives if Array(alternatives).any?) }.compact
     end

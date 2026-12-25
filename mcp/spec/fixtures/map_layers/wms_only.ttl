@@ -1,0 +1,21 @@
+# Test-only layer record: a map published only as a picture (WMS), which assign_units cannot read.
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix gnl: <https://w3id.org/germplasm-net/vocab/map-layers#> .
+@prefix t: <https://example.test/layers#> .
+
+t:picture a dcat:Dataset, gnl:MapLayer ;
+    dct:title "Test: a picture only" ;
+    gnl:unitKind "picture" ;
+    dct:license <https://example.test/licence> ;
+    dcat:distribution t:picture-wms .
+
+t:picture-wms a dcat:Distribution ;
+    dct:title "WMS layer" ;
+    dcat:accessURL <https://example.test/wms> ;
+    dcat:accessService t:picture-service .
+
+t:picture-service a dcat:DataService ;
+    dcat:endpointURL <https://example.test/wms> ;
+    dct:conformsTo <http://www.opengis.net/def/serviceType/ogc/wms> .

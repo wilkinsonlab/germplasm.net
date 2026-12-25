@@ -1,6 +1,7 @@
 require_relative 'fetcher'
 require_relative 'geojson'
 require_relative 'projection'
+require_relative 'raster'
 require_relative 'shapefile'
 require_relative 'unsupported'
 require_relative 'wfs'
@@ -24,7 +25,8 @@ module MapLayers
 
     # Units in one coordinate system: +projection+ puts points into it
     # (Projection::LonLat or a TransverseMercator); +features+ is any
-    # Enumerable of Feature, read lazily for a shapefile.
+    # Enumerable of Feature, read lazily for a shapefile. A raster's part
+    # is a Raster::Part instead (a grid, not features).
     Part = Struct.new(:projection, :features)
 
     # Coordinate systems a GeoJSON file may be in that need no conversion:
@@ -41,6 +43,7 @@ module MapLayers
       when :geojson then geojson(distribution, within, now)
       when :wfs then wfs(distribution, within, now)
       when :shapefile then shapefile(distribution, within, now)
+      when :wcs, :geotiff then raster(distribution, within, now)
       when nil then raise Unsupported, "format not recognised (#{distribution.media_type || 'no media type'})"
       else raise Unsupported, "#{distribution.kind} distributions are not supported yet"
       end
@@ -110,6 +113,11 @@ module MapLayers
       features, download, notes = Wfs.features(distribution, within, now: now)
       Result.new(parts: [Part.new(Projection::LonLat, features)], downloads: [download],
                  notes: notes + stale_notes([download]))
+    end
+
+    def raster(distribution, within, now)
+      parts, downloads, notes = Raster.read(distribution, within, now: now)
+      Result.new(parts: parts, downloads: downloads, notes: notes + stale_notes(downloads))
     end
 
     def stale_notes(downloads)

@@ -30,7 +30,17 @@ RSpec.describe MapLayers::Catalog do
     kinds = layer('gadm-esp-4').distributions.to_h { |d| [d.iri.split('#').last, [d.kind, d.zipped?]] }
     expect(kinds).to eq('gadm-esp-4-shp' => [:shapefile, true], 'gadm-esp-4-geojson' => [:geojson, true])
     expect(layer('provenance-regions-es').distributions.first.kind).to eq(:wfs)
-    expect(layer('precipitation-es').distributions.first.kind).to eq(:wms)
+    expect(layer('precipitation-es').distributions.map(&:kind)).to contain_exactly(:wcs, :wms)
+  end
+
+  it 'reads what a grid gives, and the coverage a WCS distribution names' do
+    rain = layer('precipitation-es')
+    expect(rain.cell_value).to eq(:measurement)
+    expect(rain).to be_measurement
+    service = rain.distributions.find { |d| d.kind == :wcs }
+    expect(service.coverage).to eq('agua__rechid_precipitacion')
+    expect(service.url.to_s).to eq('https://gis.miteco.gob.es/geoserver/agua/rechid_precipitacion/wcs')
+    expect(layer('gadm-esp-2').cell_value).to be_nil
   end
 
   it 'reads the unit attributes, packaged files and the Natura 2000 filter' do

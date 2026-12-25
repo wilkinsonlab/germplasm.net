@@ -69,8 +69,8 @@ server the same day with the same results as Alberto's geopandas join.
       CAPFITOGEN 2.0); species-specific maps (Aegilops, PeerJ 2017; Lupinus, bioRxiv 2025). Two routes:
       ask the authors for the file (Iriondo and Rubio Teso are at URJC, a FLAIR-GG bank; Torres and
       Parra-Quijano co-authored the 2012 map), or make one with CAPFITOGEN's method from its 1 km layers
-      (Google Drive), which needs the raster reader of slice 1c and is an analysis choice for Elena and
-      Alberto, not a publisher's layer. Mark is asking Elena Torres for the file (2026-12-25): she is the
+      (Google Drive), which can now be read with the raster reader of slice 1c (0.5.0, the `geotiff` gem)
+      and is an analysis choice for Elena and Alberto, not a publisher's layer. Next tool: `elc_map`. Mark is asking Elena Torres for the file (2026-12-25): she is the
       2012 map's co-author and the conservation biologist driving this study.
 
 ## Later

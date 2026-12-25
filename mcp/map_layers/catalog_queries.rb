@@ -17,7 +17,7 @@ module MapLayers
       #{PREFIXES}SELECT DISTINCT ?layer ?p ?o ?name ?bbox WHERE {
         ?layer a gnl:MapLayer .
         VALUES ?p { dct:title dct:description gnl:unitKind dcat:theme dct:license dct:publisher dct:source
-                    dcat:landingPage dct:spatial gnl:alternativeLayer }
+                    dcat:landingPage dct:spatial gnl:alternativeLayer gnl:cellValue }
         ?layer ?p ?o .
         OPTIONAL { ?o foaf:name ?name }
         OPTIONAL { ?o dcat:bbox ?bbox }
@@ -29,7 +29,7 @@ module MapLayers
         ?layer a gnl:MapLayer ; dcat:distribution ?dist .
         VALUES ?p { dct:title dcat:downloadURL dcat:accessURL dcat:mediaType dcat:packageFormat dct:conformsTo
                     dct:license gnl:packagedFile gnl:unitAttribute gnl:labelAttribute gnl:filterAttribute
-                    gnl:filterValue gnl:featureType dcat:accessService }
+                    gnl:filterValue gnl:featureType gnl:coverage dcat:accessService }
         ?dist ?p ?o .
         OPTIONAL { ?o dcat:endpointURL ?endpoint ; dct:conformsTo ?servicetype }
       }

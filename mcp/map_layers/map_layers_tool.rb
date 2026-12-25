@@ -16,7 +16,7 @@ module MapLayers
 
         Give bounding_box to list only the maps that cover your points' area, and words or theme to narrow further. With no parameters, every registered map is listed.
 
-        Each layer gives: layer (its identifier: pass it to assign_units exactly as given), title, unit_kind (what one unit is), publisher, license (tell the user, and acknowledge the publisher when results are used), covers (the area it covers: [west, south, east, north]), formats (the kinds of source it is published as), usable (false: assign_units cannot read this layer yet, and not_usable_because says why; do not plan a step with it, and tell the user it is listed but not usable yet). Usable layers come first.
+        Each layer gives: layer (its identifier: pass it to assign_units exactly as given), title, unit_kind (what one unit is), publisher, license (tell the user, and acknowledge the publisher when results are used), covers (the area it covers: [west, south, east, north]), formats (the kinds of source it is published as), gives ("units": each point gets the units it is in; "a value per point": each point gets a number, e.g. rainfall in mm), usable (false: assign_units cannot read this layer yet, and not_usable_because says why; do not plan a step with it, and tell the user it is listed but not usable yet). Usable layers come first.
       TEXT
 
       param :bounding_box, type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4,

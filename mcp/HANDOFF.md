@@ -2,7 +2,7 @@
 
 A public, running log of where this work stands, so anyone (Alberto, a new contributor, or their own Claude
 Code session) can pick it up. Read this first, then `README.md` (how the server works) and `TODO.md` (open
-items). It is updated at every commit of this work. Last update: **2026-12-24**.
+items). It is updated at every commit of this work. Last update: **2026-12-25**.
 
 > If you are a Claude Code session: read this whole file before changing anything here, check the "State"
 > section against `git log`, and keep this file current as you work (newest state first; facts, not plans).
@@ -87,14 +87,17 @@ to be unnecessary: `species_location` already saves the banks' points, with deci
 | `map_layers/shapefile.rb` | Reads a shapefile's polygons record by record: each record's 44-byte header first, the rest only when its box is near the points. Attributes with the `dbf` gem, in an encoding chosen explicitly (`.cpg`, else the code page byte, else strict UTF-8, else Windows-1252) |
 | `map_layers/unzip.rb` | Zip members, read with the `rubyzip` gem (it replaced our hand-written reader on 2026-12-24). Ours: finding a member by the end of its path, and a CRC-32 check while copying, which rubyzip does not do |
 | `map_layers/fetcher.rb` | Brings publishers' files to a disk cache: streamed download, size cap, reuse for 24 h, then a cheap "changed since?" check; falls back to the cached copy (flagged `stale`) when the publisher is down; extracts zip members once. Its `Download` record (URL, retrieved, Last-Modified, ETag) is what the nanopub will cite |
-| `map_layers/layer.rb` | `Layer` and `Distribution`, built from DCAT records. A distribution works out its kind (`:wfs`, `:wms`, `:shapefile`, `:geojson`, zipped or not) from standard DCAT terms: the access service's OGC service type, or the IANA media type. A layer published in pieces is a parent with `parts` (a DCAT 3 dataset series: members say `dcat:inSeries`, or the parent says `dct:hasPart`) |
+| `map_layers/raster.rb` | Raster layers (grids), read with our `geotiff` gem (0.5.0): from a WCS (below), or a GeoTIFF on the publisher's server read in parts with HTTP Range requests (the whole file is downloaded to the cache when the server refuses ranges). Points are put into the grid's system (`Projection.from_epsg`) and each reads its cell; the gem's errors become ours, so a publisher failing mid-read is reported like any other |
+| `map_layers/wcs_coverage.rb` | Asks an OGC WCS 2.0 for the points' area only: DescribeCoverage (system, axis names, extent, cell size), then GetCoverage of the points' box plus a cell, as GeoTIFF. Subsets use the coverage's own axis names, so axis order cannot go wrong. Refuses windows over 25 million cells |
+| `gems/geotiff/` | Our pure-Ruby GeoTIFF reader, published on RubyGems as `geotiff` (0.1.0, MIT); the MCP installs it from RubyGems, so this folder is left out of the image. Its specs compare every cell of 14 kinds of GeoTIFF with rasterio. Releases: see its CHANGELOG |
+| `map_layers/layer.rb` | `Layer` and `Distribution`, built from DCAT records. A distribution works out its kind (`:wfs`, `:wms`, `:wcs`, `:shapefile`, `:geojson`, `:geotiff`, zipped or not) from standard DCAT terms: the access service's OGC service type, or the IANA media type. A layer published in pieces is a parent with `parts` (a DCAT 3 dataset series: members say `dcat:inSeries`, or the parent says `dct:hasPart`). A grid layer says what its cells are (`gnl:cellValue`): `gnl:Measurement` (a value per point, e.g. rainfall) or `gnl:Category` (units) |
 | `map_layers/catalog.rb`, `map_layers/catalog_queries.rb` | Finds layers in the FDP Index with three SPARQL queries (layers; their distributions; which layers are parts of another), one row per value, regrouped in Ruby. Filters by area covered, words and INSPIRE theme, and lists a parent instead of its parts. Cached 10 minutes |
-| `../vocab/map-layers.ttl` | Our small vocabulary (`gnl:`), only for what DCAT lacks: `MapLayer`, `unitKind`, `unitAttribute`, `labelAttribute`, `filterAttribute`/`filterValue`, `packagedFile`, `featureType`, `alternativeLayer` (0.3.0) |
+| `../vocab/map-layers.ttl` | Our small vocabulary (`gnl:`), only for what DCAT lacks: `MapLayer`, `unitKind`, `unitAttribute`, `labelAttribute`, `filterAttribute`/`filterValue`, `packagedFile`, `featureType`, `alternativeLayer` (0.3.0), `cellValue` with `Category`/`Measurement`, and `coverage` (0.5.0) |
 | `spec/fixtures/map_layers/published_catalog.ttl` | A test copy of the published layer records (`fdp/catalogs/catalog.ttl` of `Germplasm-NET/germplasm-net-map-layers`), so the specs run offline against exactly what is published. Refresh it when the records change. In that repository the vegetation parent is a `dcat:DatasetSeries` listed with `dcat:resource`, because the template's shapes require a distribution on every `dcat:Dataset`; every distribution has the template's access method and a "How to get it:" recipe |
 | `spec/map_layers/catalog_spec.rb` | Runs the catalogue's real queries against the draft records with an in-memory SPARQL engine (the `sparql` gem, test-only) |
 | `map_layers/wfs.rb` | Asks a WFS for the units in the points' box only. Uses WFS 1.0.0 (always longitude first) and swaps coordinates back, with a note, if a server answers latitude first anyway |
 | `map_layers/reader.rb` | Reads one distribution near the points, whatever its kind; returns its units as one part per file (each with its own coordinate system: Natura 2000's zip holds a UTM zone 30 and a zone 28 shapefile), every download used, and notes. Kinds not supported yet raise `Unsupported` (`map_layers/unsupported.rb`) |
-| `map_layers/assignment.rb` | The worker behind `assign_units`: tries the layer's distributions in order (WFS, shapefile, GeoJSON) until one can be read, and places every point in every unit containing it. For a parent, does each part that covers the points and merges the units |
+| `map_layers/assignment.rb` | The worker behind `assign_units`: tries the layer's distributions in order (WFS or WCS, shapefile or GeoTIFF, GeoJSON) until one can be read, and places every point in every unit containing it; on a grid, gives each point its cell (a unit for a category, a `value` for a measurement, with min/quartiles/max/mean in the summary). For a parent, does each part that covers the points and merges the units |
 | `map_layers/publication.rb` | Saves a result in the LDP: CSV (one row per point and unit), JSON answer, and a nanopub whose provenance names the exact copy of the publisher's map used (address, retrieved, Last-Modified, ETag, stale or not), the distribution it is a copy of, and the layer's (or part's) licence and publisher |
 | `map_layers/map_layers_tool.rb`, `map_layers/assign_units.rb` | The two MCP tools: `map_layers` (list layers covering an area, by words or INSPIRE theme) and `assign_units` (a layer + a saved point set's key, up to 50,000 points, or up to 5,000 points written out). When no source of a layer can be read, `Assignment.run_with_alternatives` tries its `gnl:alternativeLayer`s (GADM's provinces and municipalities have geoBoundaries') |
 | `map_layers/point_set.rb` | Reads a saved set of points by key: any saved CSV with coordinates (`decimal_latitude`/`decimal_longitude` first, as `species_location` saves them; else `latitude`/`longitude`) |
@@ -128,6 +131,9 @@ Scanned on RubyGems on 2026-12-24, before writing more format code:
 | `rgeo` 3.1, `rgeo-shapefile` 3.1, `rgeo-geojson` 2.2 (maintained; the GEOS C library is optional) | **Not used** (decided 2026-12-25, slice 1b). `rgeo-shapefile` builds every record's full geometry before anything can be looked at, so it cannot skip far-away records by their bounding box, and Natura 2000's shapefile is 193 MB; it would also bring in `rgeo`. Reading polygons from a `.shp` takes about 50 lines, so `shapefile.rb` does that and uses `dbf` for the attributes |
 | `proj4rb`, `rgeo-proj4` | Not used: they need the native PROJ library (more to scan and patch). No pure-Ruby projection gem was found, so projecting points is hand-written (`projection.rb`, 0.4.0) |
 | `georuby` | Not used: last released in 2015 |
+| `pura-tiff` | Not used (checked 2026-12-25): 8-bit images only, no Deflate and no tiles, so it cannot read elevation, climate or rainfall grids |
+| `geoloader` 0.1.0 | Not used (checked 2026-12-25, at Mark's suggestion): it loads GeoTIFFs and shapefiles into GeoServer, GeoNetwork and Solr, and has no way to read a cell's value. Last released in 2014; it pins old `rubyzip` (~> 1.1), `jekyll`, `resque` and `rest-client` |
+| `geotiff` 0.1.0 (ours) | **In use** (0.5.0). No pure-Ruby gem reads GeoTIFF cell values (the others need GDAL, a native library to scan and patch), so we wrote one and published it for everyone: strips and tiles, none/LZW/Deflate, both predictors, integer and float cells, BigTIFF, nodata, scale and offset, and HTTP Range reading |
 
 ## How to run the tests
 
@@ -175,6 +181,14 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.5.0, built, not yet deployed): **slice 1c, rasters.** `assign_units` reads grids with our
+  `geotiff` gem: through a WCS (`wcs_coverage.rb`) or a GeoTIFF read in byte ranges (`raster.rb`). Precipitation
+  (MITECO's WCS, recorded in germplasm-net-map-layers commit b2c64ba) is usable, so `map_layers` lists 8 of 8 usable;
+  measurement layers give each point a `value`, and `unit_coverage` refuses them. Checked on MITECO's live WCS:
+  9,110 GBIF points, every value equal to rasterio's on the same GetCoverage answer (9,071 with a value, 39
+  without), in 1.4 s. 355 specs; rubocop clean. Mark asked for the reader to become a gem (published on
+  RubyGems by him, 0.1.0) and then to be wired in; he also had us check the `geoloader` gem first (not usable,
+  see Gems). Next: the ELC map tool (`elc_map`), which builds on this reader.
 - 2026-12-25: Mark turned off Cloudflare's Browser Integrity Check for the whole linkeddata.systems zone. It
   refused Python's built-in `urllib` (error 1010, for its `Python-urllib` User-Agent), so `urlopen` or
   `pandas.read_csv(url)` could not reach the MCP, the VP or the LDP. Checked: plain `urllib` now reaches both MCP

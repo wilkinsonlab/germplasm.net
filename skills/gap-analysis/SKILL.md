@@ -27,9 +27,10 @@ the answers are kept short, so the rows you see are often only the first ones.
 2. `species_location` with the species → keep `files.key` (call it ACC). Note which banks answered and
    which failed.
 3. `map_layers` with words for the kind of area (e.g. "province") and a bounding box around the area →
-   choose one layer with `usable: true`; keep its `layer` identifier. A layer with `usable: false` (e.g.
-   mean annual precipitation, published as a WMS map service, for now) cannot be used yet: say so, with
-   its `not_usable_because`, and offer a usable kind of area instead.
+   choose one layer with `usable: true`; keep its `layer` identifier. A layer with `usable: false` cannot
+   be used yet: say so, with its `not_usable_because`, and offer a usable kind of area instead. A layer
+   whose `gives` is "a value per point" (e.g. mean annual precipitation) has no units: follow "Value
+   layers" below instead of steps 4 to 6.
 4. `assign_units` with that layer and `points_key` = OCC → keep `files.key` (call it A_OCC).
 5. `assign_units` with the **same** layer and `points_key` = ACC → keep `files.key` (A_ACC). If its notes
    say an alternative layer was used, step 4 must have used it too: check that both answers name the same
@@ -37,6 +38,15 @@ the answers are kept short, so the rows you see are often only the first ones.
 6. `unit_coverage` with `occurrences_key` = A_OCC and `accessions_key` = A_ACC.
 7. Report (below). To compare another kind of area, repeat steps 3 to 6 with another layer: steps 1 and 2
    need not be repeated.
+
+## Value layers (e.g. precipitation)
+
+Run `assign_units` with the layer on OCC and on ACC, as in steps 4 and 5. Each `summary.values` gives the
+spread of the points' values (min, p25, median, p75, max, mean), and `with_value`/`without_value` how many
+points have one. `unit_coverage` does not apply. Report the two spreads side by side, with the units the
+layer names (e.g. mm), and say plainly where the accessions' range is narrower than the wild one (e.g. no
+accession from the driest quarter of the wild sites). Do not invent bands or thresholds: how values should
+be grouped for a gap analysis is the study's choice. Each saved CSV has every point's value.
 
 ## The report
 
