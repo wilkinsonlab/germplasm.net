@@ -154,8 +154,12 @@ RSpec.describe 'raster layers' do
       expect(answer['points'].first).not_to have_key('value')
       expect(answer['summary']).to include('points' => 3, 'placed' => 2, 'in_no_unit' => 1)
       expect(answer['source']['files']).to eq([categories_url])
-      expect(a_request(:get, categories_url).with(headers: { 'Range' => /\Abytes=\d+-\d+\z/ }))
+      # identity: asked for gzip, a server may apply the range to the compressed stream (our LDP did).
+      expect(a_request(:get, categories_url).with(headers: { 'Range' => /\Abytes=\d+-\d+\z/,
+                                                             'Accept-Encoding' => 'identity' }))
         .to have_been_made.at_least_once
+      expect(a_request(:get, categories_url).with { |r| r.headers['Accept-Encoding'] != 'identity' })
+        .not_to have_been_made
       expect(csv_of(answer).lines.first).to eq("id,latitude,longitude,unit,label\n")
     end
 

@@ -1,7 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-25: 0.6.0 (`elc_map`) is released (tag `mcp-v0.6.0`), to be deployed on vps80 in place
-of 0.5.0. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
+State on 2026-12-25: 0.6.0 (`elc_map`) is LIVE on vps80 and checked; 0.6.1 (an ELC map's key usable in
+`assign_units` on the live LDP; layers found within a minute of being published) is released, to be deployed. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
 end-to-end gap analysis (`occurrence_points`, `unit_coverage`, keys between tools, geoBoundaries as GADM's
 alternative). `https://vp.linkeddata.systems/mcp` serves ten tools: `wfo_name_match`, `keyword_search`,
 `species_location`, `iucn_endangerment_status`, `sparql_query`, `collection_timing`, `map_layers`,
@@ -86,6 +86,7 @@ server the same day with the same results as Alberto's geopandas join.
         lists every source; should the map itself say CC BY 4.0?
 
 ## Later
+
 
 - [x] **Keep MCP answers small** (Mark, 2026-12-25): done in 0.2.6. Every answer stays under about 12,000
       tokens (`core/answer_budget.rb`; README, "Answer size, and what it costs"); the bank tools save their

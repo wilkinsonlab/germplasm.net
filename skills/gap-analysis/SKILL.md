@@ -48,10 +48,16 @@ not sampled. Instead of step 3:
 
 3. `elc_map`. With no arguments it maps the Peninsula and the Balearics at about 1 km with CAPFITOGEN's
    default variables. For a smaller study area give `include_units` (province names, e.g. ["Madrid",
-   "Toledo"]); change the variables only if the user asks. A map takes minutes. If the answer's `status`
-   is "running", tell the user it is being made, wait a minute or two, and call `elc_map` again with
-   **exactly the same arguments**. "busy" means another map is being made: try again in a few minutes.
-   When `status` is "done", keep `files.key` (call it ELC). It is the layer for steps 4 and 5.
+   "Toledo"]); change the variables only if the user asks. A map takes minutes (about 3 for all of Spain
+   at 1 km), longer than one call may last, so it is made in the background:
+   - `status` "running": tell the user the map is being made, then call `elc_map` again with **exactly
+     the same arguments** (any change starts another map). You need not wait first: each call itself
+     waits up to about 50 s for the map, so three or four calls in a row are usually enough.
+   - `status` "busy": another map (perhaps another user's) is being made, and the server makes one at a
+     time. Tell the user, and call again the same way; it may take a few more calls.
+   - `status` "done": keep `files.key` (call it ELC). It is the layer for steps 4 and 5. The same call
+     later (within 30 days) returns this map again at once, so a repeated call is cheap.
+   Never call another tool with ELC before `status` is "done", and never make up a key.
 
 Then do steps 4 to 6 with `layer` = ELC. Each unit is a category, labelled by its clusters, e.g. "climate 2,
 terrain 3, soil 1". To say what a gap's environment is like, use the `legend` of the `elc_map` answer: each

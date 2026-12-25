@@ -117,6 +117,8 @@ module Geotiff
                                                        open_timeout: 30, read_timeout: @timeout) do |http|
           request = Net::HTTP::Get.new(uri)
           @headers.each { |name, value| request[name] = value }
+          # The file's own bytes: a server allowed to compress may apply the range to the compressed stream.
+          request['Accept-Encoding'] = 'identity'
           request['Range'] = "bytes=#{from}-#{to}"
           http.request(request)
         end
@@ -131,10 +133,20 @@ module Geotiff
         URI.join(uri.to_s, response['Location'])
       end
 
+      # A part of a compressed stream is not a part of the file.
+      def check_encoding(uri, response)
+        encoding = response['Content-Encoding'].to_s.strip.downcase
+        return if encoding.empty? || encoding == 'identity'
+
+        raise Unsupported, "#{uri.host} compressed its answer to HTTP Range requests (#{encoding}), so the file " \
+                           'cannot be read in parts'
+      end
+
       # [bytes, the file's total size or nil]
       def answer(uri, response)
         case response
         when Net::HTTPPartialContent
+          check_encoding(uri, response)
           @last_modified ||= response['Last-Modified']
           @etag ||= response['ETag']
           [response.body.b, response['Content-Range'].to_s[%r{/(\d+)\z}, 1]&.to_i]

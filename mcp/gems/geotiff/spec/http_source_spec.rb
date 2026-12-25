@@ -1,4 +1,5 @@
 require_relative '../lib/geotiff'
+require_relative 'tiny_server'
 
 # Serves a local file as a web server would answer Range requests, so the
 # HTTP source's chunking and merging are tested without a network.
@@ -45,5 +46,35 @@ RSpec.describe Geotiff::Source::Http do
     bytes = File.binread(path)
     expect(source.read(10, 100)).to eq(bytes.byteslice(10, 100))
     expect(source.read(bytes.bytesize - 5, 50)).to eq(bytes.byteslice(bytes.bytesize - 5, 5))
+  end
+end
+
+RSpec.describe Geotiff::Source::Http, 'over HTTP' do
+  let(:bytes) { File.binread(File.join(__dir__, 'fixtures', 'tiles_deflate_int16.tif')) }
+
+  # Found 2026-12-25: a WebDAV server asked for gzip (Net::HTTP's default)
+  # compressed the file and applied the range to the compressed stream.
+  it "asks for the file's own bytes (Accept-Encoding: identity) and reads them" do
+    server = TinyServer.new do |headers|
+      from, to = headers['range'][/bytes=(\d+-\d+)/, 1].split('-').map(&:to_i)
+      part = bytes.byteslice(from..to)
+      "HTTP/1.1 206 Partial Content\r\nContent-Length: #{part.bytesize}\r\n" \
+        "Content-Range: bytes #{from}-#{from + part.bytesize - 1}/#{bytes.bytesize}\r\n\r\n#{part}"
+    end
+    expect(described_class.new(server.url).read(0, 4)).to eq("II*\x00".b)
+    expect(server.requests.map { |h| h['accept-encoding'] }).to all(eq('identity'))
+  ensure
+    server&.stop
+  end
+
+  it 'refuses a compressed answer to a range request, rather than misread it' do
+    server = TinyServer.new do
+      "HTTP/1.1 206 Partial Content\r\nContent-Length: 4\r\nContent-Encoding: gzip\r\n" \
+        "Content-Range: bytes 0-3/999\r\n\r\n\x1f\x8b\x08\x00"
+    end
+    expect { described_class.new(server.url).read(0, 4) }
+      .to raise_error(Geotiff::Unsupported, /compressed its answer to HTTP Range requests \(gzip\)/)
+  ensure
+    server&.stop
   end
 end

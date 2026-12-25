@@ -85,6 +85,25 @@ RSpec.describe MapLayers::Catalog do
     expect(layer('vegetation-series-canarias').distributions.size).to eq(1) # a part still works alone
   end
 
+  # A record pushed after the cache was loaded (Mark, 2026-12-25: the ELC layers were published while 0.6.0
+  # kept serving its 10-minute-old list).
+  it 'reloads once for a layer it does not know, at most every REFRESH_ON_MISS seconds' do
+    fixtures = File.expand_path('../fixtures/map_layers', __dir__)
+    picture = 'https://example.test/layers#picture'
+    start = Time.utc(2026, 12, 25, 12)
+    expect(described_class.find(picture, now: start)).to be_nil # loads the published records
+    DraftIndex.stub(self, extra: [File.join(fixtures, 'wms_only.ttl')]) # then a new one is published
+    expect(described_class.find(picture, now: start + 30)).to be_nil # too soon to ask the index again
+    expect(described_class.find(picture, now: start + 61)&.title).to eq('Test: a picture only')
+    requests = 0
+    stub_request(:post, GermplasmIndex::DEFAULT_SPARQL).to_return { requests += 1 and { status: 500 } }
+    expect(described_class.find('https://example.test/layers#typo', now: start + 90)).to be_nil
+    expect(requests).to eq(0) # reloaded 29 s ago
+    expect(described_class.find('https://example.test/layers#typo', now: start + 200)).to be_nil
+    expect(requests).to be_positive # asked, failed: the cache is kept
+    expect(described_class.find(picture, now: start + 201)).not_to be_nil
+  end
+
   it 'narrows down by area' do
     canaries = [-16.5, 28.2, -16.3, 28.5]
     expect(described_class.layers(covering: canaries, text: 'province').map(&:title))

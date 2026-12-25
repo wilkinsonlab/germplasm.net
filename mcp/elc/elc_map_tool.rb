@@ -20,7 +20,7 @@ module Elc
       description <<~TEXT
         An ELC map divides an area into categories of similar environment: its cells are clustered on climate, on terrain and on soil, and each cell's category is its combination of the three clusters (CAPFITOGEN3's ELCmapas, default method; Parra-Quijano et al. 2012). Use it for an ecogeographic gap analysis: give the answer's files.key as the layer of assign_units, for the wild occurrences and for the accessions, then compare the two with unit_coverage. Which environments have the species but no accession?
 
-        Making a map takes minutes. When it is not ready within about a minute, the answer is status "running": call elc_map again with exactly the same arguments a minute or two later. "busy" means another map is being made: try again in a few minutes. Repeating a call within its snapshot window returns the map already made.
+        Making a map takes minutes, so it is made in the background and each call waits for it up to #{Jobs::WAIT} seconds. If it is not done by then, the answer is status "running": tell the user the map is being made, then call elc_map again straight away with exactly the same arguments (any change starts another map); there is no need to wait between calls, since each call does the waiting. "busy" means another map is being made (this server makes one at a time): call again the same way; it may take a few more calls. Never use a key before status is "done". Repeating a call within its snapshot window (30 days) returns the map already made, at once.
 
         With no arguments: the Peninsula and the Balearics (Spain's provinces from geoBoundaries, less Las Palmas, Santa Cruz de Tenerife, Ceuta and Melilla), at 30 arc-seconds (about 1 km), with CAPFITOGEN's default variables: climate #{Variables.defaults('climate').map(&:name).join(', ')}; terrain #{Variables.defaults('terrain').map(&:name).join(', ')}; soil #{Variables.defaults('soil').map(&:name).join(', ')}. Every map is read from its publisher (CHELSA, SoilGrids, IGN) when the ELC map is made. A cell missing any variable has no category, as in CAPFITOGEN: notably cities, where SoilGrids maps no soil, so points in a city centre fall in no unit.
 
@@ -85,8 +85,9 @@ module Elc
 
       def self.waiting(status, started, why)
         { 'status' => status, 'started' => started.utc.iso8601,
-          'message' => "#{why} (started #{started.utc.iso8601}). Call elc_map again with exactly the same " \
-                       "arguments in #{status == 'running' ? 'a minute or two' : 'a few minutes'}." }
+          'message' => "#{why} (started #{started.utc.iso8601}). Call elc_map again now with exactly the " \
+                       "same arguments: each call waits up to #{Jobs::WAIT} s for the map, so there is no need " \
+                       'to wait between calls. Tell the user the map is being made.' }
       end
 
       # Runs in the background (Jobs): makes, saves, answers.

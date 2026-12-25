@@ -19,6 +19,7 @@ module MapLayers
   # does not scan the whole store for every OPTIONAL.
   module Catalog
     CACHE_SECONDS = 600
+    REFRESH_ON_MISS = 60 # seconds: see find
     ROW_LIMIT = 10_000
 
     module_function
@@ -38,9 +39,26 @@ module MapLayers
       found.reject { |layer| in_parents.include?(layer.iri) }
     end
 
+    # A layer by its IRI. One not in the cache may have been published since
+    # it was loaded (a new record appears in the index minutes after it is
+    # pushed): the cache is then reloaded and searched again, at most every
+    # REFRESH_ON_MISS seconds, so a mistyped IRI cannot make every call
+    # query the index. If that reload fails, the cache is kept as it was.
     # @return [Layer, nil]
     def find(iri, now: Time.now)
-      all(now).find { |layer| layer.iri == iri }
+      found = all(now).find { |layer| layer.iri == iri }
+      return found if found || now - @loaded_at < REFRESH_ON_MISS
+
+      reload(now)&.find { |layer| layer.iri == iri }
+    end
+
+    def reload(now)
+      layers = load
+      @layers = layers
+      @loaded_at = now
+      layers
+    rescue Http::Error
+      nil
     end
 
     # All layers, from the index at most every CACHE_SECONDS.

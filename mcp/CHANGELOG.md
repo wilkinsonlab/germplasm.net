@@ -4,6 +4,42 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-25
+
+### Fixed
+- **`assign_units` could not read an ELC map by its key on the live server.** GeoTIFFs are read in byte
+  ranges, and Ruby's Net::HTTP asks for gzip by default; our LDP (ldp.linkeddata.systems) then compressed
+  the file and applied the range to the compressed stream, so the bytes read were gzip, not the GeoTIFF
+  ("not a TIFF file"). Range requests now ask for `Accept-Encoding: identity`; the LDP then ignores the
+  range and sends the whole file, which is downloaded to the cache as for any server that refuses ranges.
+  Checked on the live map of Spain (key 2168fdc6-b7d9-4684-ba6d-d6cdbdfade4f): Toledo, Mulhacén and Mallorca
+  in categories 135, 84 and 34, as rasterio reads the file; Lisbon outside the map. CHELSA's server still
+  answers the ranges. The same fix is in our `geotiff` gem as 0.2.1 (published by Mark the same day), which the MCP now
+  requires; it also refuses a compressed answer to a range request instead of misreading it.
+
+### Changed
+- **New layer records are found within a minute.** `MapLayers::Catalog.find`, asked for a layer it does not
+  know, reloads the catalogue from the index and looks again, at most once a minute (`REFRESH_ON_MISS`); a
+  failed reload keeps the cache as it was. Before, a layer published after the 10-minute cache was loaded
+  stayed unknown until the cache expired, as happened when 0.6.0's own layer records were published.
+- **`elc_map` tells a model to call again straight away** while a map is "running" or the server is "busy",
+  with exactly the same arguments, and never to use a key before "done". It said "a minute or two later",
+  which a model in a chat cannot do: calling again is its only way to wait, and each call already waits up
+  to 50 s on the server. The gap-analysis Skill says the same.
+
+### Checked
+- The image against a stand-in LDP that answers as the live one does (a range request accepting gzip gets
+  the range of the gzipped file; any other request the whole file): 0.6.0's image fails exactly as live
+  ("not a TIFF file"); 0.6.1's places the points. 391 specs (the raster spec checks every range request asks
+  for identity), and 66 in the gem (a local HTTP server checks the header, and that a compressed partial
+  answer is refused); rubocop clean.
+
+### Credits
+- Mark Wilkinson's live check of 0.6.0 found the ELC-map bug (the map was made and saved, but could not be
+  used as a layer). He asked whether the Skill should warn the model about the timeouts and caching, and then
+  whether the tool's own metadata already did. It did, but with advice a chat model cannot follow; and the
+  catalogue cache turned out to be our problem, not the model's.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

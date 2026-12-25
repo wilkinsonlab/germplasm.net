@@ -139,7 +139,7 @@ Scanned on RubyGems on 2026-12-24, before writing more format code:
 | `numo-narray-alt` 0.12 (C extension, no system libraries; maintained fork of `numo-narray`) | **In use** (0.6.0) for the ELC map's arrays: 760,000 cells by up to 4 variables, which plain Ruby arrays make too slow and too big. Compiled in the image's build stage, which already has `build-essential` |
 | `rumale-decomposition` 2.3 (pure Ruby, on numo) | **In use** (0.6.0): PCA for the ELC clustering. Mark's choice of rumale for the statistics |
 | `rumale-clustering` 2.3 | **Not used**: its k-means took 203 s and 524 MB for a single 8-cluster fit on 700,000 cells, and goodfit needs 70 fits. `elc/kmeans.rb` is our own, on numo (k-means++, scikit-learn's stopping rule, fitted on a 50,000-cell sample): all 70 fits for one component in about 40 s |
-| `geotiff` 0.2.0 (ours) | **In use** (0.5.0; 0.2.0 adds the writer, for the ELC maps). No pure-Ruby gem reads GeoTIFF cell values (the others need GDAL, a native library to scan and patch), so we wrote one and published it for everyone: strips and tiles, none/LZW/Deflate, both predictors, integer and float cells, BigTIFF, nodata, scale and offset, and HTTP Range reading |
+| `geotiff` 0.2.1 (ours) | **In use** (0.5.0; 0.2.0 adds the writer, for the ELC maps; 0.2.1 asks for `identity` on range requests). No pure-Ruby gem reads GeoTIFF cell values (the others need GDAL, a native library to scan and patch), so we wrote one and published it for everyone: strips and tiles, none/LZW/Deflate, both predictors, integer and float cells, BigTIFF, nodata, scale and offset, and HTTP Range reading |
 
 ## How to run the tests
 
@@ -187,6 +187,16 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.6.1, released: tag `mcp-v0.6.1`): 0.6.0 went live and its check found that `assign_units`
+  could not read an ELC map by key from the live LDP. Net::HTTP asks for gzip by default, and the LDP then
+  applies a byte range to the compressed stream; range requests now ask for `identity` (fixed in `geotiff`
+  0.2.1 too, published by Mark and required by 0.6.1). Checked against the live map (key
+  2168fdc6-b7d9-4684-ba6d-d6cdbdfade4f, made on vps80 in 3 min 40 s, identical cell for cell to the local
+  run): Toledo, Mulhacén, Mallorca in categories 135, 84, 34, as rasterio reads it. Also: `Catalog.find`
+  reloads for an unknown layer at most once a minute (0.6.0's new layers stayed invisible for 10 minutes
+  after the index had them), and `elc_map` tells a model to call again straight away while a map is
+  "running" or "busy" (each call already waits up to 50 s), as the Skill now does. Prompted by Mark's
+  question whether the Skill should warn about the timeouts and caching.
 - 2026-12-25 (0.6.0, released: tag `mcp-v0.6.0`, image `markw/germplasm-net-mcp:0.6.0`; `geotiff` 0.2.0,
   with the writer, published on RubyGems by Mark): **`elc_map`**, an ecogeographic land
   characterization map, made as CAPFITOGEN3's ELCmapas does by default, from CHELSA (climate), SoilGrids

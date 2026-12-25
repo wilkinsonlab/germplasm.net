@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1] - 2026-12-25
+
+### Fixed
+- Range requests ask for the file's own bytes (`Accept-Encoding: identity`). Net::HTTP asks for gzip by
+  default, and a server allowed to compress may then apply the byte range to the compressed stream: the
+  bytes read were gzip, not the file (found on a WebDAV server holding a map Germplasm.NET had saved). A
+  compressed answer to a range request is now refused with `Unsupported`, like a server that ignores ranges,
+  instead of being misread.
+
+### Credits
+- Found in Mark Wilkinson's live check of Germplasm.NET MCP 0.6.0.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

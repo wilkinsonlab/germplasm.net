@@ -107,7 +107,11 @@ module MapLayers
     end
 
     def remote(url, now)
-      source = Geotiff::Source::Http.new(url, headers: { 'User-Agent' => Http::USER_AGENT },
+      # identity: a byte range must address the file's own bytes. Asked for gzip (Net::HTTP's default), our
+      # LDP compresses the answer and applies the range to the compressed stream (found 2026-12-25, on an
+      # ELC map saved by elc_map). geotiff 0.2.1 asks for identity itself.
+      headers = { 'User-Agent' => Http::USER_AGENT, 'Accept-Encoding' => 'identity' }
+      source = Geotiff::Source::Http.new(url, headers: headers,
                                               timeout: Fetcher::TIMEOUT, max_bytes: HTTP_CACHE)
       raster = Geotiff::Raster.new(source)
       download = Fetcher::Download.new(url: url, path: nil, retrieved: now.utc.iso8601,

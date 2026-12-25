@@ -5,7 +5,7 @@ source 'https://rubygems.org'
 gem 'csv', '~> 3.3' # not bundled with Ruby from 3.4
 gem 'dbf', '~> 5.6' # shapefiles' attribute tables (map_layers/shapefile.rb); pure Ruby, needs only csv
 # Rasters: reading (map_layers/raster.rb), writing ELC maps (elc/); ours, pure Ruby (source in gems/geotiff).
-gem 'geotiff', '~> 0.2'
+gem 'geotiff', '~> 0.2', '>= 0.2.1' # 0.2.1: range requests ask for identity (see map_layers/raster.rb)
 # ELC maps (elc/): numeric arrays and PCA. numo-narray-alt is a C extension with no system libraries,
 # compiled in the image's build stage; rumale-decomposition is pure Ruby on it. Rumale's k-means was too slow
 # for ~700,000 cells (203 s for one run), so elc/kmeans.rb is our own, on numo.
