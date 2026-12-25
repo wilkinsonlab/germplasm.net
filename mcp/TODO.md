@@ -1,8 +1,8 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-25: 0.2.5 is LIVE on vps80 (deployed by Mark on 2026-12-25, with VP 0.4.13; tag
-`mcp-v0.2.5`). 0.2.6 (answers under about 12,000 tokens; species_location and iucn_endangerment_status save
-their results; a 10 s open timeout) is released, not yet deployed. `https://vp.linkeddata.systems/mcp`
+State on 2026-12-25: 0.2.6 is LIVE on vps80 (deployed by Mark on 2026-12-25; tag `mcp-v0.2.6`):
+answers under about 12,000 tokens; species_location and iucn_endangerment_status save their results; a
+10 s open timeout. `https://vp.linkeddata.systems/mcp`
 serves eight tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
 `sparql_query`, `collection_timing`, `map_layers` and `assign_units`. A Claude.ai connector ("Germplasm
 MCPs") uses it. The VP still serves its own copies of the first six. The notebook copy ran against the live

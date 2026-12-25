@@ -158,7 +158,8 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-25 (0.2.6, released, not yet deployed): answer sizes, as Mark decided: under about 12,000 tokens
+- 2026-12-25 (0.2.6, deployed by Mark the same day; checked live: iucn 35,616 characters, shortened, its saved
+  CSV complete with 447 rows and the same counts; Narcissus 86 records, saved): answer sizes, as Mark decided: under about 12,000 tokens
   each (his figure, from about $4 per million input tokens: at most about $0.05 an answer), documented in
   the README. `core/answer_budget.rb` holds the limit; `flair_gg/bank_answer.rb` and `flair_gg/publication.rb`
   make species_location and iucn_endangerment_status save their complete results (CSV, JSON, nanopub) and
