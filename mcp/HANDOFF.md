@@ -158,6 +158,14 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.2.4, released, not yet deployed): w3id.org PR 7657 was merged, and
+  `https://w3id.org/germplasm-net/vocab/map-layers` redirects (303) to the Turtle file. The `gnl:` namespace
+  is now `https://w3id.org/germplasm-net/vocab/map-layers#` everywhere: `../vocab/map-layers.ttl`,
+  `map_layers/catalog_queries.rb`, the spec fixtures, and the layer records in
+  Germplasm-NET/germplasm-net-map-layers (committed there, pushed only once 0.2.4 is deployed, because
+  0.2.3 looks for the old namespace and 0.2.4 for the new one; then the records are re-registered with the
+  index). The catalogue queries, run on the real edited records, find all 8 layers. The FLAIR-GG
+  Application Ontology's w3id PR (7658) got the README with maintainer info that w3id asked for.
 - 2026-12-25 (0.2.3 live): Mark deployed VP 0.4.12 and MCP 0.2.3; the germplasm-net-tools OpenAPI documents
   for 0.2.3 were then published. Checked on the live VP: every field of every tool's form starts filled
   (iucn_endangerment_status has no parameters), no JSON body box; the pre-filled collection_timing call

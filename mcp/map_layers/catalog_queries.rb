@@ -2,7 +2,7 @@ module MapLayers
   # The SPARQL that Catalog sends to the Germplasm.NET FDP Index, kept in one
   # place so it can be read (and tried on the index) on its own.
   module Catalog
-    GNL = 'https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers#'.freeze
+    GNL = 'https://w3id.org/germplasm-net/vocab/map-layers#'.freeze
     DCAT = 'http://www.w3.org/ns/dcat#'.freeze
     DCT = 'http://purl.org/dc/terms/'.freeze
 

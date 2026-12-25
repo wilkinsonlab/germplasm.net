@@ -7,11 +7,13 @@
 # dcat:bbox (area covered), dcat:theme (INSPIRE themes), dct:license,
 # dct:publisher, dct:source (the publisher's own DCAT record).
 #
-# Served by GitHub Pages at
-# https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers.ttl
-# (a w3id.org address may replace this namespace later).
+# Namespace: https://w3id.org/germplasm-net/vocab/map-layers# (since
+# 2026-12-25). w3id.org redirects it (303) to this file, which GitHub Pages
+# serves at https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers.ttl.
+# Until then the terms were named under that GitHub Pages address; no
+# records use the old names any more.
 
-@prefix gnl: <https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers#> .
+@prefix gnl: <https://w3id.org/germplasm-net/vocab/map-layers#> .
 @prefix dcat: <http://www.w3.org/ns/dcat#> .
 @prefix dct: <http://purl.org/dc/terms/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -19,11 +21,12 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers> a owl:Ontology ;
+<https://w3id.org/germplasm-net/vocab/map-layers> a owl:Ontology ;
     dct:title "Germplasm.NET map-layer vocabulary"@en ;
     dct:description "Terms that let a program use a map described in DCAT to say which area (unit) a point falls in: what a unit is, which attribute identifies it, and which file or feature type holds it."@en ;
     dct:creator <https://github.com/wilkinsonlab/germplasm.net> ;
     dct:created "2026-12-24"^^xsd:date ;
+    dct:modified "2026-12-25"^^xsd:date ;
     owl:versionInfo "draft" .
 
 gnl:MapLayer a owl:Class ;

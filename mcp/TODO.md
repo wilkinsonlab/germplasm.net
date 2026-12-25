@@ -78,15 +78,14 @@ server the same day with the same results as Alberto's geopandas join.
   - [ ] At every release that changes a tool: regenerate the OpenAPI documents there; a new tool needs a
         new ontology class and a new record.
   - [ ] The VP homepage's service list grows with every function (FLAIR-GG `TODO.md`, for the redesign).
-- [ ] **Vocabulary IRIs on w3id.org.** PR <https://github.com/perma-id/w3id.org/pull/7657> (opened
-      2026-12-24) asks for `https://w3id.org/germplasm-net/vocab/<name>`, redirecting (303) to
-      `https://wilkinsonlab.github.io/germplasm.net/vocab/<name>.ttl`. Expect it to take a while over
-      Christmas. Once it is merged and resolves, change the `gnl:` namespace from
-      `https://wilkinsonlab.github.io/germplasm.net/vocab/map-layers#` to
-      `https://w3id.org/germplasm-net/vocab/map-layers#` in `../vocab/map-layers.ttl`,
-      `map_layers/catalog_queries.rb`, the spec fixtures and the layer records in
-      `Germplasm-NET/germplasm-net-map-layers`, all together; then re-register the records with the index,
-      and release.
+- [x] **Vocabulary IRIs on w3id.org.** PR <https://github.com/perma-id/w3id.org/pull/7657> was merged
+      (2026-12-25); `https://w3id.org/germplasm-net/vocab/<name>` redirects (303) to
+      `https://wilkinsonlab.github.io/germplasm.net/vocab/<name>.ttl`. The `gnl:` namespace switched to
+      `https://w3id.org/germplasm-net/vocab/map-layers#` in 0.2.4.
+  - [ ] After deploying 0.2.4: push the layer records (Germplasm-NET/germplasm-net-map-layers) and
+        re-register them with the index.
+  - [ ] The FLAIR-GG Application Ontology's PR (<https://github.com/perma-id/w3id.org/pull/7658>): README
+        added 2026-12-25 as asked; waiting for the merge.
 - New sources: IEPNB, and MITECO maps and data. (Map layers: under way since 2026-12-24, see
   `map_layers/`.)
 - **A shared Ruby gem instead of copied modules** (Mark, 2026-12-24: "I want the two projects to be

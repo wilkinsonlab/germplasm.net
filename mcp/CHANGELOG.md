@@ -4,6 +4,17 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-25
+
+### Changed
+- The map-layer vocabulary has its permanent namespace, `https://w3id.org/germplasm-net/vocab/map-layers#`
+  (w3id.org PR 7657, merged; it redirects to the Turtle file on GitHub Pages). `map_layers` and
+  `assign_units` look for `gnl:MapLayer` records under the new namespace only, so this release goes live
+  together with the layer records in Germplasm-NET/germplasm-net-map-layers, which use it too.
+
+### Credits
+- Mark asked for the w3id identifiers, and for the PR to say the vocabulary will grow.
+
 ## [0.2.3] - 2026-12-24
 
 ### Changed
