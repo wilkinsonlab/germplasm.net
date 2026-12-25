@@ -91,6 +91,13 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
+- [ ] **Keep the snapshot index across restarts** (found 2026-12-25). `SnapshotCache` holds in memory which
+      call made which saved snapshot, so every redeploy forgets it: after the 0.6.1 deploy, a repeat of
+      `elc_map {}` made the default map again on vps80 (about 4 minutes, ~450 MB) instead of reusing the
+      one from that morning. Saved files still open by their keys; only the reuse of identical calls is
+      lost. Write the index (call key, snapshot key, made_at) to the existing cache volume and reload it at
+      start, dropping entries past each tool's window. No new container. Matters most for `elc_map`
+      (30-day window, minutes of server time per map).
 
 - [x] **Keep MCP answers small** (Mark, 2026-12-25): done in 0.2.6. Every answer stays under about 12,000
       tokens (`core/answer_budget.rb`; README, "Answer size, and what it costs"); the bank tools save their

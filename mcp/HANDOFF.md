@@ -111,7 +111,7 @@ to be unnecessary: `species_location` already saves the banks' points, with deci
 | `spec/map_layers/tools_spec.rb` | Both tools end to end through the MCP handler: GADM GeoJSON (after the shapefile is skipped), the IEPNB WFS (normal, latitude-first, down), saving and the nanopub |
 | `core/http_download.rb` | The streaming, conditional, redirect-following download behind the fetcher |
 | `core/query_arguments.rb`, `core/tool_routes.rb` | Every tool as a plain web service at `/mcp/tools/<name>`: query parameters typed by the tool's schema, and the route helpers |
-| `core/snapshot_cache.rb` | Dated snapshots for tools that save files; repeats within the tool's window (24 hours by default) reuse the snapshot |
+| `core/snapshot_cache.rb` | Dated snapshots for tools that save files; repeats within the tool's window (24 hours by default) reuse the snapshot. The index is in memory, so a restart forgets it (`TODO.md`) |
 | `core/tool_openapi.rb`, `bin/write_tool_openapi.rb` | One OpenAPI document per tool, for the tools' DCAT records in `Germplasm-NET/germplasm-net-tools` |
 | `core/sparql.rb`, `core/germplasm_index.rb` | SPARQL SELECT for any endpoint, and our FDP Index's settings. Moved out of `flair_gg/` so that map layers do not depend on FLAIR-GG code |
 | `spec/map_layers/engine_spec.rb` | Specs for the above |
@@ -187,6 +187,14 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.6.1 live): measured what one gap analysis by ELC category costs in tokens, for Mark. Each
+  tool call is a model turn that re-sends all before it: about 17,000 tokens are fixed per turn (11 tool
+  definitions about 11,200, the Skill about 2,400, server instructions about 450, plus the client's system
+  prompt), and the answers add 450 (occurrence_points), 800 (species_location), 200 per "running",
+  6,600 (elc_map "done", the largest), 1,500 and 730 (assign_units) and 2,500 (unit_coverage). In all:
+  about 165,000 input tokens over 7 turns with a reused map, 206,000 over 9 with a fresh one, about 31,000
+  of them new (the rest are prompt-cache reads), and 2,400-2,700 output tokens. Measuring found that the
+  snapshot index does not survive a restart (`TODO.md`, "Keep the snapshot index across restarts").
 - 2026-12-25 (0.6.1 live; checked): `assign_units` reads the live ELC map of Spain by its key (2 s; Toledo,
   Mulhacén, Mallorca in categories 135, 84, 34, as rasterio reads it). The whole gap analysis by ELC category
   ran on the live server for Papaver rhoeas in Madrid and Castilla-La Mancha: 2,727 GBIF occurrences in 55
