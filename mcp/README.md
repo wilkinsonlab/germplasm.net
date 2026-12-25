@@ -8,7 +8,7 @@ The FLAIR-GG Virtual Platform is one of its data sources, alongside public servi
 Online, GBIF and iNaturalist, with Spanish sources (IEPNB, MITECO) to come. It talks to each of them
 over its public API, so it can be deployed separately from any of them.
 
-Status: **0.2.5, released 2026-12-25** (tag `mcp-v0.2.5`, image `markw/germplasm-net-mcp:0.2.5`), live at
+Status: **0.2.6, released 2026-12-25** (tag `mcp-v0.2.6`, image `markw/germplasm-net-mcp:0.2.6`), live at
 https://vp.linkeddata.systems/mcp. All of the FLAIR-GG VP's MCP tools have been moved here, with the same
 names and wording; the VP still serves its own copies until the agents are moved over. 0.2.0 added the first
 gap-analysis tools, `map_layers` and `assign_units`; shapefile and WMS layers come next (see `TODO.md`).
@@ -35,8 +35,8 @@ the FLAIR-GG repository to build and run the VP:
 |---|---|---|
 | `wfo_name_match` | Maps plant names (or WFO IDs) to World Flora Online taxa, with a confidence per name | `wfo/` (World Flora Online) |
 | `keyword_search` | Finds FLAIR-GG catalogs, datasets and data services by keyword | `flair_gg/` (FLAIR-GG VP) |
-| `species_location` | Collecting-site coordinates of a species' samples in every FLAIR-GG bank, converted to decimal degrees | `flair_gg/` (the banks) |
-| `iucn_endangerment_status` | The IUCN categories every FLAIR-GG bank lists for its species | `flair_gg/` (the banks) |
+| `species_location` | Collecting-site coordinates of a species' samples in every FLAIR-GG bank, converted to decimal degrees; saves every row, the answer and a nanopub in the LDP | `flair_gg/` (the banks) |
+| `iucn_endangerment_status` | The IUCN categories every FLAIR-GG bank lists for its species, with counts per category; saves every row, the answer and a nanopub in the LDP | `flair_gg/` (the banks) |
 | `sparql_query` | Read-only SPARQL over the FDP Index (the Lean FDP Index; no token needed) | `flair_gg/` (FDP Index) |
 | `map_layers` | Lists the maps (layers) points can be placed in, e.g. provinces or protected sites, from DCAT records in the FDP Index | `map_layers/` (FDP Index) |
 | `assign_units` | Places points in a layer's units, reading the map from its publisher's own files or web service; saves a CSV, the answer and a nanopub acknowledging the map | `map_layers/` (the publishers) |
@@ -44,6 +44,36 @@ the FLAIR-GG repository to build and run the VP:
 
 `GET /` lists the tools with their one-line summaries. `GET /charts/collection-timing.svg?d=...` and
 `GET /charts/collection-timing/<key>.svg` draw `collection_timing`'s chart.
+
+### Answer size, and what it costs
+
+Every answer is read by a language model, which is paid for by the token. So **each answer is kept under
+about 12,000 tokens** (about 36,000 characters of JSON; `core/answer_budget.rb`). At about **$4 per million
+input tokens** (an estimate for current large models, December 2026; prices differ between models and
+change), reading one answer costs **at most about $0.05**, and most cost far less. Sizes measured on 25
+December 2026, as tokens estimated at 3 characters each:
+
+| Call | About |
+|---|---|
+| `keyword_search` for a genus ("Narcissus") | 300 tokens |
+| `species_location` for one species ("Papaver rhoeas", 5 records) | 750 tokens |
+| `map_layers`, all layers | 1,000 tokens |
+| `collection_timing`, one province | 2,000 tokens |
+| `species_location` for a genus ("Narcissus", 86 records) | 6,700 tokens |
+| `sparql_query`, 100 rows | 6,500 tokens |
+| `keyword_search` matching nearly everything | 7,700 tokens |
+| `iucn_endangerment_status` (447 species; shortened) | 12,000 tokens |
+
+When the data would make an answer longer, the answer is shortened and says so in `notes`, with how many rows
+were left out:
+- `species_location`, `iucn_endangerment_status`, `assign_units` and `collection_timing` save the complete
+  result in the LDP (CSV, JSON and a nanopub) under a key; the answer keeps the summary (counts are always
+  complete) and as many rows as fit. Programs and notebooks read the full rows from the saved CSV.
+- `keyword_search` and `sparql_query` show the first matches, the total, and how to see the rest (a more
+  specific keyword; COUNT, LIMIT or OFFSET).
+
+The same answer comes back through MCP and through each tool's own web address. The server logs each
+answer's size, with a warning if one is ever over the limit.
 
 ## Running it
 

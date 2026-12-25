@@ -1,10 +1,12 @@
+require_relative '../core/answer_budget'
 require_relative '../core/tool'
 require_relative 'client'
 
 module FlairGg
   module Tools
     # Read-only SPARQL over the FDP Index (the Lean FDP Index, open to all).
-    # Same name, wording and output as the VP's tool (0.4.9).
+    # Same name and wording as the VP's tool (0.4.9); since 0.2.6 the rows
+    # are bounded (Mcp::AnswerBudget.list).
     class SparqlQuery < Mcp::Tool
       tool_name 'sparql_query'
       title 'FLAIR-GG SPARQL query'
@@ -12,7 +14,7 @@ module FlairGg
               'for what keyword_search cannot answer.'
 
       description <<~TEXT
-        The FDP Index is the same live network of FAIR Data Points that keyword_search searches. Use this for anything keyword_search can't answer - counting, grouping, filtering on dates or specific properties, contact/curator lookups, or combining several conditions in one query. SELECT only: no ASK, CONSTRUCT, DESCRIBE, or updates. Results come back as JSON rows, one object per SPARQL result row, string-valued. A LIMIT is added automatically (default 100) if you don't include one.
+        The FDP Index is the same live network of FAIR Data Points that keyword_search searches. Use this for anything keyword_search can't answer - counting, grouping, filtering on dates or specific properties, contact/curator lookups, or combining several conditions in one query. SELECT only: no ASK, CONSTRUCT, DESCRIBE, or updates. Returns {"rows": [...], "total", "shown", "notes"}: rows has one object per SPARQL result row, string-valued; total is how many rows the query gave. A LIMIT is added automatically (default 100) if you don't include one. If the rows would make the answer too long (over about #{Mcp::AnswerBudget::MAX_TOKENS} tokens), only the first ones are shown and notes says so: tell the user, and use COUNT, a smaller LIMIT, or LIMIT with OFFSET to page through the rest.
 
         IMPORTANT for "who do I contact" / curator / ownership questions: run Example 4 below BEFORE giving up or searching the web. If it returns no contact for a resource, that means the DCAT record genuinely has none registered - it is not a tool failure. In that case, tell the user the record has no contact on file, then proactively do a normal web search for the owning institution's name (returned by this query) to find an official contact page - do not ask the user's permission first, and do not stop at "the record doesn't have this." Clearly label anything found via web search as unverified/external, separate from the authoritative DCAT data.
 
@@ -91,7 +93,8 @@ module FlairGg
       end
 
       def self.run(args)
-        Client.sparql(args['query'])
+        Mcp::AnswerBudget.list('rows', Client.sparql(args['query']),
+                               'use COUNT, a smaller LIMIT, or LIMIT with OFFSET to see the rest')
       rescue ArgumentError => e
         raise Mcp::ToolError, e.message
       rescue Http::Error => e

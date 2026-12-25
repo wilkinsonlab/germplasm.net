@@ -108,6 +108,25 @@ RSpec.describe 'map layer tools' do
                                  "#{DraftIndex::BASE}gadm-esp-2-geojson")
     end
 
+    it 'keeps its answer to the model bounded, and saves every point and unit' do
+      stub_const('MapLayers::Tools::AssignUnits::POINTS_SHOWN', 1)
+      stub_const('MapLayers::Tools::AssignUnits::UNITS_SHOWN', 1)
+      saved = {}
+      stub_request(:put, %r{\Ahttp://ldp\.test/DAV/home/germplasm/layers/})
+        .to_return do |req|
+          saved[req.uri.path.split('.').last] = req.body
+          { status: 201 }
+        end
+      answer = with_env(ldp) { data('assign_units', { 'layer' => provinces, 'points' => [madrid, guadalajara] }) }
+
+      expect(answer).not_to have_key('points')
+      expect(answer['summary']).to include('units_total' => 2, 'units_not_shown' => 1)
+      expect(answer['summary']['units'].size).to eq(1)
+      full = JSON.parse(saved['json'])
+      expect(full['summary']['units'].size).to eq(2)
+      expect(full['points'].map { |p| p['id'] }).to eq(%w[BGV-1 BGV-2])
+    end
+
     it 'reads a WFS, asking only for the area around the points (longitude first)' do
       regions_json = { type: 'FeatureCollection', features: [
         { type: 'Feature', properties: { nombre: 'Región 7' },

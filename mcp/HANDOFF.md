@@ -158,6 +158,18 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25 (0.2.6, released, not yet deployed): answer sizes, as Mark decided: under about 12,000 tokens
+  each (his figure, from about $4 per million input tokens: at most about $0.05 an answer), documented in
+  the README. `core/answer_budget.rb` holds the limit; `flair_gg/bank_answer.rb` and `flair_gg/publication.rb`
+  make species_location and iucn_endangerment_status save their complete results (CSV, JSON, nanopub) and
+  shorten their answers; keyword_search and sparql_query cap their lists; assign_units caps its units. Their
+  answer shapes changed (see CHANGELOG); the gap-analysis notebook copy reads species_location's new shape
+  and takes the rows from the saved CSV. Run against the real banks locally: Narcissus ~6,700 tokens (86
+  records, not shortened); iucn ~12,000 tokens, 189 of 447 rows left out, counts complete (CR 97, EN 122,
+  VU 228). Also a 10 s open timeout, so a dead publisher costs seconds, not 2 minutes. GADM's file server
+  (geodata.ucdavis.edu) has not completed a TLS handshake since the morning of 2026-12-25; GADM names no
+  other host, and copies elsewhere are redistributions its licence does not allow. An openly licensed
+  alternative layer (geoBoundaries, CC BY 4.0) is an option for Mark.
 - 2026-12-25 (after 0.2.5 went live): GADM's file server (geodata.ucdavis.edu) stopped answering, and live
   `assign_units` on GADM provinces failed with the new wording ("The file server geodata.ucdavis.edu, run by
   GADM, is not answering..."). It should have used its copy (fetched at 04:05 that day, so not even due for a

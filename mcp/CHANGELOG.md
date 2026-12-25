@@ -4,6 +4,35 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.6] - 2026-12-25
+
+### Changed
+- **Every answer stays under about 12,000 tokens** (about 36,000 characters of JSON; `core/answer_budget.rb`),
+  documented in the README with an estimated cost: at about $4 per million input tokens, at most about
+  $0.05 an answer. A shortened answer says so in `notes`, with how many rows were left out and where they
+  are. The server logs each answer's size and warns if one is ever over.
+- `species_location` and `iucn_endangerment_status` now save their complete result in the LDP (CSV with a
+  bank column, the complete answer as JSON, and a nanopub crediting the banks that answered) and answer with
+  a summary, each bank's first rows (as many as fit), `notes` and `files`. Their answers change shape:
+  `{"species_name", "summary", "banks", "notes", "files"}` and `{"summary", "banks", "notes", "files"}`.
+  `iucn_endangerment_status` no longer passes on each bank's raw CSV: it parses the rows and counts species
+  per category (`by_category`), so "how many" questions are answered from complete counts. Both now
+  answer with a dated snapshot, reused for 24 hours, like the other tools that save files.
+- `keyword_search` and `sparql_query` answer `{"results"|"rows", "total", "shown", "notes"}`: the first matches
+  that fit, how many there are, and how to see the rest.
+- `assign_units` lists at most 50 units in its summary (`units_total`, `units_not_shown`), as it already
+  listed points only up to 100. Its saved JSON is now complete: every unit and every point.
+- A server that has not accepted the connection within 10 seconds counts as not answering (the open
+  timeout), whatever time its answer may take. Before, a dead map publisher kept a call waiting the
+  fetcher's whole 120 seconds.
+
+### Credits
+- Mark set the limit and its documentation from the cost of current models ("about $4 per million input
+  tokens ... I think that is actually a reasonable upper-limit"), after warning that sending large data to
+  the LLM layer "would burn through tokens like crazy", and chose how each tool should shorten its answer:
+  a summary and a key where the data deserve saving, a capped list for quick lookups, and the same answer
+  for every way in.
+
 ## [0.2.5] - 2026-12-25
 
 ### Changed

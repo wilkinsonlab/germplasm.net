@@ -39,6 +39,19 @@ RSpec.describe Http do
     expect(a_request(:post, 'https://down.example.org/p')).to have_been_made.once
   end
 
+  it 'gives a server 10 s to accept the connection, however long its answer may take' do
+    stub_request(:get, 'https://files.example.org/big.zip').to_return(body: 'zipbytes')
+    expect(Net::HTTP).to receive(:start)
+      .with('files.example.org', 443, hash_including(open_timeout: 10, read_timeout: 120)).and_call_original
+    Dir.mktmpdir do |dir|
+      described_class.download('https://files.example.org/big.zip', to: File.join(dir, 'big.zip'), timeout: 120)
+    end
+    stub_request(:get, 'https://api.example.org/x').to_return(body: 'ok')
+    expect(Net::HTTP).to receive(:start)
+      .with('api.example.org', 443, hash_including(open_timeout: 5, read_timeout: 5)).and_call_original
+    described_class.get_text('https://api.example.org/x', timeout: 5)
+  end
+
   it 'retries a download that failed briefly' do
     stub_request(:get, 'https://files.example.org/map.zip').to_return({ status: 504 }, { body: 'zipbytes' })
     Dir.mktmpdir do |dir|

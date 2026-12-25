@@ -1,6 +1,6 @@
 services:
   germplasm-net-mcp:
-    image: markw/germplasm-net-mcp:0.2.5
+    image: markw/germplasm-net-mcp:0.2.6
     restart: always
     # Loopback only: put a reverse proxy (lighttpd, nginx...) in front for
     # HTTPS. Change the host port with MCP_PORT in .env.

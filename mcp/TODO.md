@@ -1,8 +1,8 @@
 # TODO: Germplasm.NET MCP server
 
 State on 2026-12-25: 0.2.5 is LIVE on vps80 (deployed by Mark on 2026-12-25, with VP 0.4.13; tag
-`mcp-v0.2.5`): 503 for a failed source, plain words when the publisher is at fault, a short retry.
-`https://vp.linkeddata.systems/mcp`
+`mcp-v0.2.5`). 0.2.6 (answers under about 12,000 tokens; species_location and iucn_endangerment_status save
+their results; a 10 s open timeout) is released, not yet deployed. `https://vp.linkeddata.systems/mcp`
 serves eight tools: `wfo_name_match`, `keyword_search`, `species_location`, `iucn_endangerment_status`,
 `sparql_query`, `collection_timing`, `map_layers` and `assign_units`. A Claude.ai connector ("Germplasm
 MCPs") uses it. The VP still serves its own copies of the first six. The notebook copy ran against the live
@@ -62,17 +62,12 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Later
 
-- [ ] **Keep MCP answers small** (Mark, 2026-12-25: large data sent to the LLM layer "would burn through tokens
-      like crazy"). An answer is a bounded summary plus a key to the full result saved in the LDP; never
-      geometry or raw records. Measured on the live server (example calls, about chars/3 tokens):
-      keyword_search ~300, species_location ~570, sparql_query ~800, map_layers ~1,000, collection_timing
-      ~2,000, iucn_endangerment_status ~11,700. To do: a size budget per tool, checked by a spec;
-      `iucn_endangerment_status` as a summary plus a key; `assign_units`' summary lists one line per unit
-      (hundreds for municipalities): cap it, as its per-point rows already are (POINTS_SHOWN = 100); slice 2's
-      point sets (GBIF: 1,629 points for Papaver rhoeas) pass between tools as keys.
-- [ ] **A publisher that never answers costs 2 minutes** (found 2026-12-25): the fetcher's 120 s timeout is
-      also the time allowed to open the connection. Keep 120 s for reading a big file, but open within ~10 s,
-      so the plain "not answering" message comes quickly, well inside the connector's time limit.
+- [x] **Keep MCP answers small** (Mark, 2026-12-25): done in 0.2.6. Every answer stays under about 12,000
+      tokens (`core/answer_budget.rb`; README, "Answer size, and what it costs"); the bank tools save their
+      complete results and answer with a summary and the first rows; the search tools cap their lists.
+      Still to do: slice 2's point sets (GBIF: 1,629 points for Papaver rhoeas) pass between tools as keys.
+- [x] **A publisher that never answers costs 2 minutes** (found 2026-12-25): fixed in 0.2.6, a 10 s open
+      timeout.
 - [x] **The live map-layer cache was empty after each deploy** (2026-12-25): the compose file on vps80 (kept by
       hand, with no git checkout) never got the `germplasm-net-map-layers` volume lines added in 0.2.0, so the
       copies lived inside the container and went with it. Mark added them; after a forced recreate, a copy

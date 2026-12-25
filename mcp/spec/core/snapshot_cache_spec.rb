@@ -78,7 +78,7 @@ RSpec.describe Mcp::SnapshotCache do
   end
 
   it 'leaves read-only tools alone' do
-    tool = Mcp::Tool.find('species_location')
+    tool = Mcp::Tool.find('keyword_search')
     expect(tool.saves_snapshots?).to be(false)
   end
 end

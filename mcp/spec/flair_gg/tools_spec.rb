@@ -33,7 +33,19 @@ RSpec.describe 'FLAIR-GG tools' do
       stub_request(:get, "#{vp}/keyword-search").with(query: { keyword: 'Narcissus' },
                                                       headers: { 'Accept' => 'application/json' })
                                                 .to_return(body: [hit].to_json)
-      expect(data('keyword_search', { 'keyword' => ' Narcissus ' })).to eq([JSON.parse(hit.to_json)])
+      expect(data('keyword_search', { 'keyword' => ' Narcissus ' }))
+        .to eq('results' => [JSON.parse(hit.to_json)], 'total' => 1, 'shown' => 1, 'notes' => [])
+    end
+
+    it 'shows only as many results as fit the size budget, and says how many there are' do
+      stub_const('Mcp::AnswerBudget::MAX_CHARS', 1_300)
+      hits = (1..20).map { |i| { resource: "https://bank.example.org/dataset/#{i}", title: "Dataset #{i}" } }
+      stub_request(:get, "#{vp}/keyword-search").with(query: { keyword: 'bank' }).to_return(body: hits.to_json)
+      answer = data('keyword_search', { 'keyword' => 'bank' })
+      expect(answer['total']).to eq(20)
+      expect(answer['shown']).to eq(answer['results'].size).and be < 20
+      expect(JSON.generate(answer).size).to be <= 1_300
+      expect(answer['notes'].first).to include("#{20 - answer['shown']} of 20 left out", 'more specific keyword')
     end
 
     it 'says the VP is down when it does not answer' do
@@ -46,20 +58,60 @@ RSpec.describe 'FLAIR-GG tools' do
     it 'uses FLAIR_GG_VP_URL when set' do
       ENV['FLAIR_GG_VP_URL'] = 'http://vp.test/flair-gg-vp-server/'
       stub_request(:get, 'http://vp.test/flair-gg-vp-server/keyword-search?keyword=x').to_return(body: '[]')
-      expect(data('keyword_search', { 'keyword' => 'x' })).to eq([])
+      expect(data('keyword_search', { 'keyword' => 'x' })['results']).to eq([])
     ensure
       ENV.delete('FLAIR_GG_VP_URL')
     end
   end
 
   describe 'iucn_endangerment_status' do
-    it 'returns raw per-bank bodies, tolerating one failure' do
+    let(:iucn_a) do
+      "plant_scientificName,IUCN_endangerment_category\n" \
+        "Crambe scaberrima,http://rs.gbif.org/vocabulary/iucn/threat_status/VU\n" \
+        "Arabis soyeri,http://rs.gbif.org/vocabulary/iucn/threat_status/EN\n" \
+        "Descurainia lemsii,http://rs.gbif.org/vocabulary/iucn/threat_status/VU\n"
+    end
+
+    it 'reads each bank\'s CSV into rows with counts per category, tolerating one failure' do
       stub_banks(FlairGg::Client::IUCN_CATEGORIZATION, %w[http://a.example.org/iucn http://b.example.org/iucn])
-      stub_request(:get, 'http://a.example.org/iucn').with(headers: { 'Accept' => '*/*' }).to_return(body: 'raw a')
+      stub_request(:get, 'http://a.example.org/iucn').with(headers: { 'Accept' => '*/*' }).to_return(body: iucn_a)
       stub_request(:get, 'http://b.example.org/iucn').to_timeout
-      content = data('iucn_endangerment_status')
-      expect(content['http://a.example.org/iucn']).to eq('raw a')
-      expect(content['http://b.example.org/iucn']).to eq('error' => 'b.example.org did not answer (Net::OpenTimeout)')
+      answer = data('iucn_endangerment_status')
+      expect(answer['summary']).to eq('banks_asked' => 2, 'banks_answered' => 1, 'banks_failed' => 1,
+                                      'species' => 3, 'by_category' => { 'EN' => 1, 'VU' => 2 })
+      bank_a = answer['banks']['http://a.example.org/iucn']
+      expect(bank_a).to include('species' => 3, 'by_category' => { 'EN' => 1, 'VU' => 2 })
+      expect(bank_a['rows'].first).to eq('plant_scientificName' => 'Crambe scaberrima',
+                                         'IUCN_endangerment_category' =>
+                                           'http://rs.gbif.org/vocabulary/iucn/threat_status/VU')
+      expect(answer['banks']['http://b.example.org/iucn']).to eq('error' => 'b.example.org did not answer ' \
+                                                                            '(Net::OpenTimeout)')
+      expect([answer['notes'], answer['files']]).to eq([[], nil])
+    end
+
+    it 'saves every row and keeps its answer within the size budget, with complete counts' do
+      stub_const('Mcp::AnswerBudget::MAX_CHARS', 2_000)
+      stub_banks(FlairGg::Client::IUCN_CATEGORIZATION, %w[http://a.example.org/iucn])
+      lines = (1..40).map { |i| "Species #{i},http://rs.gbif.org/vocabulary/iucn/threat_status/VU\n" }
+      many = "plant_scientificName,IUCN_endangerment_category\n#{lines.join}"
+      stub_request(:get, 'http://a.example.org/iucn').to_return(body: many)
+      saved = {}
+      stub_request(:put, %r{\Ahttp://ldp\.test/DAV/home/flair/})
+        .to_return { |req| saved[req.uri.path.split('.').last] = req.body and { status: 201 } }
+      answer = with_env('LDP_HOST' => 'http://ldp.test', 'LDP_USERNAME' => 'flair', 'LDP_PASSWORD' => 'x') do
+        data('iucn_endangerment_status')
+      end
+
+      bank = answer['banks']['http://a.example.org/iucn']
+      expect(bank['species']).to eq(40)
+      expect(bank['rows'].size + bank['rows_not_shown']).to eq(40)
+      expect(JSON.generate(answer).size).to be <= 2_000
+      expect(answer['notes'].first).to include('left out', 'files.records_csv')
+      expect(saved['csv'].lines.size).to eq(41)
+      expect(saved['csv'].lines.first).to eq("bank,plant_scientificName,IUCN_endangerment_category\n")
+      expect(JSON.parse(saved['json'])['banks']['http://a.example.org/iucn']['rows'].size).to eq(40)
+      expect(saved['trig']).to include('http://a.example.org/iucn')
+      expect(answer['files']['records_csv']).to eq("http://ldp.test/DAV/home/flair/#{answer['files']['key']}.csv")
     end
 
     it 'says the VP is down when it cannot list the banks' do
@@ -84,7 +136,11 @@ RSpec.describe 'FLAIR-GG tools' do
       stub_request(:get, 'http://c.example.org/species_location?speciesname=Crambe')
         .to_return(body: '<html>Bad gateway</html>')
 
-      content = data('species_location', { 'species_name' => '  Crambe ' })
+      answer = data('species_location', { 'species_name' => '  Crambe ' })
+      expect(answer['summary']).to eq('banks_asked' => 3, 'banks_answered' => 1, 'banks_failed' => 2,
+                                      'records' => 2, 'without_coordinates' => 1)
+      expect(answer['species_name']).to eq('Crambe')
+      content = answer['banks']
 
       bank_a = content['http://a.example.org/species_location']
       expect(bank_a['records']).to eq(2)
@@ -114,7 +170,7 @@ RSpec.describe 'FLAIR-GG tools' do
       stub = stub_request(:post, index)
              .with { |req| !req.headers.key?('Authorization') }
              .to_return(body: { results: { bindings: [] } }.to_json)
-      expect(data('sparql_query', { 'query' => 'SELECT * WHERE { ?s ?p ?o }' })).to eq([])
+      expect(data('sparql_query', { 'query' => 'SELECT * WHERE { ?s ?p ?o }' })['rows']).to eq([])
       expect(stub).to have_been_requested
     end
 
@@ -129,13 +185,14 @@ RSpec.describe 'FLAIR-GG tools' do
           .to_return(body: { results: { bindings: [{ s: { type: 'uri', value: 'https://a.example.org/x' },
                                                      n: { type: 'literal', value: '42' } }] } }.to_json)
         expect(data('sparql_query', { 'query' => 'SELECT ?s ?n WHERE { ?s ?p ?n }' }))
-          .to eq([{ 's' => 'https://a.example.org/x', 'n' => '42' }])
+          .to eq('rows' => [{ 's' => 'https://a.example.org/x', 'n' => '42' }], 'total' => 1, 'shown' => 1,
+                 'notes' => [])
       end
 
       it 'keeps a LIMIT the query already has' do
         stub_request(:post, index).with(body: { query: 'SELECT * WHERE { ?s ?p ?o } LIMIT 5' })
                                   .to_return(body: { results: { bindings: [] } }.to_json)
-        expect(data('sparql_query', { 'query' => 'SELECT * WHERE { ?s ?p ?o } LIMIT 5' })).to eq([])
+        expect(data('sparql_query', { 'query' => 'SELECT * WHERE { ?s ?p ?o } LIMIT 5' })['rows']).to eq([])
       end
 
       it 'refuses anything but SELECT, before reaching the Index' do
@@ -145,7 +202,8 @@ RSpec.describe 'FLAIR-GG tools' do
 
       it 'accepts PREFIX declarations before SELECT' do
         stub_request(:post, index).to_return(body: { results: { bindings: [] } }.to_json)
-        expect(data('sparql_query', { 'query' => "PREFIX x: <http://x/>\nSELECT * WHERE { ?s ?p ?o }" })).to eq([])
+        expect(data('sparql_query', { 'query' => "PREFIX x: <http://x/>\nSELECT * WHERE { ?s ?p ?o }" })['rows'])
+          .to eq([])
       end
 
       it 'says the Index failed when it rejects the query' do

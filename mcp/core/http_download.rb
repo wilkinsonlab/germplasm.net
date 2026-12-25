@@ -34,7 +34,7 @@ module Http
     get['User-Agent'] = USER_AGENT
     headers.each { |name, value| get[name] = value }
     Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
-                                        open_timeout: timeout, read_timeout: timeout) do |http|
+                                        open_timeout: open_timeout(timeout), read_timeout: timeout) do |http|
       http.request(get) do |response|
         raise Error.new("#{uri.host} answered HTTP #{response.code}", status: response.code.to_i) \
           unless download_answer?(response)

@@ -9,7 +9,11 @@ module MapLayers
     # gap analysis (which units have wild occurrences but no accessions?)
     # and for loss analysis (which accessions came from a burnt area?).
     class AssignUnits < Mcp::Tool
+      # The answer goes to a language model, so its size is bounded: beyond
+      # these, points and units are left to the saved files, which hold all
+      # of them.
       POINTS_SHOWN = 100
+      UNITS_SHOWN = 50
 
       tool_name 'assign_units'
       title 'Which area each point is in'
@@ -20,8 +24,8 @@ module MapLayers
         Use map_layers first to choose the layer, then pass its identifier here with your points (decimal latitude and longitude). The map is read from its publisher's own files or web service.
 
         The answer:
-        - summary: how many points, how many fell in at least one unit, how many in none (at sea, outside the map), and units: each unit with its label and number of points, most first. A point can be in several units when units overlap (Natura 2000 sites do).
-        - points: each point with its units, when there are at most #{POINTS_SHOWN} points; otherwise only in the saved CSV.
+        - summary: how many points, how many fell in at least one unit, how many in none (at sea, outside the map), and units: each unit with its label and number of points, most first, at most #{UNITS_SHOWN} (units_total and units_not_shown say how many there are beyond that; all are in the saved files). A point can be in several units when units overlap (Natura 2000 sites do).
+        - points: each point with its units, when there are at most #{POINTS_SHOWN} points; otherwise only in the saved files.
         - source: the map used (layer, title, publisher, license, the distribution and the file's address, when it was retrieved). Tell the user which map was used and acknowledge its publisher and licence.
         - notes: things to tell the user, e.g. that a source was down and another, or an older copy, was used.
         - files: key, assignments_csv (one row per point and unit), answer_json and nanopub (where the results came from). Write the key out in full as "Notebook key". files is null when this server keeps no files.
@@ -59,10 +63,24 @@ module MapLayers
                                 'Try again later.'
       end
 
+      # The saved answer is complete; the one returned is bounded (see
+      # POINTS_SHOWN, UNITS_SHOWN).
       def self.answer(assignment)
-        answer = { 'summary' => assignment.summary, 'source' => source(assignment), 'notes' => assignment.notes }
-        answer['points'] = assignment.rows if assignment.rows.size <= POINTS_SHOWN
-        answer.merge('files' => save(assignment, answer))
+        full = { 'summary' => assignment.summary, 'source' => source(assignment), 'notes' => assignment.notes,
+                 'points' => assignment.rows }
+        files = save(assignment, full)
+        bounded(full).merge('files' => files)
+      end
+
+      def self.bounded(full)
+        answer = full.dup
+        answer.delete('points') if full['points'].size > POINTS_SHOWN
+        units = full['summary']['units']
+        return answer if units.size <= UNITS_SHOWN
+
+        answer.merge('summary' => full['summary'].merge('units' => units.first(UNITS_SHOWN),
+                                                        'units_total' => units.size,
+                                                        'units_not_shown' => units.size - UNITS_SHOWN))
       end
 
       def self.source(assignment)

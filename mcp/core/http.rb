@@ -25,6 +25,10 @@ module Http
   PROJECT_URL = 'https://github.com/wilkinsonlab/germplasm.net'.freeze
   USER_AGENT = "germplasm-net-mcp/#{File.read(File.expand_path('../VERSION', __dir__)).strip} (+#{PROJECT_URL})".freeze
   TIMEOUT = 30
+  # Opening a connection never takes long when the server is up: a server
+  # that has not accepted the connection within this many seconds is down,
+  # whatever time is allowed for its answer (TIMEOUT, or more for a big file).
+  OPEN_TIMEOUT = 10
   UNAVAILABLE = [Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError, OpenSSL::SSL::SSLError,
                  EOFError].freeze
 
@@ -112,7 +116,8 @@ module Http
     req['Accept'] ||= 'application/json'
     req['User-Agent'] = USER_AGENT
     response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
-                                                   open_timeout: timeout, read_timeout: timeout) do |http|
+                                                   open_timeout: open_timeout(timeout),
+                                                   read_timeout: timeout) do |http|
       http.request(req)
     end
     return response if response.is_a?(Net::HTTPSuccess)
@@ -121,6 +126,10 @@ module Http
     raise Error.new("#{uri.host} answered HTTP #{response.code}", status: response.code.to_i)
   rescue *UNAVAILABLE => e
     raise Unavailable, "#{uri.host} did not answer (#{e.class})"
+  end
+
+  def open_timeout(timeout)
+    [timeout, OPEN_TIMEOUT].min
   end
 
   # Runs the block (one GET), and again after each of RETRY_WAITS while it

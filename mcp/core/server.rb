@@ -1,4 +1,5 @@
 require 'json'
+require_relative 'answer_budget'
 require_relative 'tool'
 require_relative 'instructions'
 
@@ -76,8 +77,7 @@ module Mcp
 
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       content = tool.invoke(params['arguments'])
-      warn format('[MCP] %<tool>s ok %<ms>dms', tool: tool.tool_name,
-                                                ms: (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000)
+      log_answer(tool, content, started)
       result_response(id, { content: content, isError: false })
     rescue ToolError, SourceError, ArgumentError => e
       # Names only in the log: arguments can be long lists, or personal data.
@@ -87,6 +87,16 @@ module Mcp
       warn "[MCP] #{params['name']} failed: #{e.class}: #{e.message}\n#{e.backtrace.first(5).join("\n")}"
       result_response(id, tool_failure('The tool failed unexpectedly on the server. Try again once; if it fails ' \
                                        'again, tell the user the service has a problem and do not guess an answer.'))
+    end
+
+    # Time and size of each answer; a warning when one is over the size
+    # every tool keeps to (AnswerBudget), so a tool that outgrows it shows.
+    def log_answer(tool, content, started)
+      chars = content.sum { |block| block[:text].to_s.size }
+      over = chars > AnswerBudget::MAX_CHARS ? " OVER the #{AnswerBudget::MAX_CHARS}-character budget" : ''
+      warn format('[MCP] %<tool>s ok %<ms>dms %<chars>d chars%<over>s',
+                  tool: tool.tool_name, chars: chars, over: over,
+                  ms: (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000)
     end
 
     def tool_failure(message)
