@@ -175,6 +175,10 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-25: Mark turned off Cloudflare's Browser Integrity Check for the whole linkeddata.systems zone. It
+  refused Python's built-in `urllib` (error 1010, for its `Python-urllib` User-Agent), so `urlopen` or
+  `pandas.read_csv(url)` could not reach the MCP, the VP or the LDP. Checked: plain `urllib` now reaches both MCP
+  servers (10 and 6 tools), the VP, the LDP and the germplasm index.
 - 2026-12-25 (0.4.0, live the same day; checked: 10 tools, `map_layers` 7 of 8 usable; the notebook's chain on
   every GBIF record gave provinces 21.1% from GADM itself (0.3.0 had fallen back to geoBoundaries, 20.0%),
   municipalities 0.3%, vegetation 7.5%, Natura 2000 0.9%, provenance 16.7%, as in the local check; saved CSV
