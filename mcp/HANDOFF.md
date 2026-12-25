@@ -181,7 +181,16 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-25 (0.5.0, built, not yet deployed): **slice 1c, rasters.** `assign_units` reads grids with our
+- 2026-12-25 (0.5.0 live; checked: 10 tools, `map_layers` 8 of 8 usable, precipitation "a value per point").
+  On the live server, precipitation for the 9,110 GBIF points saved by `occurrence_points` gave the same values as
+  the local rasterio check (9,071 with a value), in 3.9 s; the 5 FLAIR-GG accessions 293-881 mm, one with none
+  (Menorca's north coast: MITECO's cell is empty there, as rasterio reads too). The saved CSV has the value column,
+  the nanopub the grid method, the GetCoverage address and CC BY 4.0; `unit_coverage` refuses the keys, saying
+  why. The notebook copy ran top to bottom against the live server (28 of 28 code cells) without Alberto's grid
+  file: 14.2c filled `mean_precip_mm` and the section 16 figures drew from it. Two matplotlib fixes in the copy:
+  `boxplot(tick_labels=)` and `plt.get_cmap` (matplotlib 3.11, which the unpinned `%pip` cell installs, removed
+  `labels=` and `cm.get_cmap`; his original has the same two problems).
+- 2026-12-25 (0.5.0, built): **slice 1c, rasters.** `assign_units` reads grids with our
   `geotiff` gem: through a WCS (`wcs_coverage.rb`) or a GeoTIFF read in byte ranges (`raster.rb`). Precipitation
   (MITECO's WCS, recorded in germplasm-net-map-layers commit b2c64ba) is usable, so `map_layers` lists 8 of 8 usable;
   measurement layers give each point a `value`, and `unit_coverage` refuses them. Checked on MITECO's live WCS:
