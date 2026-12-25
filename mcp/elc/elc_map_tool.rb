@@ -22,7 +22,7 @@ module Elc
 
         Making a map takes minutes. When it is not ready within about a minute, the answer is status "running": call elc_map again with exactly the same arguments a minute or two later. "busy" means another map is being made: try again in a few minutes. Repeating a call within its snapshot window returns the map already made.
 
-        With no arguments: the Peninsula and the Balearics (Spain's provinces from geoBoundaries, less Las Palmas, Santa Cruz de Tenerife, Ceuta and Melilla), at 30 arc-seconds (about 1 km), with CAPFITOGEN's default variables: climate #{Variables.defaults('climate').map(&:name).join(', ')}; terrain #{Variables.defaults('terrain').map(&:name).join(', ')}; soil #{Variables.defaults('soil').map(&:name).join(', ')}. Every map is read from its publisher (CHELSA, SoilGrids, IGN) when the ELC map is made.
+        With no arguments: the Peninsula and the Balearics (Spain's provinces from geoBoundaries, less Las Palmas, Santa Cruz de Tenerife, Ceuta and Melilla), at 30 arc-seconds (about 1 km), with CAPFITOGEN's default variables: climate #{Variables.defaults('climate').map(&:name).join(', ')}; terrain #{Variables.defaults('terrain').map(&:name).join(', ')}; soil #{Variables.defaults('soil').map(&:name).join(', ')}. Every map is read from its publisher (CHELSA, SoilGrids, IGN) when the ELC map is made. A cell missing any variable has no category, as in CAPFITOGEN: notably cities, where SoilGrids maps no soil, so points in a city centre fall in no unit.
 
         The answer (status "done"):
         - summary: the area (layer, units, cells), the grid, how many categories, and per component its variables, number of clusters, the BIC of each number of clusters, and the principal components kept.

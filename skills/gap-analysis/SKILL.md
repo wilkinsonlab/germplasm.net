@@ -57,7 +57,8 @@ Then do steps 4 to 6 with `layer` = ELC. Each unit is a category, labelled by it
 terrain 3, soil 1". To say what a gap's environment is like, use the `legend` of the `elc_map` answer: each
 category's mean of each variable (e.g. 14.6 °C mean temperature, 410 mm of rain). Report those numbers; do
 not invent names such as "dry lowland" beyond what they show. The map has many categories (about 170 for
-Spain at 1 km), so report the gaps with the most occurrences first. Acknowledge the map's `sources` (CHELSA,
+Spain at 1 km), so report the gaps with the most occurrences first. Points in a city centre fall in no category
+(SoilGrids maps no soil under cities): say how many points `assign_units` placed in none. Acknowledge the map's `sources` (CHELSA,
 SoilGrids, IGN, and the area's map) as well as GBIF and the banks.
 
 ## Value layers (e.g. precipitation)

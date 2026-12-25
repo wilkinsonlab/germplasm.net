@@ -187,8 +187,8 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-25 (0.6.0, built and tested; not released: it needs `geotiff` 0.2.0, with the writer, on RubyGems
-  first, and the ELC layer records pushed to germplasm-net-map-layers): **`elc_map`**, an ecogeographic land
+- 2026-12-25 (0.6.0, released: tag `mcp-v0.6.0`, image `markw/germplasm-net-mcp:0.6.0`; `geotiff` 0.2.0,
+  with the writer, published on RubyGems by Mark): **`elc_map`**, an ecogeographic land
   characterization map, made as CAPFITOGEN3's ELCmapas does by default, from CHELSA (climate), SoilGrids
   (soil) and IGN (elevation), read from the publishers at run time. Its saved GeoTIFF's key works as a layer
   in `assign_units`, so `unit_coverage` compares occurrences and accessions by ELC category. Live, with the
@@ -198,7 +198,9 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
   (Cloudflare cuts at 100 s) and otherwise answers "running". Mark's calls: rumale for the statistics,
   CAPFITOGEN's default variables until Elena's view, the map as a file and a layer, the Peninsula and the
   Balearics by default, and Ruby with an R check rather than R or Python in the image. Open questions for
-  Elena: in `TODO.md`. 390 specs; rubocop clean.
+  Elena: in `TODO.md`. 390 specs; rubocop clean. Image smoke test (no secrets, a throwaway stand-in LDP):
+  "running" then "done", the four files saved, `assign_units` by the key agreeing with rasterio on the saved
+  GeoTIFF. Points in city centres get no category (SoilGrids maps no soil under cities), as in CAPFITOGEN.
 - 2026-12-25 (0.5.0 live; checked: 10 tools, `map_layers` 8 of 8 usable, precipitation "a value per point").
   On the live server, precipitation for the 9,110 GBIF points saved by `occurrence_points` gave the same values as
   the local rasterio check (9,071 with a value), in 3.9 s; the 5 FLAIR-GG accessions 293-881 mm, one with none

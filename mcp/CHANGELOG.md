@@ -4,7 +4,7 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.6.0] - unreleased
+## [0.6.0] - 2026-12-25
 
 ### Added
 - **`elc_map`**, a new tool: an **ecogeographic land characterization (ELC) map** of an area, made as
@@ -62,6 +62,12 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
   categories. The answer to the model is 20 KB (about 5,000 tokens). A drawing of the same map shows
   the Duero and Guadalquivir basins, the Ebro valley and the Sistema Central, with a clean Portuguese border.
 - Against adegenet (R) on the same tables: see `elc/parity/README.md`.
+- The image (174 MB; numo compiled in its build stage), with the layer records injected and a throwaway
+  stand-in LDP: Madrid and Toledo at 150" answered "running" after 50 s, then "done" on the next call (64 s,
+  peak 236 MB, 94 categories); all four files saved; `assign_units` by the key placed Toledo in category 38
+  ("climate 2, terrain 6, soil 2"), as rasterio reads the saved GeoTIFF; central Madrid in none (SoilGrids
+  maps no soil under cities: now said in the tool's description and the Skill); the repeat call reused the
+  snapshot.
 - 390 specs (35 new: the engine's parts on data small enough to check by hand, and the tool end to end with
   stand-in publishers, through `assign_units` by key); rubocop clean.
 

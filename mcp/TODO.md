@@ -1,7 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-25: 0.5.0 is LIVE on vps80; 0.6.0 (`elc_map`) is built and tested, not yet released
-(it needs `geotiff` 0.2.0 on RubyGems first). 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
+State on 2026-12-25: 0.6.0 (`elc_map`) is released (tag `mcp-v0.6.0`), to be deployed on vps80 in place
+of 0.5.0. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
 end-to-end gap analysis (`occurrence_points`, `unit_coverage`, keys between tools, geoBoundaries as GADM's
 alternative). `https://vp.linkeddata.systems/mcp` serves ten tools: `wfo_name_match`, `keyword_search`,
 `species_location`, `iucn_endangerment_status`, `sparql_query`, `collection_timing`, `map_layers`,
