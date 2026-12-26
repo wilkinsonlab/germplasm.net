@@ -4,6 +4,16 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Specs of deleted code.** `spec/map_layers/engine_spec.rb` still tested `MapLayers::Locator`, removed in
+  0.4.0 when `PointIndex` replaced it. The specs kept passing only because the copy they ran in (a reused
+  container folder) still held the old `locator.rb`. They now test `PointIndex` on the same GeoJSON fixture
+  (holes, overlaps, islands, off the map, and a unit larger than the grid). The image was never affected:
+  it is built from the repository, without `locator.rb`. Found when Mark installed the gems under Ruby 3.4.13
+  on the development machine and ran the specs there.
+
 ## [0.8.2] - 2026-12-26
 
 ### Changed

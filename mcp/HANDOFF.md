@@ -146,7 +146,8 @@ Scanned on RubyGems on 2026-12-24, before writing more format code:
 
 ## How to run the tests
 
-Ruby 3.3 or later (the `dbf` gem; the image uses 3.4). From this folder:
+Ruby 3.3 or later (the `dbf` gem; the image uses 3.4; on the development machine, rvm's Ruby 3.4.13, the
+default since 2026-12-26: a terminal opened before that still has 3.2.4). From this folder:
 
 ```
 bundle install
@@ -154,7 +155,8 @@ bundle exec rspec      # all specs; they never reach the network (WebMock)
 bundle exec rubocop
 ```
 
-With an older Ruby, run them in the image's Ruby on a copy of the tracked files (so `.env` stays out):
+With an older Ruby, run them in the image's Ruby on a FRESH copy of the tracked files (so `.env` stays out;
+a reused copy keeps files since deleted, and specs of deleted code then still pass: found 2026-12-26):
 `docker run --rm -v "$PWD/copy:/app" -w /app ruby:3.4-slim bash -c "apt-get update && apt-get install -y
 build-essential && bundle install && bundle exec rspec"`.
 

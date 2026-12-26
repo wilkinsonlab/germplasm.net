@@ -76,30 +76,26 @@ RSpec.describe MapLayers::GeoJson do
   end
 end
 
-RSpec.describe MapLayers::Locator do
-  let(:locator) do
-    described_class.new(MapLayers::GeoJson.features(MapLayerFixtures.geojson,
-                                                    MapLayers::Selection.new(keep: %w[name])))
+# Which points lie in which unit (PointIndex, which replaced Locator in 0.4.0), on the
+# GeoJSON fixture in longitude/latitude; the shapefile case is in shapefile_spec.rb.
+RSpec.describe MapLayers::PointIndex do
+  point = Struct.new(:longitude, :latitude)
+  # In Holey; in Holey and Overlap; in Holey's hole; between the islands; on an island; off the map.
+  points = [point.new(2.0, 2.0), point.new(9.0, 9.0), point.new(5.0, 5.0), point.new(25.0, 1.0),
+            point.new(31.0, 1.0), point.new(-50.0, 40.0)]
+  features = MapLayers::GeoJson.features(MapLayerFixtures.geojson, MapLayers::Selection.new(keep: %w[name]))
+
+  def inside_each(features, index) = features.to_h { |f| [f.properties['name'], index.inside(f).sort] }
+
+  it 'finds the points in each unit: holes left out, overlaps in both, islands as one unit' do
+    index = described_class.new(points, MapLayers::Projection::LonLat)
+    expect(inside_each(features, index)).to eq('Holey' => [0, 1], 'Overlap' => [1], 'Islands' => [4])
   end
 
-  def names_at(x, y) = locator.features_at(x, y).map { |f| f.properties['name'] }
-
-  it 'finds the unit at a point' do
-    expect(names_at(2.0, 2.0)).to eq(%w[Holey])
-  end
-
-  it 'finds every unit where units overlap' do
-    expect(names_at(9.0, 9.0)).to contain_exactly('Holey', 'Overlap')
-  end
-
-  it 'finds nothing in a hole, between islands, or off the map' do
-    expect([names_at(5.0, 5.0), names_at(25.0, 1.0), names_at(-50.0, 40.0)]).to eq([[], [], []])
-  end
-
-  it 'still finds units too big to file in the grid' do
-    big = described_class.new(MapLayers::GeoJson.features(MapLayerFixtures.geojson,
-                                                          MapLayers::Selection.new(keep: %w[name])), square_size: 0.01)
-    expect(big.features_at(31.0, 1.0).map { |f| f.properties['name'] }).to eq(%w[Islands])
+  it 'gives the same answer when a unit covers more squares than hold points (a unit as large as the country)' do
+    tiny = Struct.new(:square_size) { def forward(lon, lat) = [lon, lat] }.new(0.01)
+    expect(inside_each(features, described_class.new(points, tiny)))
+      .to eq('Holey' => [0, 1], 'Overlap' => [1], 'Islands' => [4])
   end
 end
 

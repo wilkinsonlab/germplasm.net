@@ -57,8 +57,9 @@ Recent releases: 0.8.2 snapshots kept across restarts; 0.8.1 no ELC map for the 
 
 ## Open decisions (Mark)
 
-- [ ] **Tool names.** Prefix them by source as the server grows (e.g. `flair_gg_keyword_search`), or
-      keep the VP's names?
+- [x] **Tool names: no prefixes** (closed by Mark, 2026-12-26). Clients already show each tool with its
+      server's name (Claude.ai "Germplasm MCPs", Hermes `mcp_<server>_<tool>`), and narrow, specific names with
+      the trigger rule first in the description do more against mis-triggering than a prefix would.
 - [ ] **WFO.** Since about 2026-12-21, World Flora Online answers automated clients with a Cloudflare
       challenge (HTTP 403), so `wfo_name_match` cannot work. One option is to email Roger Hyam asking WFO
       to let our User-Agent through: both servers send `germplasm-net-mcp` and
@@ -227,9 +228,9 @@ Recent releases: 0.8.2 snapshots kept across restarts; 0.8.1 no ELC map for the 
   nothing suitable exists (see HANDOFF.md, "Gems"): the streaming `.shp` reader, projecting points (UTM by
   the Krüger series) and the point index with edge strips. If another project needs them, they could
   become a small gem.
-- **Ruby 3.4 on the development machine.** The `dbf` gem needs Ruby 3.3+. Ruby 3.4.13 is now installed
-  locally (rvm, 2026-12-25), but this project's gems are not installed under it, so the specs still run in
-  a `ruby:3.4-slim` container (HANDOFF.md, "How to run the tests"). Left: `bundle install` under 3.4.13.
+- [x] **Ruby 3.4 on the development machine** (2026-12-26): rvm's Ruby 3.4.13 is the default, the gems are
+  installed, and the specs and rubocop run locally (416 examples, the same as in a fresh `ruby:3.4-slim`
+  container).
 - **Precipitation map: where did the notebook's file come from?** Alberto's notebook reads a grid,
   `shapefiles/P/p/w001001.adf` (ArcInfo binary grid), with no download address. Mark is asking Alberto
   (2026-12-24; no answer yet, holidays). Meanwhile MITECO's mean annual precipitation is registered and works
