@@ -120,7 +120,12 @@ class App < Sinatra::Base
 
   get TOOL_PATH do |name|
     tool = known_tool(name)
-    run_tool(tool) { Mcp::QueryArguments.parse(request.query_string, tool.input_schema) }
+    bare = request.query_string.empty? && tool.bare_get # a liveness check (see Mcp::Tool.bare_get)
+    if bare
+      JSON.generate(bare)
+    else
+      run_tool(tool) { Mcp::QueryArguments.parse(request.query_string, tool.input_schema) }
+    end
   end
 
   post TOOL_PATH do |name|

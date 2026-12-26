@@ -93,6 +93,14 @@ RSpec.describe Mcp::ToolOpenapi do
     expect(JSON.generate(Mcp::Tool.find('map_layers').definition)).not_to include('Province maps around Madrid')
   end
 
+  it 'says what a GET with no parameters answers, for elc_map, in its document and not in its MCP description' do
+    elc = Mcp::Tool.find('elc_map')
+    doc = described_class.document(elc.definition, public_url: 'https://x.test', server_version: '9.9.9',
+                                                   protocol_version: '2025-06-18', bare_get: elc.bare_get[:message])
+    expect(doc.dig('info', 'description')).to end_with(elc.bare_get[:message])
+    expect(JSON.generate(elc.definition)).not_to include('makes no map')
+  end
+
   it 'keeps a non-default port in the server address' do
     expect(doc_for(real_tools.first, 'http://localhost:4568/')['servers']).to eq([{ 'url' => 'http://localhost:4568' }])
   end

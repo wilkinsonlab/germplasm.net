@@ -27,14 +27,16 @@ module Mcp
     # +definition+ is one entry of a tools/list result (string or symbol keys).
     # +public_url+ is the server's public address, e.g. https://vp.linkeddata.systems.
     # +examples+ are the tool's example calls (Mcp::Tool.examples), main one first.
-    def document(definition, public_url:, server_version:, protocol_version:, examples: [])
+    # +bare_get+ is what a GET with no query string answers instead (Mcp::Tool.bare_get), said in the
+    # description; only here, not in the tool's MCP description, since agents never send that GET.
+    def document(definition, public_url:, server_version:, protocol_version:, examples: [], bare_get: nil)
       tool = stringify(definition)
       name = tool.fetch('name')
       schema = tool['inputSchema'] || { 'type' => 'object' }
       operations = { 'get' => get_operation(tool, name, schema, stringify(examples)) }
       {
         'openapi' => '3.0.3',
-        'info' => info(tool, server_version),
+        'info' => info(tool, server_version, bare_get),
         'servers' => [{ 'url' => public_url.chomp('/') }],
         'paths' => { path(name) => operations },
         'x-mcp' => { 'server' => "#{public_url.chomp('/')}/mcp", 'tool' => name,
@@ -44,14 +46,12 @@ module Mcp
 
     def path(name) = "/mcp/tools/#{name}"
 
-    def info(tool, server_version)
-      {
-        'title' => "Germplasm.NET tool: #{tool['name']}",
-        'version' => server_version,
-        'description' => "#{tool['description']}\n\nThe same function is also offered to AI agents as the " \
-                         "MCP tool \"#{tool['name']}\" (see x-mcp). Programs may also POST the arguments, " \
-                         'as one JSON object, to the same address.'
-      }
+    def info(tool, server_version, bare_get = nil)
+      description = "#{tool['description']}\n\nThe same function is also offered to AI agents as the " \
+                    "MCP tool \"#{tool['name']}\" (see x-mcp). Programs may also POST the arguments, " \
+                    'as one JSON object, to the same address.'
+      description += "\n\n#{bare_get}" if bare_get
+      { 'title' => "Germplasm.NET tool: #{tool['name']}", 'version' => server_version, 'description' => description }
     end
 
     def get_operation(tool, name, schema, examples)

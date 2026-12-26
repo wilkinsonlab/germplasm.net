@@ -1,6 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-26: 0.8.0 (the map-page lookup, `GET /mcp/maps?key=`) is LIVE, and the VP lists it. 0.7.0 (map
+State on 2026-12-26: 0.8.1 (no ELC map for the index's liveness check) is built, not yet deployed. 0.8.0 (the
+map-page lookup, `GET /mcp/maps?key=`) is LIVE, and the VP lists it. 0.7.0 (map
 pages, `files.map`) went live on vps80 and checked end to end from Claude.ai. This server
 is the only home of the MCP tools (the VP drops its old copies in 0.4.15). 0.6.0 added `elc_map`; 0.6.1 made an ELC
 map's key usable in `assign_units` on the live LDP. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
@@ -126,7 +127,8 @@ server the same day with the same results as Alberto's geopandas join.
       a key"). Open: the VP calls services server-side with query parameters and shows what comes back, so
       neither the path form `/mcp/maps/{key}` nor a POST would open the page for a VP user. Proposed: a GET
       `/mcp/maps?key=<key>` that answers with the page's address (JSON), as the record's endpoint.
-- [ ] **The index's liveness check makes the default ELC map** (found 2026-12-26). The Lean FDP Index checks a
+- [x] **The index's liveness check makes the default ELC map** (found 2026-12-26; fixed in 0.8.1: a GET with no
+      query string answers "no_parameters" at once, `Mcp::Tool.bare_get`). The Lean FDP Index checks a
       GET-only data service with a plain GET to its `dcat:endpointURL`, no parameters, 15 s timeout. For
       `elc_map`, no parameters means "make the default map": after each restart (the snapshot index below is
       in memory) the first harvest of germplasm-net-tools starts a map of minutes and ~450 MB, and the

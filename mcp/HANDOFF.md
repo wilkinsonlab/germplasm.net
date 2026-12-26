@@ -190,6 +190,9 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-26 (0.8.1, released locally, NOT pushed or deployed yet): a GET of `/mcp/tools/elc_map` with no query
+  string (the FDP Index's liveness check) answers "no_parameters" at once instead of making the default map
+  (`Mcp::Tool.bare_get`).
 - 2026-12-26 (0.8.0, released: tag `mcp-v0.8.0`, image `markw/germplasm-net-mcp:0.8.0`; **deployed** and checked:
   the lookup answers live; the index accepted the `map_page` record; the VP lists `Map_page`, its form
   pre-fills the example key, and running it shows the page's address, or a bad key's error under "Sources

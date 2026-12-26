@@ -4,6 +4,20 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] - 2026-12-26
+
+### Fixed
+- **The FDP Index's liveness check no longer makes the default ELC map.** The index checks a data service with a
+  plain GET of its address (no parameters, 15 s timeout); for `elc_map` that meant "make the default map", so
+  after each restart (the snapshot index is in memory) the first harvest of germplasm-net-tools started minutes
+  of work and ~450 MB on vps80, and marked `elc_map` dead until it was done (seen after the 0.8.0 deploy). Now a
+  GET of a tool's address with no query string at all answers `{"status": "no_parameters", "message": ...}` at
+  once when the tool says so (`Mcp::Tool.bare_get`; only `elc_map` does). Any parameter, even an empty one
+  (`?area_layer=`), runs it as before, and so do POST and MCP; the VP's calls always carry its form's fields.
+  `elc_map`'s OpenAPI document says so; its MCP description does not change.
+
+Mark asked for the fix right after the 0.8.0 checks showed the cause.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added

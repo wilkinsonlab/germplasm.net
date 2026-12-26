@@ -107,6 +107,16 @@ RSpec.describe 'GET and POST /mcp/tools/<name>' do
     end
   end
 
+  it 'runs a tool on a GET with no query string, unless the tool says what to answer instead' do
+    get '/mcp/tools/typed_for_spec'
+    expect([last_response.status, answer['error']]).to eq([400, 'Missing required argument(s): text.'])
+    typed_tool.bare_get 'Give text.'
+    get '/mcp/tools/typed_for_spec'
+    expect([last_response.status, answer]).to eq([200, { 'status' => 'no_parameters', 'message' => 'Give text.' }])
+    get '/mcp/tools/typed_for_spec?text=a'
+    expect(answer['got']).to eq('text' => 'a')
+  end
+
   it "lists each tool's own address at /" do
     get '/'
     expect(answer['tools'].find { |t| t['name'] == 'typed_for_spec' }['url']).to eq('/mcp/tools/typed_for_spec')

@@ -157,6 +157,22 @@ module Mcp
         annotations[:readOnlyHint] == false
       end
 
+      # For a tool whose call with no arguments is costly (elc_map: minutes of
+      # server time), what a GET of its web address with NO query string at
+      # all answers instead of running it: that request is how the FDP
+      # Index (a plain GET of dcat:endpointURL, 15 s timeout) and web
+      # crawlers check that the address is alive (found 2026-12-26: each
+      # harvest after a restart made the default ELC map). Any query string,
+      # even one empty parameter, runs the tool; so do POST and MCP. A
+      # form's call always has one (the Virtual Platform sends every field).
+      # With +message+, sets it; without, returns the answer (nil: run as usual).
+      def bare_get(message = nil)
+        return @bare_get = message if message
+        return nil unless @bare_get
+
+        { status: 'no_parameters', message: @bare_get }
+      end
+
       # How long (seconds) a saved snapshot answers repeats of the same call.
       # A tool over fast-changing data sets a short window, or 0 for none.
       def snapshot_window(seconds = nil)

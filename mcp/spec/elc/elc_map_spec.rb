@@ -187,6 +187,19 @@ RSpec.describe 'elc_map' do
     expect(data('elc_map', arguments)['status']).to eq('busy') # asked again: not reused
   end
 
+  # The FDP Index checks a data service with a plain GET of its address (2026-12-26).
+  it 'makes no map for a GET with no query string (a liveness check), but does with any parameter' do
+    allow(Elc::Jobs).to receive(:run).and_return([:running, Time.utc(2026, 12, 25, 10)])
+    get '/mcp/tools/elc_map'
+    expect(last_response.status).to eq(200)
+    expect(JSON.parse(last_response.body)).to include('status' => 'no_parameters')
+    expect(JSON.parse(last_response.body)['message']).to include('?area_layer=', 'POST {}')
+    expect(Elc::Jobs).not_to have_received(:run)
+    get '/mcp/tools/elc_map?area_layer='
+    expect(JSON.parse(last_response.body)['status']).to eq('running')
+    expect(Elc::Jobs).to have_received(:run).with(Mcp::SnapshotCache.key_for('elc_map', {}))
+  end
+
   it 'reuses the finished map for the same call' do
     first = data('elc_map', arguments)
     again = data('elc_map', arguments.to_a.reverse.to_h)

@@ -37,6 +37,12 @@ module Elc
       # The sources (climatologies, soil maps, terrain) change rarely: a map
       # answers repeats of the same call for 30 days.
       snapshot_window 30 * 86_400
+      # A GET of this address with no query string, the FDP Index's liveness
+      # check, must not start the default map.
+      bare_get 'A GET of this address with no parameters at all makes no map: it is how the FDP Index and web ' \
+               'crawlers check that the address is alive, and a map takes minutes of server time. To make the ' \
+               'default map (the Peninsula and the Balearics at about 1 km), add any parameter, even an empty ' \
+               'one (?area_layer=), POST {} to this address, or call the MCP tool elc_map with no arguments.'
 
       variable_help = lambda do |component|
         "#{component.capitalize} variables: built-in names (#{Variables.defaults(component).map(&:name).join(', ')}" \
