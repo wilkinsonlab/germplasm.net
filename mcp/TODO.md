@@ -1,7 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-26: 0.8.0 (the map-page lookup, `GET /mcp/maps?key=`) is built, not yet deployed. 0.7.0 (map
-pages, `files.map`) is LIVE on vps80 and checked end to end from Claude.ai. This server
+State on 2026-12-26: 0.8.0 (the map-page lookup, `GET /mcp/maps?key=`) is LIVE, and the VP lists it. 0.7.0 (map
+pages, `files.map`) went live on vps80 and checked end to end from Claude.ai. This server
 is the only home of the MCP tools (the VP drops its old copies in 0.4.15). 0.6.0 added `elc_map`; 0.6.1 made an ELC
 map's key usable in `assign_units` on the live LDP. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
 end-to-end gap analysis (`occurrence_points`, `unit_coverage`, keys between tools, geoBoundaries as GADM's
@@ -117,7 +117,8 @@ server the same day with the same results as Alberto's geopandas join.
       (3) At the sites, is there no signal at all, or only patchy signal? With patchy signal, caching the
       page the night before may be enough; with none, the field pack is needed.
 - [x] **A DCAT record for the map pages** (0.8.0, 2026-12-26: `GET /mcp/maps?key=<key>` answers with the page's
-      address; record `map_page` in germplasm-net-tools; class `flair:Map_page`. Done once deployed and harvested), as every function is a data service (own address, description,
+      address; record `map_page` in germplasm-net-tools; class `flair:Map_page`. Deployed, harvested and run from
+      the VP the same day), as every function is a data service (own address, description,
       DCAT record and `dct:type`): `/mcp/maps/<key>` is a web page, not a tool. **Decided by Mark
       (2026-12-26):** one `dcat:DataService` in `Germplasm-NET/germplasm-net-tools` with a one-line OpenAPI
       description; its type a new FLAIR-GG Application Ontology class (`Map_page`) under EDAM "Visualisation"
@@ -125,6 +126,13 @@ server the same day with the same results as Alberto's geopandas join.
       a key"). Open: the VP calls services server-side with query parameters and shows what comes back, so
       neither the path form `/mcp/maps/{key}` nor a POST would open the page for a VP user. Proposed: a GET
       `/mcp/maps?key=<key>` that answers with the page's address (JSON), as the record's endpoint.
+- [ ] **The index's liveness check makes the default ELC map** (found 2026-12-26). The Lean FDP Index checks a
+      GET-only data service with a plain GET to its `dcat:endpointURL`, no parameters, 15 s timeout. For
+      `elc_map`, no parameters means "make the default map": after each restart (the snapshot index below is
+      in memory) the first harvest of germplasm-net-tools starts a map of minutes and ~450 MB, and the
+      catalogue is "accepted_with_warning" (elc_map "dead") until it is done. Seen after the 0.8.0 deploy;
+      a second harvest was clean. Keeping the snapshot index (next item) fixes all but the very first time;
+      a REST GET with no query string could also answer "running"/"done" without starting a map.
 - [ ] **Keep the snapshot index across restarts** (found 2026-12-25). `SnapshotCache` holds in memory which
       call made which saved snapshot, so every redeploy forgets it: after the 0.6.1 deploy, a repeat of
       `elc_map {}` made the default map again on vps80 (about 4 minutes, ~450 MB) instead of reusing the

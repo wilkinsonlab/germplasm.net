@@ -190,7 +190,10 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-26 (0.8.0, released locally, NOT pushed or deployed yet): the map pages are a data service of their own.
+- 2026-12-26 (0.8.0, released: tag `mcp-v0.8.0`, image `markw/germplasm-net-mcp:0.8.0`; **deployed** and checked:
+  the lookup answers live; the index accepted the `map_page` record; the VP lists `Map_page`, its form
+  pre-fills the example key, and running it shows the page's address, or a bad key's error under "Sources
+  that failed"): the map pages are a data service of their own.
   `GET /mcp/maps?key=<key>` answers with the page's address as JSON. Its DCAT record (`map_page`, type
   `flair:Map_page`, a new class under EDAM "Visualisation") goes in Germplasm-NET/germplasm-net-tools with
   `map_page.json`, so the VP lists it. Mark's decisions are in the CHANGELOG. Also checked: the Skill in Hermes
