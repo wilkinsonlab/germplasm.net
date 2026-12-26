@@ -3,6 +3,7 @@ require 'rexml/document'
 require 'tmpdir'
 require_relative '../spec_helper'
 require_relative '../map_layers/draft_index'
+require_relative '../../maps/openapi'
 
 # Map pages (/mcp/maps/<key>): views of saved results. The LDP is an
 # in-memory store, as in gap_analysis_spec; the publishers' files are small
@@ -222,6 +223,42 @@ RSpec.describe 'map pages' do
       column = (0...png.height).map { |y| category.call((2 * scale) + 1, y) }
       expect(column.chunk_while { |a, b| a == b }.map(&:first)).to eq([2, 3])
       expect(column.count(2)).to be > 2 * column.count(3) * 0.9
+    end
+  end
+
+  describe 'the lookup (GET /mcp/maps?key=..., for the Virtual Platform)' do
+    it "answers with the map page's address and what the result is, as JSON" do
+      key = coverage['files']['key']
+      answer = json_of("/mcp/maps?key=#{key.upcase}")
+      page = "https://mcp.test/mcp/maps/#{key}"
+      expect(answer).to eq('key' => key, 'map_page' => page, 'title' => 'Gap analysis: Papaver rhoeas L.',
+                           'kind' => 'unit_coverage', 'map' => coverage.dig('layer', 'title'),
+                           'data' => "#{page}/data.json",
+                           'field_waypoints' => { 'gpx' => "#{page}/field.gpx", 'kml' => "#{page}/field.kml" })
+      expect(last_response.headers['Content-Type']).to start_with('application/json')
+      expect(json_of("/mcp/maps/?key=#{key}")['map_page']).to eq(page)
+    end
+
+    it 'says what is wrong as {"error": ...}: no key, a key that cannot be drawn, the store down' do
+      get '/mcp/maps'
+      expect(last_response.status).to eq(400)
+      expect(JSON.parse(last_response.body)['error']).to start_with('Give key')
+      get '/mcp/maps?key=not-a-key'
+      expect(last_response.status).to eq(400)
+      get "/mcp/maps?key=#{wild_key}"
+      expect(last_response.status).to eq(404)
+      expect(JSON.parse(last_response.body)['error']).to start_with('only the results of')
+      stub_request(:get, /\A#{Regexp.escape(folder)}/).to_return(status: 503)
+      get '/mcp/maps?key=00000000-0000-4000-8000-0000000000ff'
+      expect(last_response.status).to eq(503)
+      expect(JSON.parse(last_response.body)).to have_key('error')
+    end
+
+    it 'is described by an OpenAPI document whose path and server make the address in its DCAT record' do
+      doc = Maps::Openapi.document(public_url: 'https://vp.linkeddata.systems/', server_version: '9.9.9')
+      expect(doc['servers'].first['url'] + doc['paths'].keys.first).to eq('https://vp.linkeddata.systems/mcp/maps')
+      key = doc.dig('paths', '/mcp/maps', 'get', 'parameters').first
+      expect(key).to include('name' => 'key', 'in' => 'query', 'required' => true)
     end
   end
 

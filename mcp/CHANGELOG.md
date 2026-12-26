@@ -4,6 +4,25 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-26
+
+### Added
+- **The map pages as a data service of their own** (`maps/lookup.rb`): `GET /mcp/maps?key=<key>` answers with
+  the address of a saved result's map page, as JSON (`key`, `map_page`, `title`, `kind`, `map`, `data`, and
+  `field_waypoints` when there are points); errors as `{"error": ...}` (400 no key, 404 nothing to draw, 503
+  store down). It is the endpoint of the map pages' DCAT record (`map_page` in Germplasm-NET/germplasm-net-tools,
+  type `flair:Map_page`), so the FLAIR-GG Virtual Platform lists the map pages among its services and a VP user
+  with a key can find the page. The page's own address holds the key in its path, which the VP cannot fill
+  in, and the VP shows what a service answers, so the lookup answers with the address.
+- Its OpenAPI document (`maps/openapi.rb`), written as `map_page.json` with the tools' documents by
+  `bin/write_tool_openapi.rb`.
+
+Mark decided how the map pages are published (2026-12-26): one `dcat:DataService` with a one-line API
+description, typed by a new FLAIR-GG Application Ontology class `Map_page` under EDAM "Visualisation"
+(operation_0337), not under `MCP_tool`, and listed in the VP ("who knows if they might have a key!?"). He
+also asked whether a POST would suit; the VP calls services server-side and shows what they answer, so a
+GET returning the address was chosen.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

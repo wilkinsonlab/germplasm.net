@@ -8,8 +8,8 @@ The FLAIR-GG Virtual Platform is one of its data sources, alongside public servi
 Online, GBIF and iNaturalist, with Spanish sources (IEPNB, MITECO) to come. It talks to each of them
 over its public API, so it can be deployed separately from any of them.
 
-Status: **0.7.0, released 2026-12-25** (tag `mcp-v0.7.0`, image `markw/germplasm-net-mcp:0.7.0`), deployed
-at https://vp.linkeddata.systems/mcp. This server is the only home of the FLAIR-GG MCP tools: the VP's own copies
+Status: **0.8.0, released 2026-12-26** (tag `mcp-v0.8.0`, image `markw/germplasm-net-mcp:0.8.0`), not yet
+deployed; 0.7.0 is live at https://vp.linkeddata.systems/mcp. This server is the only home of the FLAIR-GG MCP tools: the VP's own copies
 were removed in VP 0.4.15, and its old address (`/flair-gg-vp-server/mcp`) redirects here. 0.2.0 added the first
 gap-analysis tools, `map_layers` and `assign_units`; 0.3.0 completes the chain with `occurrence_points` and
 `unit_coverage`, so a whole gap analysis runs through the tools (the Skill:
@@ -19,7 +19,7 @@ as GeoTIFF files, with our [`geotiff`](https://rubygems.org/gems/geotiff) gem, s
 precipitation gives each point a value in mm. 0.6.0 adds `elc_map`: an ecogeographic land characterization
 (ELC) map of an area, as CAPFITOGEN makes it, whose key `assign_units` takes as a layer. 0.7.0 adds map pages:
 each `unit_coverage`, `assign_units` and `elc_map` result has a web map, for choosing where to collect (see
-[Map pages](#map-pages)).
+[Map pages](#map-pages)). 0.8.0 publishes the map pages as a data service of their own, for the VP.
 
 Every tool is also a plain data service at its own address, `/mcp/tools/<name>` (GET with query parameters,
 or POST with the arguments as JSON), with its own OpenAPI document and its own DCAT record in the Lean FDP
@@ -55,7 +55,7 @@ the FLAIR-GG repository to build and run the VP:
 
 `GET /` lists the tools with their one-line summaries. `GET /charts/collection-timing.svg?d=...` and
 `GET /charts/collection-timing/<key>.svg` draw `collection_timing`'s chart. `GET /mcp/maps/<key>` is the map
-page of a saved result (see [Map pages](#map-pages)).
+page of a saved result (see [Map pages](#map-pages)), and `GET /mcp/maps?key=<key>` answers with its address.
 
 ### Answer size, and what it costs
 
@@ -139,6 +139,13 @@ The ELC categories are sent as a PNG in Web Mercator rows whose pixels carry the
 the points are coloured by their unit, but the outlines are not drawn yet. The page uses Leaflet 1.9.4,
 served from this server (`maps/assets/leaflet/`, with its licence and checksum), under a strict Content
 Security Policy. Like the charts, map pages need no token: they show files that are already public.
+
+The map pages are a data service of their own, like every function here: `GET /mcp/maps?key=<key>` answers with
+the page's address as JSON (`map_page`, with the result's `title`, `kind`, `map`, `data` and, when there are
+points, `field_waypoints`). It is the endpoint of the map pages' DCAT record (`map_page` in
+Germplasm-NET/germplasm-net-tools, type `flair:Map_page`, under EDAM "Visualisation"), so the FLAIR-GG Virtual
+Platform lists it, and anyone holding a key can find the page there. Its OpenAPI document is `map_page.json`,
+written by `bin/write_tool_openapi.rb`.
 
 ## Running it
 

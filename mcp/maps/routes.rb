@@ -2,6 +2,7 @@ require 'json'
 require_relative '../core/saved_result'
 require_relative 'field_export'
 require_relative 'link'
+require_relative 'lookup'
 require_relative 'map_data'
 require_relative 'unit_image'
 require_relative 'window'
@@ -53,6 +54,7 @@ module Maps
     def self.registered(app)
       app.helpers Helpers
       app.get(%r{/mcp/maps/assets/([a-z0-9_-]+(?:/[a-z0-9_-]+)*\.(?:js|css|png))}) { |path| map_asset(path) }
+      app.get(%r{/mcp/maps/?}) { map_lookup }
       app.get(%r{/mcp/maps/#{KEY}/?}) { |_key| map_page }
       app.get(%r{/mcp/maps/#{KEY}/data\.json}) { |key| map_data(key) }
       app.get(%r{/mcp/maps/#{KEY}/units\.png}) { |key| map_image(key) }
@@ -74,6 +76,23 @@ module Maps
                 'Cache-Control' => 'public, max-age=300'
         content_type 'text/html; charset=utf-8'
         File.read(File.join(ASSETS, 'map.html'), encoding: 'UTF-8').gsub('{{VERSION}}', Mcp::Server::VERSION)
+      end
+
+      # The address of a result's map page, from its key (Lookup), as JSON;
+      # errors as {"error": ...}, which the Virtual Platform shows its users.
+      def map_lookup
+        headers 'X-Robots-Tag' => 'noindex, nofollow', 'Cache-Control' => 'public, max-age=300'
+        origin = App.cors_origin
+        headers 'Access-Control-Allow-Origin' => origin unless origin.empty?
+        content_type :json
+        key = Lookup.key_from(params) or halt 400, JSON.generate('error' => Lookup::NO_KEY)
+        base = Maps.base_url.empty? ? request.base_url : Maps.base_url
+        JSON.generate(Lookup.answer(key, DATA.fetch(key) { MapData.build(key) }, base))
+      rescue MapData::NotDrawable, Mcp::ToolError => e
+        halt 404, JSON.generate('error' => e.message)
+      rescue Mcp::SourceError, Http::Error => e
+        warn "[maps] #{key}: #{e.message}"
+        halt 503, JSON.generate('error' => 'the store of saved results did not answer; try again later')
       end
 
       def map_data(key)
