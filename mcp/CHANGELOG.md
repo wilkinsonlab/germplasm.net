@@ -4,6 +4,25 @@ All notable changes to the Germplasm.NET MCP server. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.2] - 2026-12-26
+
+### Changed
+- **Saved snapshots are reused after a restart** (`core/snapshot_cache.rb`, `core/snapshot_file.rb`). The index
+  of which call made which snapshot was kept in memory only, so every redeploy forgot it: after the 0.6.1
+  deploy a repeat of `elc_map {}` made the default map again (minutes, ~450 MB) instead of reusing the one from
+  that morning. It is now also written to `snapshot-index.json` in the cache folder (`MAP_LAYERS_CACHE`, the
+  volume that already keeps the map layers, so production needs no compose change; `SNAPSHOT_INDEX` names
+  another file) and read back at the first use after a start, less the answers past their tool's window.
+  Written to a new file and renamed, so a crash never leaves half a file; a damaged or unwritable file costs
+  only new snapshots, never a failed call. An answer reused after a restart is the same as one reused before.
+
+### Documentation
+- TODO.md records Elena Torres's first feedback on the ELC step, as questions for her: ELC maps suit
+  multi-species studies rather than one species, and global climate grids (WorldClim, CHELSA) represent Spain
+  poorly, while daily data give variables such as the interannual variability of precipitation.
+
+Mark asked for the snapshot index to survive restarts and passed on Elena's feedback.
+
 ## [0.8.1] - 2026-12-26
 
 ### Fixed

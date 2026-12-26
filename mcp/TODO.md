@@ -1,6 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-26: 0.8.1 (no ELC map for the index's liveness check) is LIVE. 0.8.0 (the map-page lookup,
+State on 2026-12-26: 0.8.2 (snapshots survive restarts) is built, not yet deployed. 0.8.1 (no ELC map for the
+index's liveness check) is LIVE. 0.8.0 (the map-page lookup,
 `GET /mcp/maps?key=`) went live, and the VP lists it. 0.7.0 (map
 pages, `files.map`) went live on vps80 and checked end to end from Claude.ai. This server
 is the only home of the MCP tools (the VP drops its old copies in 0.4.15). 0.6.0 added `elc_map`; 0.6.1 made an ELC
@@ -91,6 +92,22 @@ server the same day with the same results as Alberto's geopandas join.
         variables in cities from the nearest cells?
   - [ ] **The licence of a generated map.** The map is ours, made from CC0 and CC BY 4.0 maps. The nanopub
         lists every source; should the map itself say CC BY 4.0?
+  - [ ] **Elena's feedback on the ELC step (2026-12-26, passed on by Mark; for when she can advise us
+        directly).** Two points, in her words in summary:
+        1. *ELC maps suit multi-species studies, not one species.* The environmental factors that limit a
+           species' distribution are species-specific, so a single-species study would need an ELC map per
+           species, made from only the relevant variables, which are hard to identify for most wild
+           species. For Eruca vesicaria her group assessed ecogeographic representativeness with a different
+           method. ELC maps are what they used for many species at once: e.g. a Spanish Ministry of
+           Agriculture project that found where 521 crop wild relatives should be conserved.
+           To ask her: which method for one species (so the Skill can offer it), and should the Skill say
+           that an ELC gap analysis of one species is a rough guide only?
+        2. *Global climate grids represent Spain poorly.* WorldClim and CHELSA (which `elc_map` uses) are
+           built from a limited number of weather stations; better sources for Spain exist now. Daily data
+           also give variables that aggregated climatologies hide, such as the interannual variability of
+           precipitation, which may matter most for annual species.
+           To ask her: which sources (and their licences and access), and which derived variables. Then:
+           map-layer records for them, and perhaps a tool that derives variables from daily series.
 
 ## Later
 
@@ -135,7 +152,8 @@ server the same day with the same results as Alberto's geopandas join.
       catalogue is "accepted_with_warning" (elc_map "dead") until it is done. Seen after the 0.8.0 deploy;
       a second harvest was clean. Keeping the snapshot index (next item) fixes all but the very first time;
       a REST GET with no query string could also answer "running"/"done" without starting a map.
-- [ ] **Keep the snapshot index across restarts** (found 2026-12-25). `SnapshotCache` holds in memory which
+- [x] **Keep the snapshot index across restarts** (found 2026-12-25; done in 0.8.2: `snapshot-index.json` on the
+      cache volume, read back at the first use after a start). `SnapshotCache` holds in memory which
       call made which saved snapshot, so every redeploy forgets it: after the 0.6.1 deploy, a repeat of
       `elc_map {}` made the default map again on vps80 (about 4 minutes, ~450 MB) instead of reusing the
       one from that morning. Saved files still open by their keys; only the reuse of identical calls is

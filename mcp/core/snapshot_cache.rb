@@ -1,5 +1,6 @@
 require 'json'
 require 'time'
+require_relative 'snapshot_file'
 
 module Mcp
   # Answers of tools that SAVE a snapshot (CSV, JSON and a nanopublication in
@@ -19,7 +20,15 @@ module Mcp
   #
   # Kept in memory, small (RAM is vps80's limit): at most MAX_ENTRIES
   # answers, oldest dropped first. A failed save is never reused, so a retry
-  # can succeed. Lost on restart, which only means a new snapshot.
+  # can succeed.
+  #
+  # Kept across restarts too (found 2026-12-25, done 2026-12-26): every
+  # answer kept is also written to a file (#file), read back at the first
+  # use after a start, less the answers past their window. Without it, every
+  # redeploy forgot the snapshots, and a repeat of elc_map {} made the
+  # default map again (minutes of server time, ~450 MB) instead of reusing
+  # the one from that morning. The file is small (at most MAX_ENTRIES
+  # answers, each under the answer budget) and lives on the cache volume.
   module SnapshotCache
     DEFAULT_WINDOW = 86_400 # seconds: 24 hours
     MAX_ENTRIES = 100
@@ -29,6 +38,7 @@ module Mcp
            'files, not the address or call that produced it: repeating the call later gives a new snapshot.'.freeze
 
     @entries = {}
+    @loaded_from = nil
     @mutex = Mutex.new
 
     module_function
@@ -37,12 +47,18 @@ module Mcp
     # save worked; or, within +window+ seconds, the answer already made,
     # labelled as reused (with its original time).
     def fetch(key, window: DEFAULT_WINDOW, now: Time.now)
-      cached = window.positive? ? @mutex.synchronize { live(key, window, now) } : nil
+      cached = window.positive? ? @mutex.synchronize { kept(key, window, now) } : nil
       return label(cached[:data], made_at: cached[:made_at], reused: true) if cached
 
       data = yield
       made_at = now.utc.iso8601
-      @mutex.synchronize { store(key, data, made_at, now) } if window.positive? && saved?(data)
+      if window.positive? && saved?(data)
+        @mutex.synchronize do
+          load(now)
+          store(key, data, made_at, now, window)
+          SnapshotFile.write(@loaded_from, @entries)
+        end
+      end
       label(data, made_at: made_at, reused: false)
     end
 
@@ -59,8 +75,35 @@ module Mcp
       data.merge(snapshot: { made_at: made_at, reused: reused, note: NOTE })
     end
 
+    # The answer kept for +key+, if still within +window+ (the file read first, after a start).
+    def kept(key, window, now)
+      load(now)
+      live(key, window, now)
+    end
+
+    # Forgets the answers in memory; the next use reads the file again.
     def clear
-      @mutex.synchronize { @entries.clear }
+      @mutex.synchronize do
+        @entries.clear
+        @loaded_from = nil
+      end
+    end
+
+    # Reads the file once per start (and again if the file setting changes),
+    # less the answers past the window they were kept for. Returns nil.
+    def load(now)
+      path = SnapshotFile.path
+      return if path.nil? || @loaded_from == path
+
+      @loaded_from = path
+      SnapshotFile.read(path).each do |entry|
+        at = Time.at(entry['at'].to_f)
+        next unless now - at < entry['window'].to_i
+
+        @entries[entry['key']] = { data: entry['data'], made_at: entry['made_at'], at: at, window: entry['window'] }
+      end
+      @entries.shift while @entries.size > MAX_ENTRIES
+      nil
     end
 
     def live(key, window, now)
@@ -72,9 +115,11 @@ module Mcp
       nil
     end
 
-    def store(key, data, made_at, now)
+    # Kept as JSON would read it back, so an answer reused after a restart
+    # is the same as one reused before.
+    def store(key, data, made_at, now, window)
       @entries.delete(key)
-      @entries[key] = { data: data, made_at: made_at, at: now }
+      @entries[key] = { data: stringify(data), made_at: made_at, at: now, window: window }
       @entries.shift while @entries.size > MAX_ENTRIES
     end
 

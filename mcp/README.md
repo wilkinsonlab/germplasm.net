@@ -8,8 +8,8 @@ The FLAIR-GG Virtual Platform is one of its data sources, alongside public servi
 Online, GBIF and iNaturalist, with Spanish sources (IEPNB, MITECO) to come. It talks to each of them
 over its public API, so it can be deployed separately from any of them.
 
-Status: **0.8.1, released 2026-12-26** (tag `mcp-v0.8.1`, image `markw/germplasm-net-mcp:0.8.1`), deployed
-at https://vp.linkeddata.systems/mcp. This server is the only home of the FLAIR-GG MCP tools: the VP's own copies
+Status: **0.8.2, released 2026-12-26** (tag `mcp-v0.8.2`, image `markw/germplasm-net-mcp:0.8.2`), not yet
+deployed; 0.8.1 is live at https://vp.linkeddata.systems/mcp. This server is the only home of the FLAIR-GG MCP tools: the VP's own copies
 were removed in VP 0.4.15, and its old address (`/flair-gg-vp-server/mcp`) redirects here. 0.2.0 added the first
 gap-analysis tools, `map_layers` and `assign_units`; 0.3.0 completes the chain with `occurrence_points` and
 `unit_coverage`, so a whole gap analysis runs through the tools (the Skill:
@@ -167,7 +167,8 @@ HTTPS. The MCP endpoint is `POST /mcp` (Streamable HTTP, plain request/response)
 | `GERMPLASM_INDEX_TOKEN` | Optional. A bearer token for the FDP Index, sent only when set. The Lean FDP Index needs none. The older name `FLAIR_GG_INDEX_TOKEN` still works. |
 | `PUBLIC_URL` | This server's public HTTPS address (with its path, if proxied under one). Chart links are built from it; without it, `collection_timing` gives no chart link. |
 | `LDP_HOST`, `LDP_USERNAME`, `LDP_PASSWORD` | This server's own account in a Virtuoso LDP (WebDAV), where `collection_timing` saves `<key>.csv`, `<key>.json` and `<key>.trig`. Without host and username nothing is saved; the tool still answers and says so. |
-| `MAP_LAYERS_CACHE` | Where downloaded map files are kept (default: a folder in the system's temporary folder). Mount a volume here to keep them across restarts. |
+| `MAP_LAYERS_CACHE` | Where downloaded map files are kept (default: a folder in the system's temporary folder). Mount a volume here to keep them across restarts. The index of saved snapshots is kept here too (`snapshot-index.json`), so a repeat after a restart still reuses them. |
+| `SNAPSHOT_INDEX` | Optional: another file for that index. With neither this nor `MAP_LAYERS_CACHE`, it is kept in memory only. |
 | `MAP_LAYERS_REVALIDATE_HOURS`, `MAP_LAYERS_MAX_MB` | How long a downloaded map is used before asking its publisher whether it changed (default 24), and the largest file accepted (default 500). |
 | `LDP_FOLDER` | Default `/DAV/home/<LDP_USERNAME>/`. Must be publicly readable: users and their notebooks open the links. |
 

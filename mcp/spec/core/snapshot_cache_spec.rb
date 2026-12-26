@@ -1,3 +1,4 @@
+require 'tmpdir'
 require_relative '../spec_helper'
 
 # Tools that save files answer with dated snapshots, reused for repeats within
@@ -80,5 +81,60 @@ RSpec.describe Mcp::SnapshotCache do
   it 'leaves read-only tools alone' do
     tool = Mcp::Tool.find('keyword_search')
     expect(tool.saves_snapshots?).to be(false)
+  end
+
+  describe 'across restarts (the index is kept in a file on the cache volume)' do
+    around do |example|
+      Dir.mktmpdir do |dir|
+        @dir = dir
+        with_env('SNAPSHOT_INDEX' => nil, 'MAP_LAYERS_CACHE' => dir) { example.run }
+      end
+    end
+
+    let(:path) { File.join(@dir, 'snapshot-index.json') }
+
+    # SnapshotCache.clear empties the memory, as a restart does.
+    it 'reuses a snapshot made before a restart, with its original time' do
+      first = answer('name' => 'a')
+      expect(File.file?(path)).to be(true)
+      described_class.clear
+      again = answer('name' => 'a')
+      expect(saves.size).to eq(1)
+      expect(again['files']).to eq(first['files'])
+      expect(again['snapshot']).to include('reused' => true, 'made_at' => first['snapshot']['made_at'])
+    end
+
+    it 'drops what is past its window when it reads the file back' do
+      key = described_class.key_for('t', {})
+      described_class.fetch(key, window: 60, now: Time.now - 120) { { 'files' => { 'key' => 'old' } } }
+      described_class.clear
+      fresh = described_class.fetch(key, window: 60) { { 'files' => { 'key' => 'new' } } }
+      expect(fresh['files']['key']).to eq('new')
+      expect(JSON.parse(File.read(path))['entries'].map { |e| e['data']['files']['key'] }).to eq(['new'])
+    end
+
+    it 'starts empty when the file is damaged, and writes a good one' do
+      File.write(path, '{"entries": [nonsense')
+      described_class.clear
+      expect { answer('name' => 'a') }.to output(/not read/).to_stderr
+      expect(JSON.parse(File.read(path))['entries'].size).to eq(1)
+    end
+
+    it 'keeps nothing on disk when no file or cache folder is set' do
+      with_env('MAP_LAYERS_CACHE' => nil) do
+        described_class.clear
+        answer('name' => 'a')
+        expect(Dir.children(@dir)).to be_empty
+      end
+    end
+
+    it 'takes SNAPSHOT_INDEX as the file, when set' do
+      own = File.join(@dir, 'elsewhere', 'index.json')
+      with_env('SNAPSHOT_INDEX' => own) do
+        described_class.clear
+        answer('name' => 'a')
+        expect(File.file?(own)).to be(true)
+      end
+    end
   end
 end

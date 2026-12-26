@@ -113,7 +113,7 @@ to be unnecessary: `species_location` already saves the banks' points, with deci
 | `spec/map_layers/tools_spec.rb` | Both tools end to end through the MCP handler: GADM GeoJSON (after the shapefile is skipped), the IEPNB WFS (normal, latitude-first, down), saving and the nanopub |
 | `core/http_download.rb` | The streaming, conditional, redirect-following download behind the fetcher |
 | `core/query_arguments.rb`, `core/tool_routes.rb` | Every tool as a plain web service at `/mcp/tools/<name>`: query parameters typed by the tool's schema, and the route helpers |
-| `core/snapshot_cache.rb` | Dated snapshots for tools that save files; repeats within the tool's window (24 hours by default) reuse the snapshot. The index is in memory, so a restart forgets it (`TODO.md`) |
+| `core/snapshot_cache.rb` | Dated snapshots for tools that save files; repeats within the tool's window (24 hours by default) reuse the snapshot. Kept in memory and (0.8.2) in `snapshot-index.json` on the cache volume, read back after a restart less what is past its window; `core/snapshot_file.rb` reads and writes the file |
 | `core/tool_openapi.rb`, `bin/write_tool_openapi.rb` | One OpenAPI document per tool, for the tools' DCAT records in `Germplasm-NET/germplasm-net-tools` |
 | `core/sparql.rb`, `core/germplasm_index.rb` | SPARQL SELECT for any endpoint, and our FDP Index's settings. Moved out of `flair_gg/` so that map layers do not depend on FLAIR-GG code |
 | `spec/map_layers/engine_spec.rb` | Specs for the above |
@@ -190,6 +190,9 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-26 (0.8.2, released locally, NOT pushed or deployed yet): the snapshot index survives restarts
+  (`snapshot-index.json` on the cache volume, the one that keeps the map layers; no compose change). Elena
+  Torres's first feedback on the ELC step is in TODO.md, as questions for her.
 - 2026-12-26 (0.8.1, released: tag `mcp-v0.8.1`; **deployed** and checked: the bare GET answers live in 0.2 s,
   and a fresh harvest of germplasm-net-tools is "accepted" with no warnings, elc_map included): a GET of `/mcp/tools/elc_map` with no query
   string (the FDP Index's liveness check) answers "no_parameters" at once instead of making the default map
