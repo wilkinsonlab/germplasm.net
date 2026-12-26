@@ -8,8 +8,8 @@ The FLAIR-GG Virtual Platform is one of its data sources, alongside public servi
 Online, GBIF and iNaturalist, with Spanish sources (IEPNB, MITECO) to come. It talks to each of them
 over its public API, so it can be deployed separately from any of them.
 
-Status: **0.8.1, released 2026-12-26** (tag `mcp-v0.8.1`, image `markw/germplasm-net-mcp:0.8.1`), not yet
-deployed; 0.8.0 is live at https://vp.linkeddata.systems/mcp. This server is the only home of the FLAIR-GG MCP tools: the VP's own copies
+Status: **0.8.1, released 2026-12-26** (tag `mcp-v0.8.1`, image `markw/germplasm-net-mcp:0.8.1`), deployed
+at https://vp.linkeddata.systems/mcp. This server is the only home of the FLAIR-GG MCP tools: the VP's own copies
 were removed in VP 0.4.15, and its old address (`/flair-gg-vp-server/mcp`) redirects here. 0.2.0 added the first
 gap-analysis tools, `map_layers` and `assign_units`; 0.3.0 completes the chain with `occurrence_points` and
 `unit_coverage`, so a whole gap analysis runs through the tools (the Skill:

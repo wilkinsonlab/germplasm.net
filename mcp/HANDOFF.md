@@ -190,7 +190,8 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-26 (0.8.1, released locally, NOT pushed or deployed yet): a GET of `/mcp/tools/elc_map` with no query
+- 2026-12-26 (0.8.1, released: tag `mcp-v0.8.1`; **deployed** and checked: the bare GET answers live in 0.2 s,
+  and a fresh harvest of germplasm-net-tools is "accepted" with no warnings, elc_map included): a GET of `/mcp/tools/elc_map` with no query
   string (the FDP Index's liveness check) answers "no_parameters" at once instead of making the default map
   (`Mcp::Tool.bare_get`).
 - 2026-12-26 (0.8.0, released: tag `mcp-v0.8.0`, image `markw/germplasm-net-mcp:0.8.0`; **deployed** and checked:
