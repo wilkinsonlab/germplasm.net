@@ -66,20 +66,14 @@ Recent releases: 0.8.2 snapshots kept across restarts; 0.8.1 no ELC map for the 
       `https://github.com/wilkinsonlab/germplasm.net`, and both run on vps80. Hosting the WFO list
       ourselves, or staying on the public API, is still being discussed with Alberto; leave it open.
       Expect it to take a couple of weeks, over Christmas (Mark, 2026-12-24).
-- [ ] **An ELC map for Spain** (searched 2026-12-25; also question 1 of the note to Alberto and Elena). No
-      ELC map of Spain is published as a file anywhere we could find: not on Zenodo, CAPFITOGEN, GitHub
-      (Rubio Teso's repositories hold tables only), or in the papers' supplements (figures only). Maps that
-      exist, all as figures: Parra-Quijano, Iriondo & Torres 2012a (Genet Resour Crop Evol 59:205-217;
-      Peninsula and Balearics, 27 units, 1 km; used by Spain's national CWR strategy, which says the Canaries
-      could not be mapped); Rubio Teso & Iriondo 2019 (Sustainability 11:5882; 49 categories, 1 km,
-      CAPFITOGEN 2.0); species-specific maps (Aegilops, PeerJ 2017; Lupinus, bioRxiv 2025). Two routes:
-      ask the authors for the file (Iriondo and Rubio Teso are at URJC, a FLAIR-GG bank; Torres and
-      Parra-Quijano co-authored the 2012 map), or make one with CAPFITOGEN's method from its 1 km layers
-      (Google Drive), which can now be read with the raster reader of slice 1c (0.5.0, the `geotiff` gem)
-      and is an analysis choice for Elena and Alberto, not a publisher's layer. Mark is asking Elena Torres for the file (2026-12-25): she is the
-      2012 map's co-author and the conservation biologist driving this study.
-      **Built 2026-12-25 (0.6.0): `elc_map`** makes one with CAPFITOGEN's default method from CHELSA,
-      SoilGrids and IGN, checked against adegenet (`elc/parity/`). Questions for Elena, still open:
+- [x] **An ELC map for Spain: we make our own** (settled 2026-12-26). No ELC map of Spain is published as a
+      file (searched 2026-12-25: Zenodo, CAPFITOGEN, GitHub, the papers' supplements; the maps exist only as
+      figures: Parra-Quijano, Iriondo & Torres 2012a, Genet Resour Crop Evol 59:205-217, 27 units; Rubio Teso
+      & Iriondo 2019, Sustainability 11:5882, 49 categories). Elena Torres, the 2012 map's co-author, cannot
+      obtain its file, nor reproduce it (Mark, 2026-12-26), so that route is closed. `elc_map` (0.6.0) makes
+      one with CAPFITOGEN's default method from CHELSA, SoilGrids and IGN, checked against adegenet
+      (`elc/parity/`); comparing it with the 2012 map can only be by eye, against the paper's figure.
+- [ ] **Questions for Elena on `elc_map`**, still open:
   - [ ] **The variables.** We use CAPFITOGEN's defaults (Mark, until Elena gives her view). The 2012 map
         and Rubio Teso & Iriondo 2019 used others; which does the study want?
   - [ ] **170 categories.** CAPFITOGEN's default method on these inputs gives 6 clusters per component and

@@ -192,6 +192,8 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-26 (later): the 2012 ELC map of Spain is out of reach: Elena Torres can neither obtain its file nor
+  reproduce it, so `elc_map` stays our way to an ELC map (TODO.md). Her questions on `elc_map` remain open.
 - 2026-12-26 (0.8.2, released: tag `mcp-v0.8.2`; **deployed** and checked: after Mark restarted the container,
   a repeat of `occurrence_points` Eruca vesicaria, Albacete returned the snapshot made before it, key
   ec40de1e-4c3a-4d0d-a518-8fdc6cf99359, marked reused): the snapshot index survives restarts
