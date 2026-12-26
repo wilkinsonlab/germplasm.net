@@ -190,9 +190,12 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-26: VP 0.4.15 (no MCP code) is deployed, and its old MCP and chart addresses redirect here (checked
+  live: 308 and 301, POST included). The FLAIR-GG website's "AI & MCP" section now describes this server and
+  all 11 tools (FLAIR-GG `index.html`).
 - 2026-12-25 (after 0.7.0): **0.7.0 is deployed** and was checked end to end from Claude.ai (Mark: the map page
   rendered). **This server is now the only home of the MCP tools:** the FLAIR-GG VP has none left from its 0.4.15
-  (branch `purge-mcp` in FLAIR-GG, not yet released). The VP's old addresses only redirect here:
+  (released and deployed 2026-12-26). The VP's old addresses only redirect here:
   `/flair-gg-vp-server/mcp` goes to `/mcp`, and `/flair-gg-vp-server/charts/...` to `/charts/...`.
   **Field use of the map pages: decision deferred by Mark.** The questions for the biologists are in TODO.md
   ("Map pages in the field"). Today the page needs internet, and the GPX/KML hold points, not units.
