@@ -1,7 +1,7 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-26: 0.8.2 (snapshots survive restarts) is built, not yet deployed. 0.8.1 (no ELC map for the
-index's liveness check) is LIVE. 0.8.0 (the map-page lookup,
+State on 2026-12-26: 0.8.2 (snapshots survive restarts) is LIVE, checked across a restart. 0.8.1 (no ELC map
+for the index's liveness check) went live the same day. 0.8.0 (the map-page lookup,
 `GET /mcp/maps?key=`) went live, and the VP lists it. 0.7.0 (map
 pages, `files.map`) went live on vps80 and checked end to end from Claude.ai. This server
 is the only home of the MCP tools (the VP drops its old copies in 0.4.15). 0.6.0 added `elc_map`; 0.6.1 made an ELC

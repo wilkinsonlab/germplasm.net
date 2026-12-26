@@ -190,7 +190,9 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
-- 2026-12-26 (0.8.2, released locally, NOT pushed or deployed yet): the snapshot index survives restarts
+- 2026-12-26 (0.8.2, released: tag `mcp-v0.8.2`; **deployed** and checked: after Mark restarted the container,
+  a repeat of `occurrence_points` Eruca vesicaria, Albacete returned the snapshot made before it, key
+  ec40de1e-4c3a-4d0d-a518-8fdc6cf99359, marked reused): the snapshot index survives restarts
   (`snapshot-index.json` on the cache volume, the one that keeps the map layers; no compose change). Elena
   Torres's first feedback on the ELC step is in TODO.md, as questions for her.
 - 2026-12-26 (0.8.1, released: tag `mcp-v0.8.1`; **deployed** and checked: the bare GET answers live in 0.2 s,
