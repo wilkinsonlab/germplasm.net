@@ -116,8 +116,13 @@ server the same day with the same results as Alberto's geopandas join.
       (3) At the sites, is there no signal at all, or only patchy signal? With patchy signal, caching the
       page the night before may be enough; with none, the field pack is needed.
 - [ ] **A DCAT record for the map pages**, as every function is a data service (own address, description,
-      DCAT record and `dct:type`): `/mcp/maps/<key>` is a web page, not a tool; decide with Mark how it is
-      described in `Germplasm-NET/germplasm-net-tools`.
+      DCAT record and `dct:type`): `/mcp/maps/<key>` is a web page, not a tool. **Decided by Mark
+      (2026-12-26):** one `dcat:DataService` in `Germplasm-NET/germplasm-net-tools` with a one-line OpenAPI
+      description; its type a new FLAIR-GG Application Ontology class (`Map_page`) under EDAM "Visualisation"
+      (operation_0337), not under `MCP_tool`; listed in the VP's service menu ("who knows if they might have
+      a key"). Open: the VP calls services server-side with query parameters and shows what comes back, so
+      neither the path form `/mcp/maps/{key}` nor a POST would open the page for a VP user. Proposed: a GET
+      `/mcp/maps?key=<key>` that answers with the page's address (JSON), as the record's endpoint.
 - [ ] **Keep the snapshot index across restarts** (found 2026-12-25). `SnapshotCache` holds in memory which
       call made which saved snapshot, so every redeploy forgets it: after the 0.6.1 deploy, a repeat of
       `elc_map {}` made the default map again on vps80 (about 4 minutes, ~450 MB) instead of reusing the
@@ -203,9 +208,11 @@ server the same day with the same results as Alberto's geopandas join.
   gap the centre of its occurrences, and the Skill's last step passes it to `collection_timing`.
 - [ ] **Try the Skill in Claude** (claude.ai: upload `skills/gap-analysis/` as a Skill) once 0.3.0 is
   live; then in Hermes.
-- [ ] **GBIF citation for publications**: `occurrence_points` cites the search (GBIF.org, date, query). A
-  paper needs a GBIF download DOI, which needs a GBIF account; perhaps a tool that requests the download
-  with an account of Germplasm.NET's (Mark to decide).
+- **GBIF citation for publications: deferred** (Mark, 2026-12-26: "If our users ask for it, we can add it
+  later"). `occurrence_points` cites the search (GBIF.org, date, query). A DOI needs a GBIF account (Mark has
+  one) and either a GBIF download or a registered "derived dataset" (the dataset keys and counts, which
+  `occurrence_points` already has). Open then: whose account, credentials in the server's environment on
+  vps80, and only on request ("make this citable"), since each DOI is permanent.
 - [ ] **Which GBIF records count as "wild"?** `occurrence_points` keeps every kind, as Alberto's notebook
   does, and counts them by kind (Papaver rhoeas: 4 living specimens and 2 material samples of 9,110). Ask
   Alberto whether living specimens (botanic gardens, banks) should be left out.
