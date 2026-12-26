@@ -93,7 +93,7 @@ server the same day with the same results as Alberto's geopandas join.
   - [ ] **The licence of a generated map.** The map is ours, made from CC0 and CC BY 4.0 maps. The nanopub
         lists every source; should the map itself say CC BY 4.0?
   - [ ] **Elena's feedback on the ELC step (2026-12-26, passed on by Mark; for when she can advise us
-        directly).** Two points, in her words in summary:
+        directly).** Two points, summarised from her message:
         1. *ELC maps suit multi-species studies, not one species.* The environmental factors that limit a
            species' distribution are species-specific, so a single-species study would need an ELC map per
            species, made from only the relevant variables, which are hard to identify for most wild
