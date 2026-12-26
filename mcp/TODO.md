@@ -1,17 +1,16 @@
 # TODO: Germplasm.NET MCP server
 
-State on 2026-12-26: 0.8.2 (snapshots survive restarts) is LIVE, checked across a restart. 0.8.1 (no ELC map
-for the index's liveness check) went live the same day. 0.8.0 (the map-page lookup,
-`GET /mcp/maps?key=`) went live, and the VP lists it. 0.7.0 (map
-pages, `files.map`) went live on vps80 and checked end to end from Claude.ai. This server
-is the only home of the MCP tools (the VP drops its old copies in 0.4.15). 0.6.0 added `elc_map`; 0.6.1 made an ELC
-map's key usable in `assign_units` on the live LDP. 0.3.1 went live with VP 0.4.14 (tag `mcp-v0.3.1`). 0.3.0 added the
-end-to-end gap analysis (`occurrence_points`, `unit_coverage`, keys between tools, geoBoundaries as GADM's
-alternative). `https://vp.linkeddata.systems/mcp` serves ten tools: `wfo_name_match`, `keyword_search`,
+State on 2026-12-26: **0.8.2 is LIVE** on vps80 (snapshots survive restarts, checked across a live restart).
+`https://vp.linkeddata.systems/mcp` serves eleven tools: `wfo_name_match`, `keyword_search`,
 `species_location`, `iucn_endangerment_status`, `sparql_query`, `collection_timing`, `map_layers`,
-`assign_units`, `occurrence_points` and `unit_coverage`. A Claude.ai connector ("Germplasm
-MCPs") uses it. The VP still serves its own copies of the first six. The notebook copy ran against the live
-server the same day with the same results as Alberto's geopandas join.
+`assign_units`, `occurrence_points`, `unit_coverage` and `elc_map`, plus map pages of saved results
+(`/mcp/maps/<key>`, and `GET /mcp/maps?key=` for the VP). This server is the only home of the MCP tools: the
+VP dropped its copies in 0.4.15, and its old addresses redirect here. Two agents use it: Claude.ai (connector
+"Germplasm MCPs") and Hermes, each with the gap-analysis Skill. Every tool, and the map pages, is a data
+service with its own DCAT record (Germplasm-NET/germplasm-net-tools), listed in the VP.
+Recent releases: 0.8.2 snapshots kept across restarts; 0.8.1 no ELC map for the index's liveness check;
+0.8.0 the map pages as a data service; 0.7.0 map pages; 0.6.x `elc_map`; 0.3.0 the end-to-end gap analysis
+(see CHANGELOG.md).
 
 ## Before it can go live
 
@@ -38,9 +37,11 @@ server the same day with the same results as Alberto's geopandas join.
 
 ## Wiring it into the agents
 
-- [ ] **Hermes.** Register the server under a short name. Decide whether to set `MCP_TOKEN` (Hermes can
-      send a bearer token; Claude.ai connectors cannot). Then `/reload-mcp`, and tell SOUL.md to use these
-      tools before web search. Hermes notes:
+- [x] **Hermes** (done by 2026-12-26). Registered as `flair-germplasm-search-sparql` at
+      `https://vp.linkeddata.systems/mcp`, with no `MCP_TOKEN` (the endpoint is open, as Claude.ai's
+      connector needs). SOUL.md points to the tools and to the gap-analysis Skill, which runs in Hermes
+      (`~/.hermes/skills/`); its test answer (Papaver rhoeas by province, key fc21d155) matched the saved
+      result. Suggested, not yet done: raise `skills.index_desc_limit` (default 60 characters). Hermes notes:
       `~/.claude/projects/-home-osboxes-CODE-CBGP-Databases/memory/reference_hermes_deployment.md`.
 - [x] **Claude.ai connector**: "Germplasm MCPs", open endpoint.
 - [x] **Confirmation prompts.** `collection_timing` is marked as not read-only, because it saves files, yet
@@ -51,8 +52,8 @@ server the same day with the same results as Alberto's geopandas join.
 - [x] ~~**Alberto's notebooks.**~~ Settled by sharing the VP's LDP folder: keys from this server open at
       the same `.../DAV/home/LDP/FLAIR/{}` address the notebooks already use. (The notebooks' old host name,
       `bgv.cbgp.upm.es`, is a separate question.)
-- [ ] **Retire the VP's copies** of the tools once this server is live and wired in. Do it one tool at a
-      time, on a branch, and keep the VP stable: Alberto relies on it for his thesis.
+- [x] **Retire the VP's copies** of the tools: done in VP 0.4.15 (deployed 2026-12-26). The VP has no MCP
+      code left; its old MCP and chart addresses redirect here (308 and 301, checked live).
 
 ## Open decisions (Mark)
 
@@ -183,9 +184,10 @@ server the same day with the same results as Alberto's geopandas join.
       2026-12-25: search it again.
 - [ ] **Trivy scan of the final released image** (Mark, 2026-12-25): skipped on the short-lived releases of
       development ("images that last only an hour"); scan the version that settles, with the VP and Lean
-      FDP Index images (FLAIR-GG `TODO.md`). At 0.2.4: gems clean; 52 high/critical Debian findings, none
-      with a fix yet.
-- [ ] **Every tool a data service of its own** (Mark, 2026-12-24: "the objective is MODULARITY").
+      FDP Index images (FLAIR-GG `TODO.md`). Live on 2026-12-26: MCP 0.8.2, VP 0.4.17. The last scan was of
+      0.2.4: gems clean; 52 high/critical Debian findings, none with a fix yet.
+- [x] **Every tool a data service of its own** (Mark, 2026-12-24: "the objective is MODULARITY"). Done: all
+      eleven tools, and the map pages (0.8.0), have records, all accepted by the index on 2026-12-26.
       Records in `Germplasm-NET/germplasm-net-tools` (<https://germplasm-net.github.io/germplasm-net-tools/>),
       registered 2026-12-24 (all accepted, no warnings): one `dcat:DataService` per tool, its own
       `dcterms:type` (FLAIR-GG Application Ontology, under `MCP_tool`), and from 0.2.1 its own address
@@ -195,15 +197,16 @@ server the same day with the same results as Alberto's geopandas join.
         accepted, no warnings. The live VP builds one form field per argument (checked on collection_timing).
   - Put aside (Mark, 2026-12-25: "very complicated, and maybe not worth the effort"): asking crawlers to
     stay out of `/mcp/tools/`. The answers already send `X-Robots-Tag: noindex, nofollow` (no indexing),
-    and a GET without arguments only gets a 400. What we found: the VP host has no robots.txt of its own
+    and a GET without arguments only gets a 400 (or, for `elc_map`, a short "no_parameters" answer, 0.8.1).
+    What we found: the VP host has no robots.txt of its own
     (Cloudflare's managed one is served, and it would prepend to one from the origin); a WAF rule on
     `cf.client.bot` appears to need Enterprise Bot Management. Also put aside the same day: "moved"
     redirects from the shut-down FDP hosts (`index.` and the five banks answer 503). A redirect there must
     spare `/api-local/` and `/repositories/`, which the VP still uses on each bank host.
   - [ ] Perhaps serve each tool's OpenAPI document from its own address (`/mcp/tools/<name>/openapi.json`),
         so it can never drift from the server; the record would point there.
-  - [ ] At every release that changes a tool: regenerate the OpenAPI documents there; a new tool needs a
-        new ontology class and a new record.
+  - Standing rule, not a task: at every release, regenerate the OpenAPI documents there
+    (`bin/write_tool_openapi.rb`); a new tool needs a new ontology class and a new record.
   - [ ] The VP homepage's service list grows with every function (FLAIR-GG `TODO.md`, for the redesign).
 - [x] **Vocabulary IRIs on w3id.org.** PR <https://github.com/perma-id/w3id.org/pull/7657> was merged
       (2026-12-25); `https://w3id.org/germplasm-net/vocab/<name>` redirects (303) to
@@ -211,8 +214,8 @@ server the same day with the same results as Alberto's geopandas join.
       `https://w3id.org/germplasm-net/vocab/map-layers#` in 0.2.4.
   - [x] After deploying 0.2.4 (2026-12-25): layer records pushed and re-registered; the index holds all
         8 under the new namespace and none under the old one.
-  - [ ] The FLAIR-GG Application Ontology's PR (<https://github.com/perma-id/w3id.org/pull/7658>): README
-        added 2026-12-25 as asked; waiting for the merge.
+  - [x] The FLAIR-GG Application Ontology's PR (<https://github.com/perma-id/w3id.org/pull/7658>): merged
+        2026-12-25; `https://w3id.org/flair-gg-app/...` redirects (303) to the ontology on GitHub Pages.
 - New sources: IEPNB, and MITECO maps and data. (Map layers: under way since 2026-12-24, see
   `map_layers/`.)
 - **A shared Ruby gem instead of copied modules** (Mark, 2026-12-24: "I want the two projects to be
@@ -224,20 +227,20 @@ server the same day with the same results as Alberto's geopandas join.
   nothing suitable exists (see HANDOFF.md, "Gems"): the streaming `.shp` reader, projecting points (UTM by
   the Krüger series) and the point index with edge strips. If another project needs them, they could
   become a small gem.
-- **Ruby 3.4 on the development machine.** The `dbf` gem needs Ruby 3.3+, and the local rvm Ruby is 3.2.4,
-  so the specs now run in a `ruby:3.4-slim` container (HANDOFF.md, "How to run the tests"). Installing 3.4
-  locally would make that simpler.
+- **Ruby 3.4 on the development machine.** The `dbf` gem needs Ruby 3.3+. Ruby 3.4.13 is now installed
+  locally (rvm, 2026-12-25), but this project's gems are not installed under it, so the specs still run in
+  a `ruby:3.4-slim` container (HANDOFF.md, "How to run the tests"). Left: `bundle install` under 3.4.13.
 - **Precipitation map: where did the notebook's file come from?** Alberto's notebook reads a grid,
   `shapefiles/P/p/w001001.adf` (ArcInfo binary grid), with no download address. Mark is asking Alberto
-  (2026-12-24). Then: a layer record for it in Germplasm-NET/germplasm-net-map-layers (or use the MITECO WMS
-  already registered), and a download line in the notebook's section 6b.
+  (2026-12-24; no answer yet, holidays). Meanwhile MITECO's mean annual precipitation is registered and works
+  (0.5.0: a value in mm per point). Then: a layer record for the notebook's file, if it differs, and a
+  download line in the notebook's section 6b. (See also Elena's point on climate sources, above.)
 - **Declare UTF-8 when saving to the LDP** (`text/csv; charset=utf-8`, and the same for JSON and TriG),
   if Virtuoso's DAV keeps the parameter: check on a test folder, not the production one. Without it,
   clients guess, and Python's `requests` guesses Latin-1 (found 2026-12-24 in the gap-analysis notebook).
 - [x] **Cherry on top of the gap analysis** (Mark, 2026-12-24): done in 0.3.0. `unit_coverage` gives each
   gap the centre of its occurrences, and the Skill's last step passes it to `collection_timing`.
-- [ ] **Try the Skill in Claude** (claude.ai: upload `skills/gap-analysis/` as a Skill) once 0.3.0 is
-  live; then in Hermes.
+- [x] **Try the Skill in Claude**: done in Claude.ai (2026-12-25, maps included) and in Hermes (2026-12-26).
 - **GBIF citation for publications: deferred** (Mark, 2026-12-26: "If our users ask for it, we can add it
   later"). `occurrence_points` cites the search (GBIF.org, date, query). A DOI needs a GBIF account (Mark has
   one) and either a GBIF download or a registered "derived dataset" (the dataset keys and counts, which
@@ -248,7 +251,10 @@ server the same day with the same results as Alberto's geopandas join.
   Alberto whether living specimens (botanic gardens, banks) should be left out.
 - [ ] **Move the older savers onto `core/saved_result.rb`** (`FlairGg::Publication`,
   `MapLayers::Publication`, `GermplasmBankUtilities::Publication`), which repeat its work.
-- Nanopublications for the other tools (today only `collection_timing` writes one).
+- [x] **Nanopublications for the other tools**: every tool that saves its results writes one with them
+  (`species_location`, `iucn_endangerment_status`, `collection_timing`, `occurrence_points`, `assign_units`,
+  `unit_coverage`, `elc_map`). The four read-only search tools save nothing. (The VP-wide nanopubs are a
+  FLAIR-GG task.)
 - **Uptime monitoring, as a service of its own** (Mark, 2026-12-25): for every Germplasm.NET data service
   (bank services, map-layer publishers, the tools), not only the MCPs. Separately: one tool per registered
   service.
