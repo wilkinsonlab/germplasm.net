@@ -190,6 +190,10 @@ First measurements of the engine on real GADM files (a laptop, Ruby 3.2): provin
 
 ## State
 
+- 2026-12-26 (later): the gap-analysis Skill also runs in Hermes (`~/.hermes/skills/`, the same SKILL.md
+  format). Hermes shows only the first 60 characters of a skill's description by default
+  (`skills.index_desc_limit`), so the description now starts with when to use it: "Gap analysis: where a
+  plant grows wild but no bank holds it." Hermes's SOUL.md points to the skill for gap analyses.
 - 2026-12-26: VP 0.4.15 (no MCP code) is deployed, and its old MCP and chart addresses redirect here (checked
   live: 308 and 301, POST included). The FLAIR-GG website's "AI & MCP" section now describes this server and
   all 11 tools (FLAIR-GG `index.html`).

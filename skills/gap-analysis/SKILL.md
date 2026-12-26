@@ -1,6 +1,6 @@
 ---
 name: gap-analysis
-description: Ex situ conservation gap analysis of a plant species with the Germplasm.NET MCP tools - which areas (provinces, municipalities, protected sites, provenance regions, ecogeographic (ELC) categories...) where the species grows wild hold no germplasm bank accession. Use when someone asks where a species' gaps are, how well the banks cover it, or where to collect it next.
+description: "Gap analysis: where a plant grows wild but no bank holds it. Use when someone asks where a species' conservation gaps are, how well the germplasm banks cover it, or where to collect it next. Counts by area (province, municipality, protected site, provenance region, ecogeographic (ELC) category...) with the Germplasm.NET MCP tools."
 ---
 
 # Gap analysis with the Germplasm.NET tools
