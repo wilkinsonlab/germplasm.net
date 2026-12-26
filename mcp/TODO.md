@@ -107,6 +107,21 @@ Recent releases: 0.8.2 snapshots kept across restarts; 0.8.1 no ELC map for the 
 
 ## Later
 
+- [ ] **An "ELC variables" Skill?** (Mark, 2026-12-26; **after the holidays**, so as not to keep Elena busy.)
+      Gathering the variables and data for an ELC map looks like expert work of its own: which environmental
+      factors limit the species (species-specific, and hard to know for most wild species), which data
+      sources represent Spain well (not only WorldClim/CHELSA), and which variables to derive from daily data
+      (e.g. interannual variability of precipitation, for annual species). A Skill could walk a user through
+      those choices before `elc_map` makes the map, as the gap-analysis Skill walks the tools; new tools would
+      follow only where the Skill shows a gap (e.g. deriving variables from daily series).
+      Nothing to design before we know the real process. Ask Elena in ONE short message, when she is back:
+      (1) who chooses the variables in a study like hers, and from what (literature, experts, data)?
+      (2) for one species, which method replaces an ELC map, and what does it need?
+      (3) which climate sources for Spain, with their access and licences?
+      (4) which derived variables matter most, and for which kinds of species?
+      (5) would she, or a colleague, review the Skill's guidance before anyone relies on it?
+      These cover the open questions for her above (variables, sources, her feedback); merge them then.
+
 - [ ] **Map pages: the outlines of outline layers** (0.7.0 draws ELC maps as pictures, but only colours the
       points of provinces, Natura 2000 sites, vegetation series...). Needs each unit's outline in longitude/
       latitude, simplified: GeoJSON layers are ready; UTM shapefiles need the inverse of `projection.rb`.
